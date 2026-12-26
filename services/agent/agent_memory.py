@@ -422,24 +422,31 @@ def pinned_keys(scope_kind: str, scope_id: str) -> set[str]:
 def _read_outside_content(conversation_id: Optional[str], created_at: str) -> bool:
     """True bila percakapan sumber membaca isi luar sampai akhir giliran pembuat memori, atau asalnya tidak bisa diperiksa.
 
+    Giliran pembuat memori harus sudah punya balasan tersimpan: jejak tool baru ada di sana (menunggu izin atau macet = belum ada).
+
     Taint hanya berlaku per giliran, jadi memori dari giliran sesudah membaca web tersimpan langsung; di sini dilihat seluruh
     riwayatnya. shortcut: berkas unduhan yang dibaca lewat read_file tidak tampak di jejak; tutup bila jejak membawa sumbernya.
     """
     chat = db.row("SELECT engine_id FROM conversations WHERE id = ?", (conversation_id,))
     if chat is None or chat["engine_id"]:  # percakapan hilang, atau engine CLI (tiap gilirannya tidak tepercaya)
         return True
-    if db.row("SELECT 1 FROM messages WHERE conversation_id = ? AND created_at <= ? LIMIT 1", (conversation_id, created_at)) is None:
+    turn_end = db.scalar("SELECT MIN(created_at) FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at > ?", (conversation_id, created_at)) or "9999"
+    replied = db.row(
+        "SELECT 1 FROM messages WHERE conversation_id = ? AND role = 'assistant' AND created_at < ? AND created_at >= "
+        "(SELECT MAX(created_at) FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at <= ?) LIMIT 1",
+        (conversation_id, turn_end, conversation_id, created_at),
+    )
+    if replied is None:  # juga bila tidak ada pesan pengguna sebelum memori (MAX = NULL)
         return True
     names = ", ".join("?" * len(_OUTSIDE_TOOLS))
     return (
         db.row(
-            "SELECT 1 FROM messages WHERE conversation_id = ? AND created_at < COALESCE("
-            "(SELECT MIN(created_at) FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at > ?), '9999') "
+            "SELECT 1 FROM messages WHERE conversation_id = ? AND created_at < ? "
             "AND (origin != 'owner' OR COALESCE(web_sources, '') NOT IN ('', '[]', 'null') OR instr(content, '<untrusted_web_content') > 0 "
             "OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(tool_activity) THEN tool_activity ELSE '[]' END) AS t "
             f"WHERE json_extract(t.value, '$.name') IN ({names}) OR instr(json_extract(t.value, '$.name'), '__') > 0 "
             "OR json_extract(t.value, '$.kind') IN ('mcp', 'browser', 'fetch'))) LIMIT 1",
-            (conversation_id, conversation_id, created_at, *_OUTSIDE_TOOLS),
+            (conversation_id, turn_end, *_OUTSIDE_TOOLS),
         )
         is not None
     )
