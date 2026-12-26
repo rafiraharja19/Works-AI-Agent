@@ -46,7 +46,7 @@ Not done: these lists still affect permissions outside the table. Each is an exc
 | List | Why it has no column | Proposed slice |
 |---|---|---|
 | `bot_policy.check_tool_dispatch` (MCP meta branch) | dispatch branch, not a list | 31e.8 (one catalog) |
-| `tools_local.secret_targets` (path exception) | argument handling | 31e.13 (split `tools_local.py`) |
+| `tools_local.secret_targets` (path exception) | argument handling | none yet (31e.13 kept it: removing the exception needs a table column and a test change) |
 | `tools_memory.dispatch_memory_tool_call`, `tools_skills.dispatch_skill_tool_call` (blocked for non-owner origin) | needs an origin column | none yet |
 | `learning.UNTRUSTED_SOURCE_TOOLS` | maps a source tool to a source kind; `taint` marks blocked targets | none yet |
 | `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | rule families ('file' is not a tool) | none yet |
