@@ -18,7 +18,8 @@ from prompt_builder import (
 AI_DIR = Path(__file__).parent
 MAIN_SOURCE = (AI_DIR / "main.py").read_text(encoding="utf-8")
 ROUTER_SOURCE = (AI_DIR / "routers" / "chat_stream.py").read_text(encoding="utf-8")
-PIPELINE_SOURCE = (AI_DIR / "chat_pipeline" / "stream_response.py").read_text(encoding="utf-8")
+TURN_SOURCE = "".join(p.read_text(encoding="utf-8") for p in sorted((AI_DIR / "chat_pipeline" / "turn").glob("*.py")))
+PIPELINE_SOURCE = (AI_DIR / "chat_pipeline" / "stream_response.py").read_text(encoding="utf-8") + TURN_SOURCE
 # Seluruh sumber jalur chat (main.py + routers + chat_pipeline) untuk pemeriksaan "rute tidak ada".
 ALL_SOURCES = MAIN_SOURCE + ROUTER_SOURCE + PIPELINE_SOURCE
 
@@ -100,7 +101,7 @@ class RepairBlockTests(unittest.TestCase):
 
 
 class WiringTests(unittest.TestCase):
-    """Pengawatan dicek statis dari sumber jalur chat (routers/chat_stream.py + chat_pipeline/stream_response.py)."""
+    """Pengawatan dicek statis dari sumber jalur chat (routers/chat_stream.py + chat_pipeline/stream_response.py + turn/)."""
 
     def test_stream_endpoint_accepts_repair_hint_form_field(self):
         self.assertIn('@router.post("/api/chat/stream")', ROUTER_SOURCE)
@@ -116,8 +117,8 @@ class WiringTests(unittest.TestCase):
 
     def test_hint_only_extends_the_system_instruction_never_the_saved_message(self):
         stream_fn = PIPELINE_SOURCE[PIPELINE_SOURCE.index("async def _stream_chat_response(") :]
-        stream_fn = stream_fn[: stream_fn.index("def _cleanup_chat_preparation(")]
-        self.assertRegex(stream_fn, r"dataclasses\.replace\(prompt, system_instruction=")
+        stream_fn = stream_fn[: stream_fn.index("def _cleanup_chat_preparation(")] + TURN_SOURCE
+        self.assertRegex(stream_fn, r"dataclasses\.replace\(st\.prompt, system_instruction=.*st\.repair_block\)")
         self.assertNotRegex(stream_fn, r"content=.*repair")
         self.assertNotRegex(stream_fn, r"message\s*=\s*.*repair")
 

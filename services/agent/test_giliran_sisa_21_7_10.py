@@ -33,8 +33,8 @@ class ResumeParityTests(unittest.TestCase):
         self.assertIn("agentic_tools.append(OPEN_FILE_TOOL)", source)
         self.assertIn('resumable_state.get("calc_tool_mode") is True', source)
         self.assertIn("grounding_prefix=_grounding_texts(", source)
-        stream = (HERE / "chat_pipeline" / "stream_response.py").read_text(encoding="utf-8")
-        self.assertIn('resumable_state["calc_tool_mode"] = bool(calc_tool_mode)', stream)
+        stream = (HERE / "chat_pipeline" / "turn" / "run.py").read_text(encoding="utf-8")
+        self.assertIn('resumable_state["calc_tool_mode"] = bool(st.calc_tool_mode)', stream)
 
 
 class PreparationInsideTryTests(unittest.TestCase):
