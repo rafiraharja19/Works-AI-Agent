@@ -19,6 +19,7 @@ import plugin_store
 import run_status
 import skills_store
 import team_runtime
+from providers import errors as provider_errors
 from store import audit, db, mcp as mcp_store, skill_requests, subagent_proposals
 
 router = APIRouter()
@@ -321,6 +322,9 @@ def setup_status(*, check_docker: bool = True) -> dict[str, Any]:
         "docker": docker,
         "steps": steps,
     }
+
+
+provider_errors.provider_ready = lambda: bool(setup_status(check_docker=False)["ready"])
 
 
 @router.get("/api/setup/status")
