@@ -338,7 +338,7 @@ def _turn_deps() -> TurnDeps:
         engine_turn=engine_turn,
         explain_notes=explain_notes,
         gated_agentic_stream=gated_agentic_stream,
-        generate_agentic_stream=generate_agentic_stream,
+        generate_agentic_stream=lambda **kwargs: generate_agentic_stream(**kwargs),  # tes menggantinya sesudah giliran mulai
         generate_summary_text=generate_summary_text,
         learning_turn=learning_turn,
         preferences_block_for=preferences_block_for,
