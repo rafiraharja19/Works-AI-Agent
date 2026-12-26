@@ -34,6 +34,7 @@ _CONTRACT_FILES = (
     "docs/contracts/backend-db.md",
     "docs/contracts/git-ci-release.md",
     "docs/contracts/orchestration.md",
+    "docs/contracts/agent-context.md",
     "docs/design/orca-workflow.md",
     "docs/design/orca-bot-profiles.md",
 )

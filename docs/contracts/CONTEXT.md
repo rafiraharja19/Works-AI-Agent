@@ -8,6 +8,7 @@ One job: route each agent or worker to the single domain contract it needs witho
 |---|---|---|
 | UI & Desktop | [ui-design.md](ui-design.md) | `apps/ui/`, `apps/desktop/` (menu, window, tray, Electron, mockups) |
 | Backend & SQLite | [backend-db.md](backend-db.md) | `services/agent/`, SQLite migrations, API routes, backend docs |
+| Agent Context | [agent-context.md](agent-context.md) | what Works sends to a model: prompts, `tool_registry.py`, `tools_*.py`, MCP, skills, plugins, memory, subagents, bots |
 | Git, CI & Release | [git-ci-release.md](git-ci-release.md) | worktrees, commits, PRs, merge, CI checks, R2 releases |
 | Multi-Agent & Search | [orchestration.md](orchestration.md) | splitting phases, dispatching workers, `graphify`, skill catalog |
 
