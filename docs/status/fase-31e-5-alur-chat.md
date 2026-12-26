@@ -1,6 +1,6 @@
 # 31e.5: alur chat dipecah (T2), PR A
 
-**Keadaan (2026-12-26): kode bagian A selesai dan di-push. Berhenti di batas 2 compact. PR belum dibuka.** Sisa: uji Electron, dokumen, PR dan CI.
+**Keadaan (2026-12-26): kode bagian A selesai dan di-push. Verifikasi, uji Electron, dan dokumen selesai; sisa PR dan CI.**
 
 Cabang `fase-31e-5a-alur-chat` (dari `origin/main` 718d63190). Dispatch `task_1dac6ee77378` (rekaman), `task_d185dfa0f4ef` (pemecahan). Sumber: `docs/design/rencana-agent-context.md` (§2.2 T2, §4.1, §6 baris 31e.5, §10), `docs/contracts/agent-context.md` aturan 15 dan 17.
 
@@ -37,13 +37,16 @@ WORKS_DATA_DIR=<temp>/fase-31e-5a-alur-chat/data NO_PROXY=127.0.0.1,localhost .v
 
 `REC_ONLY=<nama,nama>` membatasi skenario. **Jangan rekam ulang** untuk menutupi perbedaan; `--record-new` hanya menambah kasus, dan hanya dari kode lama.
 
-Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`scheduler`, `agent_context`, izin, lingkaran impor, dokumen, kebersihan repo): jalan penuh 103 modul, 1792 tes: 4 gagal, 1 galat, 1 dilewati, semuanya dari dua sebab di atas. Sesudah diperbaiki, hanya 7 modul yang diulang (yang gagal, rekaman, lingkaran impor, kebersihan repo, sinkron dokumen): 66 tes lulus, 0 upaya koneksi keluar. Pada jalan penuh ada 2 upaya koneksi non-loopback (diblokir) dari `test_ai_generated_images` saat lifespan; belum dibandingkan dengan `main`.
+Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`scheduler`, `agent_context`, izin, lingkaran impor, dokumen, kebersihan repo): jalan penuh 103 modul, 1792 tes: 4 gagal, 1 galat, 1 dilewati, semuanya dari dua sebab di atas. Sesudah diperbaiki, hanya 7 modul yang diulang (yang gagal, rekaman, lingkaran impor, kebersihan repo, sinkron dokumen): 66 tes lulus, 0 upaya koneksi keluar. Pada jalan penuh ada 2 upaya koneksi non-loopback (diblokir); lihat bagian Verifikasi.
 
-## Sisa
+## Verifikasi sesi 3
 
-1. Uji Electron singkat dengan model palsu: kirim, tool berkartu, Stop, lanjut setelah memuat ulang. Cek memori bebas lebih dulu (minimum 900 MB).
-2. `services/agent/docs/code-map.md`, `docs/PLAN.md`, `docs/status/agent-context.md` (31e.4 merge PR #1183; 31e.5, 31e.9c, 31e.12 berjalan; hanya pekerja 31e.5 yang memperbaruinya). Lalu jalankan `test_docs_sync` dan `test_repo_hygiene`.
-3. PR ke `main`, sebut modul `turn/` baru, kawal sampai `ci-ok` hijau pada SHA terakhir. Jangan merge. Baca `docs/contracts/git-ci-release.md` dulu.
+- Tinjauan diff terhadap kode lama (cabang galat, putus, Stop, urutan `finally`, jalur jeda dan jawaban): tidak ada temuan. Pemeriksaan penambalan tes: tidak ada nama yang ditambal tes lalu diimpor langsung oleh `turn/`.
+- Koneksi keluar: `test_ai_generated_images` sendirian 0 upaya (cabang dan `main`). Jalan 13 modul sampai modul itu, 4 kali per sisi: cabang 4, 2, 4, 2; `main` 2, 2, 2, 4. Semuanya dari `web_extract.py` `_request`, tercatat pada `test_action_idempotency` (yang sendirian 0 upaya). Bawaan `main`, bergantung waktu; tidak diperbaiki di sini.
+- `origin/main` masih 718d63190, tidak ada yang perlu di-merge.
+- Rekaman (33 kasus), `test_agent_context_prompts`, `test_tool_permission_matrix`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`: 23 tes lulus, 0 upaya koneksi.
+- Electron dengan model palsu: kirim, tool berkartu, Stop, muat ulang lalu lanjut: 10 pemeriksaan lulus pada jalan terakhir. Jalan-jalan sebelumnya gagal karena skrip uji (pola tombol `Allow`, klik saat kartu bergerak, composer belum siap). Screenshot: `docs/design/screenshots/fase-31e-5a-alur-chat/`.
+- Teramati, di luar jalur yang diubah (`resume_response.py`): pada satu jalan, mengetik pesan saat kartu izin masih menunggu menolak tool dan tidak ada jawaban lanjutan yang tampil. Belum dibandingkan dengan `main`.
 
 ## Arahan bagian B
 
