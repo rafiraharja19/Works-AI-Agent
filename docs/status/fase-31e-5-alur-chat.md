@@ -1,63 +1,52 @@
 # 31e.5: alur chat dipecah (T2), PR A
 
-**Keadaan (2026-12-26): berhenti di batas 2 compact. Rekaman selesai dan di-push. Kode produksi belum diubah sama sekali.** Sisa pekerjaan untuk sesi baru.
+**Keadaan (2026-12-26): kode bagian A selesai dan di-push. Berhenti di batas 2 compact. PR belum dibuka.** Sisa: uji Electron, dokumen, PR dan CI.
 
-Cabang `fase-31e-5a-alur-chat` (dari `origin/main` 718d63190). Dispatch awal `task_1dac6ee77378`. Sumber: `docs/design/rencana-agent-context.md` (§2.2 T2, §4.1, §6 baris 31e.5, §10), `docs/contracts/agent-context.md` aturan 15.
+Cabang `fase-31e-5a-alur-chat` (dari `origin/main` 718d63190). Dispatch `task_1dac6ee77378` (rekaman), `task_d185dfa0f4ef` (pemecahan). Sumber: `docs/design/rencana-agent-context.md` (§2.2 T2, §4.1, §6 baris 31e.5, §10), `docs/contracts/agent-context.md` aturan 15 dan 17.
 
 ## Selesai
 
-Commit `c159dd610`: rekaman perilaku dari kode lama.
+- Paket `services/agent/chat_pipeline/turn/`: `state.py` (`TurnDeps`, `TurnState`), `prepare.py` (`start`, `route`, `context`), `compose.py`, `run.py`, `save.py` (`user_message`, `answer`), `finish.py`. `_stream_chat_response` memanggil langkah itu berurutan dan `_prepare_chat_stream` ikut dipecah.
+- Rekaman 33 kasus lulus pada kode baru, tanpa direkam ulang.
+- Rekaman terbukti peka: mengubah `"stage": "context"` menjadi `"konteks"` di `turn/prepare.py` membuat 33 dari 33 kasus gagal; mutasi sudah dikembalikan.
+- `import_cycle_baseline.json`: modul 177 → 182 (hanya `chat_pipeline.turn.{compose,finish,prepare,run,save}`), impor dalam fungsi 327 → 326. Modul `turn/` tidak mengimpor `stream_response`. Pengecualian aturan 17 ditulis di bawah tabel kontrak (keputusan koordinator).
 
-- `services/agent/test_chat_turn_recording.py` + `services/agent/evaluation/turn_recording_31e5.json.gz`, **33 kasus**, model palsu di `gemini_client._adapter`. Lulus dua kali berturut-turut pada kode lama.
-- Cakupan: jawaban biasa, protokol v1, tool, kartu izin, kartu tanya, putus sambungan, Stop, galat penyedia (awal, tengah, v1), model cadangan, incognito, side chat, Bot, mesin CLI, kompaksi otomatis, lanjut otomatis (dua mode), steer, sumber luar (webhook), rencana/diagram, gambar, lampiran.
-- Yang direkam per kasus: bingkai SSE, permintaan ke model (system, messages, tools), baris DB yang bertambah/hilang, catatan pemakaian, dan efek samping (judul, ringkasan, pembelajaran, goal).
-- **Jangan rekam ulang** untuk menutupi perbedaan. `--record-new` hanya menambah kasus, dan hanya dari kode lama.
+| Fungsi | Sebelum | Sesudah |
+|---|---|---|
+| `_stream_chat_response` | sekitar 998 | 140 |
+| `_prepare_chat_stream` | 256 | 173 |
+| `_maybe_schedule_auto_continue` | 154 | 154 |
+| terpanjang di `turn/` (`save.answer`) | - | 124 |
 
-Jalankan (sekitar 12 detik), dari `services/agent`:
+`stream_response.py`: 1652 → 838 baris.
+
+## Hal yang perlu disebut di PR
+
+- `test_chat_turn_recording.py` diubah sekali (`046176ed0`): peristiwa `status idle` penutup dikirim dari thread executor, urutannya tidak tetap juga pada kode lama. Pembanding memindahkannya ke akhir. Berkas rekaman tidak berubah.
+- Daftar nama yang diganti tes pada serah terima lama tidak lengkap: 15 nama lain juga harus dibaca dari `stream_response` saat dipanggil (lihat `TurnDeps`, total 39 bidang).
+- Satu tes lama diubah: `test_giliran_sisa_21_7_10.py` mencari teks sumber yang pindah dari `stream_response.py` ke `turn/run.py` (`calc_tool_mode` kini `st.calc_tool_mode`).
+- `generate_agentic_stream` diteruskan lewat `lambda`, karena 4 tes menggantinya sesudah giliran mulai. Nama lain dipotret di awal giliran.
+
+## Tes
+
+Rekaman, dari `services/agent` (sekitar 12 detik):
 
 ```sh
 WORKS_DATA_DIR=<temp>/fase-31e-5a-alur-chat/data NO_PROXY=127.0.0.1,localhost .venv/Scripts/python.exe test_chat_turn_recording.py
 ```
 
-`REC_ONLY=<nama,nama>` membatasi skenario.
+`REC_ONLY=<nama,nama>` membatasi skenario. **Jangan rekam ulang** untuk menutupi perbedaan; `--record-new` hanya menambah kasus, dan hanya dari kode lama.
 
-**Belum dibuktikan:** kepekaan tes (mutasi sengaja harus membuatnya gagal, lalu dikembalikan).
-
-## Temuan penting sebelum memecah
-
-1. **`test_import_cycles` membatasi desain.** Lingkaran terbesar sekarang 177 modul dan tidak boleh naik. Modul `turn/` diimpor `stream_response` (anggota lingkaran). Bila modul itu mengimpor anggota lingkaran mana pun (`conversations`, `chat_pipeline.finalize`, `capabilities`, ...), ia ikut masuk lingkaran dan tes gagal. Jadi modul `turn/` hanya boleh mengimpor modul di luar `import_cycle_baseline.json`; sisanya disuntikkan. Kalau ini tidak layak, **tanya koordinator**; jangan naikkan catatan diam-diam.
-2. **Tes lama mengganti nama di `chat_pipeline.stream_response`** (`mock.patch`, `test_support_patching.patch_main`). Nama-nama ini harus tetap dibaca dari `stream_response` saat dipanggil: `PATIENT_RETRY_WINDOW_SECONDS`, `TITLE_WAIT_SECONDS`, `_maybe_generate_title`, `_message_usage`, `_make_agentic_dispatcher`, `_prepare_chat_stream`, `_stream_chat_response`, `begin_rollout_request`, `capabilities`, `classify_message`, `engine_turn`, `explain_notes`, `gated_agentic_stream`, `generate_agentic_stream`, `generate_summary_text`, `learning_turn`, `preferences_block_for`, `save_pending_tool_call`, `schedule_summary_refresh`, `set_ai_status`, `tree_mode_enabled`, `web_search_configured`. Rekaman juga mengganti `generate_image`, `upload_ai_generated_image`, `schedule_digest`, `prepare_file_turn`.
-3. Pengimpor luar yang harus tetap jalan: `channels.py` (`_stream_chat_response`, `_prepare_chat_stream`), `routers/chat_stream.py`, `scheduler.py` (`_prepare_chat_stream`, `_current_leaf_id`), `resume_response.py` (`_maybe_schedule_auto_continue`, `_schedule_stream_idle`), `test_model_switch.py` (`_save_partial`).
-
-Rancangan yang menjawab 1 dan 2: `_stream_chat_response` menyusun satu objek dependensi (`TurnDeps`, diisi dari global `stream_response` saat dipanggil) dan satu `TurnState` yang bisa diubah, lalu meneruskannya ke langkah di `turn/`. `TurnState` menggantikan `locals()` di blok `except`/`finally`. Bagian B (`resume_response`) menyusun `TurnDeps` sendiri, sehingga `turn/` tidak perlu dibongkar lagi.
-
-## Peta `stream_response.py` (1652 baris, belum diubah)
-
-| Langkah | Baris | Isi |
-|---|---|---|
-| awal | 418-446 | rollout, pemakaian, telemetri, `status_conversation_id`, `checkpoint_sink` |
-| siapkan | 448-665 | status AI, kebijakan Bot, rute/model, konteks dan kompaksi, berkas, preferensi, memori, `build_prompt` |
-| susun | 666-715 | tempelan prompt berurutan (B memindahkannya ke `agent_context/assembler.py`; kumpulkan di satu fungsi) |
-| simpan pesan user | 717-788 | side chat, pohon pesan, lampiran, auto-save memori |
-| awal jawaban | 790-810 | outline, `ResponseFinalizer` |
-| jalankan | 812-1054 | mesin CLI, gambar, klarifikasi berkas, loop agentic termasuk jeda kartu dan steer |
-| perbaikan | 1056-1119 | kalkulator, kemampuan |
-| simpan jawaban | 1121-1242 | finalize, simpan, status IDLE, bingkai terminal |
-| selesaikan | 1244-1303 | catatan penjelas, penilaian goal, pembelajaran, judul |
-| galat | 1305-1383 | Stop, putus, HTTP, galat lain, `finally` |
-
-Panjang sebelum: `_stream_chat_response` sekitar 998 baris, `_prepare_chat_stream` 256, `_maybe_schedule_auto_continue` 154. Target: tidak ada fungsi di atas 200, jadi `_prepare_chat_stream` juga dipecah.
-
-`_partial_ready` membaca `locals()`: butuh bukan incognito, bukan side chat, `finalizer` dan `route` ada, `assistant_message_id` belum ada. Pertahankan arti ini.
+Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`scheduler`, `agent_context`, izin, lingkaran impor, dokumen, kebersihan repo): jalan penuh 103 modul, 1792 tes: 4 gagal, 1 galat, 1 dilewati, semuanya dari dua sebab di atas. Sesudah diperbaiki, hanya 7 modul yang diulang (yang gagal, rekaman, lingkaran impor, kebersihan repo, sinkron dokumen): 66 tes lulus, 0 upaya koneksi keluar. Pada jalan penuh ada 2 upaya koneksi non-loopback (diblokir) dari `test_ai_generated_images` saat lifespan; belum dibandingkan dengan `main`.
 
 ## Sisa
 
-1. Paket `chat_pipeline/turn/` dan tulis ulang `_stream_chat_response`; pecah `_prepare_chat_stream`.
-2. Rekaman sama (33 kasus) dan bukti peka.
-3. Tes terfokus lewat `run_offline_tests.py`: yang menyentuh `stream_response`/`channels`/`scheduler`, `test_agent_context_prompts`, matriks izin, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`. Laporkan tiap tes lama yang harus diubah (targetnya nol).
-4. Daftar panjang fungsi sebelum dan sesudah.
-5. Uji Electron singkat dengan model palsu: kirim, tool berkartu, Stop, lanjut setelah memuat ulang. Cek memori bebas lebih dulu (terakhir hanya 295 MB; minimum 900 MB).
-6. `services/agent/docs/code-map.md`, `docs/PLAN.md`, `docs/status/agent-context.md` (31e.4 merge PR #1183; 31e.5, 31e.9c, 31e.12 berjalan; hanya pekerja 31e.5 yang memperbaruinya). Arahan bagian B di berkas ini.
-7. PR ke `main`, kawal sampai `ci-ok` hijau pada SHA terakhir. Jangan merge. Baca `docs/contracts/git-ci-release.md` dulu (belum dibaca).
+1. Uji Electron singkat dengan model palsu: kirim, tool berkartu, Stop, lanjut setelah memuat ulang. Cek memori bebas lebih dulu (minimum 900 MB).
+2. `services/agent/docs/code-map.md`, `docs/PLAN.md`, `docs/status/agent-context.md` (31e.4 merge PR #1183; 31e.5, 31e.9c, 31e.12 berjalan; hanya pekerja 31e.5 yang memperbaruinya). Lalu jalankan `test_docs_sync` dan `test_repo_hygiene`.
+3. PR ke `main`, sebut modul `turn/` baru, kawal sampai `ci-ok` hijau pada SHA terakhir. Jangan merge. Baca `docs/contracts/git-ci-release.md` dulu.
 
-Saran pecahan untuk sesi baru: (a) butir 1-4, (b) butir 5-7.
+## Arahan bagian B
+
+- `resume_response.py` menyusun `TurnDeps` sendiri dengan cara `_turn_deps()` di `stream_response.py`, supaya `turn/` tidak perlu dibongkar lagi.
+- Tempelan prompt berurutan sudah berkumpul di `turn/compose.py`; itu yang pindah ke `agent_context/assembler.py`.
+- Nama baru yang dibaca langkah `turn/` dan diganti tes harus lewat `TurnDeps`, bukan diimpor langsung: impor langsung membuat penggantian di tes tidak berlaku.
