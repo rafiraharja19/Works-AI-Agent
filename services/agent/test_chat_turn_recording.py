@@ -569,6 +569,13 @@ def _load() -> dict:
     return json.loads(gzip.decompress(RECORDING.read_bytes()).decode("utf-8"))
 
 
+def _stable(case: dict) -> dict:
+    """Status idle penutup (tanpa ``unread``) ditulis dari thread executor, jadi posisinya tidak tentu: taruh di akhir."""
+    events = case.get("events", [])
+    late = [e for e in events if set(e) == {"conversation", "status"} and e["status"] == "idle"]
+    return {**case, "events": [e for e in events if e not in late] + late}
+
+
 # ------------------------------------------------------------------ proses induk
 
 def _child_env(data_dir: str) -> dict:
@@ -618,10 +625,10 @@ class TurnRecordingTests(unittest.TestCase):
         self.assertEqual(sorted(self.actual), sorted(self.expected))
 
     def test_behaviour_is_identical(self):
-        different = [name for name in sorted(self.expected) if self.actual.get(name) != self.expected[name]]
+        different = [name for name in sorted(self.expected) if _stable(self.actual.get(name, {})) != _stable(self.expected[name])]
         if different:
             name = different[0]
-            diff = difflib.unified_diff(_text(self.expected[name]), _text(self.actual.get(name, {})), "rekaman", "sekarang", lineterm="", n=2)
+            diff = difflib.unified_diff(_text(_stable(self.expected[name])), _text(_stable(self.actual.get(name, {}))), "rekaman", "sekarang", lineterm="", n=2)
             self.fail(f"{len(different)} dari {len(self.expected)} kasus berbeda ({', '.join(different)}); contoh {name}:\n"
                       + "\n".join(list(diff)[:60]))
 
@@ -635,7 +642,7 @@ if __name__ == "__main__":
         _save(record_current())
     elif sys.argv[1:] == ["--record-new"]:
         old, data = _load(), record_current()
-        changed = [name for name, case in old.items() if data.get(name) != case]
+        changed = [name for name, case in old.items() if _stable(data.get(name, {})) != _stable(case)]
         if changed:
             raise SystemExit(f"ditolak: {len(changed)} kasus lama berbeda, contoh {changed[0]}")
         _save({**old, **{name: case for name, case in data.items() if name not in old}})
