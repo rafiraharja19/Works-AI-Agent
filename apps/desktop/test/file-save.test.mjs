@@ -12,6 +12,7 @@ import test from "node:test";
 import { crc32 } from "node:zlib";
 
 import { createFilePreview } from "../src/file-preview-ipc.mjs";
+import { unsavedDialogOptions } from "../src/lifecycle.mjs";
 
 const win = process.platform === "win32";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
@@ -488,4 +489,127 @@ test("file-save: preload dan main.mjs memasang IPC yang sama", () => {
     assert.match(src("preload.cjs"), new RegExp(`${method}: \\([^)]*\\) => ipcRenderer\\.invoke\\("file:${channel}"`), method);
     assert.match(src("main.mjs"), new RegExp(`\\["${channel}", "${method}"\\]`), method);
   }
+});
+
+// 34.19: layanan Works mati (proses sudah keluar) -> Save a copy boleh membuat berkas BARU saja.
+/** Backend palsu yang bisa dimatikan sesudah `edit`. */
+function killable() {
+  const off = { dead: false };
+  const within = (path) => (off.dead ? Promise.reject(new Error("ECONNREFUSED")) : Promise.resolve({ inside: true, forbidden: false, canonical: true }));
+  return { off, extra: { backendDead: () => off.dead, authorize: within, authorizeWrite: within } };
+}
+
+test("file-save: layanan mati, Save a copy membuat berkas baru; asli tetap; log tanpa nama", async () => {
+  for (const [name, [old, next]] of Object.entries(CONTENT)) {
+    const { off, extra } = killable();
+    const logs = [];
+    await using({ ...extra, log: (line) => logs.push(line) }, async (t) => {
+      const path = join(t.dirs.rw, name);
+      const opened = await t.editing(path);
+      off.dead = true;
+      const target = join(t.dirs.outside, `salinan-${name}`);
+      t.state.saves.push(target);
+      assert.deepEqual(await t.saveCopy(opened.id, next), { ok: true, path: target, hash: sha(next) });
+      intact(t, target, next);
+      intact(t, path, old);
+      assert.equal(logs.length, 1);
+      assert.doesNotMatch(logs[0], /salinan|outside|works-fs-/);
+    });
+  }
+});
+
+test("file-save: layanan hidup tetapi menolak, galat, atau lambat: tetap ditolak; halaman tidak bisa mengaku mati", async () => {
+  for (const [answer, code] of [
+    [async () => null, "unavailable"],
+    [async () => Promise.reject(new Error("500")), "unavailable"],
+    [() => new Promise((_resolve, reject) => setTimeout(() => reject(new Error("timeout")), 30)), "unavailable"],
+    [async () => ({ inside: true, forbidden: true, canonical: true }), "forbidden"],
+  ]) {
+    const state = { broken: false };
+    const good = async () => ({ inside: true, forbidden: false, canonical: true });
+    await using({ backendDead: () => false, authorize: good, authorizeWrite: (...args) => (state.broken ? answer(...args) : good()) }, async (t) => {
+      const opened = await t.editing(join(t.dirs.rw, "a.docx"));
+      state.broken = true;
+      const target = join(t.dirs.outside, "salinan.docx");
+      t.state.saves.push(target);
+      assert.deepEqual(await t.preview.saveCopy(t.event, opened.id, NEW, { backendDead: true }), { ok: false, code });
+      assert.equal(existsSync(target), false);
+    });
+  }
+});
+
+test("file-save: layanan mati, tujuan yang sudah ada ditolak, juga yang muncul tepat sebelum dibuat", async () => {
+  const { off, extra } = killable();
+  const race = { path: null };
+  await using({ ...extra, open: async (path, flags) => (path === race.path && flags === "wx" && writeFileSync(path, "punya orang"), open(path, flags)) }, async (t) => {
+    const opened = await t.editing(join(t.dirs.rw, "a.docx"));
+    off.dead = true;
+    const existing = join(t.dirs.outside, "a.docx");
+    t.state.saves.push(existing);
+    assert.deepEqual(await t.saveCopy(opened.id, NEW), { ok: false, code: "exists" });
+    intact(t, existing);
+    race.path = join(t.dirs.outside, "balapan.docx");
+    t.state.saves.push(race.path);
+    assert.deepEqual(await t.saveCopy(opened.id, NEW), { ok: false, code: "exists" });
+    assert.equal(readFileSync(race.path, "utf8"), "punya orang");
+    assert.deepEqual(t.state.log, []);
+  });
+});
+
+test("file-save: layanan mati, penjaga proses utama tetap berlaku", async () => {
+  const { off, extra } = killable();
+  await using({ ...extra, protectedRoots: [] }, async (t) => {
+    const opened = await t.editing(join(t.dirs.rw, "a.docx"));
+    off.dead = true;
+    t.deps.protectedRoots.push(t.dirs.data);
+    const junction = join(t.dirs.outside, "pintas");
+    symlinkSync(t.dirs.data, junction, "junction");
+    for (const [target, code] of [
+      [join(t.dirs.data, "salinan.docx"), "forbidden"],
+      [join(junction, "salinan.docx"), "forbidden"],
+      ["\\\\server\\share\\salinan.docx", "invalid_path"],
+      [join(t.dirs.outside, "salinan.exe"), "unsupported"],
+    ]) {
+      t.state.saves.push(target);
+      assert.deepEqual(await t.saveCopy(opened.id, NEW), { ok: false, code }, target);
+      if (!target.startsWith("\\\\")) assert.equal(existsSync(target), false);
+    }
+    t.state.saves.push(join(t.dirs.outside, "salinan.docx"));
+    assert.deepEqual(await t.saveCopy(opened.id, Buffer.from("bukan docx")), { ok: false, code: "mismatch" });
+    assert.equal(existsSync(join(t.dirs.outside, "salinan.docx")), false);
+  });
+});
+
+test("file-save: layanan mati, gagal menulis tidak meninggalkan berkas setengah jadi", async () => {
+  const { off, extra } = killable();
+  const failing = async (path, flags) => {
+    const handle = await open(path, flags);
+    if (flags === "wx") handle.sync = async () => Promise.reject(Object.assign(new Error("penuh"), { code: "ENOSPC" }));
+    return handle;
+  };
+  await using({ ...extra, open: failing }, async (t) => {
+    const opened = await t.editing(join(t.dirs.rw, "a.docx"));
+    off.dead = true;
+    const target = join(t.dirs.outside, "salinan.docx");
+    t.state.saves.push(target);
+    assert.deepEqual(await t.saveCopy(opened.id, NEW), { ok: false, code: "disk_full" });
+    assert.equal(existsSync(target), false);
+  });
+});
+
+test("file-save: layanan mati, Save, Overwrite, dan Restore tetap ditolak", async () => {
+  const { off, extra } = killable();
+  await using(extra, async (t) => {
+    const path = join(t.dirs.rw, "a.docx");
+    const opened = await t.editing(path);
+    off.dead = true;
+    for (const attempt of [t.save(opened.id, NEW, opened.hash), t.save(opened.id, NEW, opened.hash, { overwrite: true }), t.restore(opened.id, 1, opened.hash)]) assert.deepEqual(await attempt, { ok: false, code: "unavailable" });
+    intact(t, path);
+  });
+});
+
+test("file-save: main.mjs memakai tanda proses keluar; teks dialog menunjuk Save a copy", () => {
+  const src = readFileSync(new URL("../src/main.mjs", import.meta.url), "utf8");
+  assert.match(src, /backendDead: backendStopped,/);
+  assert.equal(unsavedDialogOptions(1, "Quit", true).detail, "To keep the changes, cancel, choose Save on the file, then Save a copy. Restart Works after that.");
 });

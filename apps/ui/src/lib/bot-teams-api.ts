@@ -49,6 +49,7 @@ export type BotRecord = BotSummary & {
   look_around_cfg?: LookAroundCfg | null;
   upkeep_cfg?: UpkeepCfg | null;
   stale_after_hours?: number;
+  background_model?: string;
 };
 
 /** Notifikasi per Bot (35.7b). Kunci yang tidak ada berarti bawaan: tidak dibisukan, ketiga jenis menyala. */

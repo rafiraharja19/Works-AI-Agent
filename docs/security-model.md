@@ -409,6 +409,15 @@ Rancangan: [design/rencana-fase-34-19c-simpan-aman.md](design/rencana-fase-34-19
 * **Rollback umum tidak menyentuhnya:** `restore`, `diff`, dan `content` di `/api/checkpoints` menolak baris `file_save`, karena rute itu tidak meminta bukti.
 * **Batas yang diketahui:** penolakan ACL tampil sebagai `locked`; ada celah beberapa milidetik antara pemeriksaan hash terakhir dan `rename`.
 
+### Save a copy saat layanan Works mati (keputusan pemilik 25 Desember 2026)
+
+* **Kapan:** hanya bila proses utama melihat proses backend sudah keluar (`exitInfo`). Backend hidup tetapi lambat, menolak, atau galat tetap ditolak. Halaman tidak bisa mengaku backend mati.
+* **Yang dilewati:** hanya `writeDecision`, yaitu daftar folder terlarang milik backend (termasuk jalur terlarang §22 yang hanya diketahui backend). Tujuan dipilih pemilik sendiri lewat jendela simpan Windows.
+* **Hanya berkas baru:** tujuan yang sudah ada ditolak walau pemilik menekan ganti di jendela Windows; dibuat dengan `wx`. Gagal menulis = berkas buatan sendiri dihapus.
+* **Tetap berlaku:** folder data Works, alamat jaringan, symlink/junction, ekstensi sama, pemeriksaan isi, batas ukuran, hanya bingkai utama.
+* **Tetap ditolak:** Save, Overwrite, Restore, dan daftar versi. Tab tetap "belum disimpan" untuk berkas asli.
+* **Catatan:** satu baris di `desktop.log` tanpa nama berkas atau isi. Tidak ada audit susulan saat backend hidup lagi.
+
 ## 25. Berkas rahasia pada tool Works (keputusan pemilik 25 Desember 2026)
 
 Berlaku untuk tool Works, baik dipanggil model lewat API maupun oleh mesin CLI lewat MCP sesi (§21). Alat bawaan mesin CLI punya aturannya sendiri (§21) dan memakai aturan nama yang sama.
@@ -445,3 +454,14 @@ Jadwal, auto-continue, webhook, workflow, dan `/bg` memakai Team dan Bot asalnya
 * **Anggaran:** auto-continue dan `/bg` memeriksa anggaran global, Team, dan Bot percakapan asal. Auto-continue yang tertahan menunggu, lalu kedaluwarsa sesudah 24 jam.
 * **`/bg` dari chat Team atau Bot** berjalan sebagai Team dan Bot itu (kebijakan, folder, alat, mode, SOUL, memori). Chat biasa tidak berubah. Hasil `/bg` dan `delegate` latar disimpan di percakapan bercakupan sama.
 * **Batas yang diketahui:** baris jadwal dengan `envelope` rusak hanya dicatat di log, tanpa run atau notifikasi. Auto-continue yang tertahan anggaran menempati slot klaim (10 per tick).
+
+## 27. Injeksi prompt, teks tersembunyi, dan ekspor templat (Fase 35.9 B, B1 sampai B5)
+
+Temuan: [status/audit-35-9-b.md](status/audit-35-9-b.md).
+
+* **Tulis memori pada giliran tercemar kuat (B1):** `memory_save` masuk antrean persetujuan pemilik (`pending_owner_approval`); `about_me_update` ditolak `untrusted_source`.
+* **Taint subagen (B2):** taint kuat anak naik ke giliran induk (`run_context.merge_taint`, yang kuat tidak tertimpa yang lemah), jadi bacaan web lewat `delegate` memaksa kartu yang sama seperti bacaan langsung. Hasil pekerjaan latar yang tercemar ditandai `background_untrusted`.
+* **Teks tersembunyi (B3):** nama Bot, `role_tag`, nama Team, dan butir daftar menolak semua karakter Cc/Cf/Co/Cs. Teks panjang (`soul`, `description`, `reason`) boleh baris baru, tab, ZWNJ, ZWJ, LRM, RLM, ALM; pengatur bidi dan karakter tag ditolak (emoji bendera subdivisi ikut ditolak).
+* **Model pekerjaan latar (B4):** look around dan memory upkeep memakai peran `light`, bukan model Bot. Memori Bot (dan untuk look around, isi berkas folder Team) terkirim ke penyedia peran itu; kedua kartu menyebut nama modelnya.
+* **Ekspor templat (B5):** token bot Telegram dan sandi di alamat ikut disensor. Selebihnya SOUL ditulis apa adanya, dan keterangan tombol Export menyebutnya.
+* **Batas yang diketahui:** rahasia tanpa pola yang dikenal tetap terbawa ekspor; hasil `session_search` hanya bertanda `sessions`, bukan taint kuat; tanda `untrusted` dari hasil latar hilang setelah pesannya keluar dari jendela riwayat.

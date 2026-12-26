@@ -123,6 +123,7 @@ const SAVE_PROBLEM: Partial<Record<FileWriteRefusal | CsvSaveRefusal, string>> =
   disk_full: "The disk is full. Your changes aren’t saved.",
   read_only: "This file is read-only. Your changes aren’t saved.",
   not_found: "This file is no longer there. Your changes aren’t saved.",
+  exists: "That file already exists. While Works is stopped, a copy can only be saved under a new name.",
   encoding: "Some characters can’t be written in this file’s text encoding, so nothing was saved. Save a copy as UTF-8 instead.",
   encoding_unknown: "Works can’t tell which text encoding this file uses, so it wasn’t overwritten. Save a copy instead.",
 };

@@ -29,8 +29,10 @@ export const editOptions = (path) => ({ type: "warning", noLink: true, buttons: 
  * @param {(path: string) => Promise<{ok: boolean, hash?: string, code?: string}>} deps.backup salinan isi sekarang (store/checkpoints.py)
  * @param {(path: string) => Promise<object[]>} deps.versions
  * @param {(path: string, id: number) => Promise<Buffer|null>} deps.versionContent
+ * @param {() => boolean} [deps.backendDead] true hanya bila proses backend sudah keluar
+ * @param {(line: string) => void} [deps.log] log desktop; tanpa nama berkas atau isi
  */
-export function createFileSave({ assertOwner, answer, locate, localPath, refuseNetworkLinks, track, Refused, open, protectedRoots, within }, { authorizeWrite, confirmEdit, showSaveDialog, backup, versions, versionContent }) {
+export function createFileSave({ assertOwner, answer, locate, localPath, refuseNetworkLinks, track, Refused, open, protectedRoots, within }, { authorizeWrite, confirmEdit, showSaveDialog, backup, versions, versionContent, backendDead = () => false, log = () => {} }) {
   const grants = new Map(); // id -> { real, conversationId, kind, confirmed }
   const queues = new Map(); // jalur -> penulisan terakhir
   let asking = false;
@@ -129,6 +131,33 @@ export function createFileSave({ assertOwner, answer, locate, localPath, refuseN
     return saved.hash;
   }
 
+  async function writeAll(handle, data) {
+    let written = 0;
+    while (written < data.length) written += (await handle.write(data, written, data.length - written, written)).bytesWritten;
+    await handle.sync();
+  }
+
+  const openNew = (path) =>
+    open(path, "wx").catch((error) => {
+      throw error.code === "EPERM" || error.code === "EACCES" ? new Refused("denied") : error;
+    });
+
+  /** Hanya berkas baru (`wx`, tanpa celah waktu): tidak pernah menimpa. Gagal di tengah = berkas buatan sendiri dihapus. */
+  async function createNew(target, data) {
+    let handle;
+    try {
+      handle = await openNew(target);
+      await writeAll(handle, data);
+      await handle.close();
+    } catch (error) {
+      if (handle) {
+        await handle.close().catch(() => {});
+        await rm(target, { force: true }).catch(() => {});
+      }
+      throw error.code === "EEXIST" ? new Refused("exists") : fileError(error, "write_failed");
+    }
+  }
+
   /** Tulis ke berkas sementara di folder yang sama, fsync, jalankan `check`, lalu ganti. Gagal di mana pun = sementara terhapus. */
   async function writeAtomic(target, data, check) {
     const temp = join(dirname(target), `.~works-${randomUUID()}.tmp`);
@@ -136,12 +165,8 @@ export function createFileSave({ assertOwner, answer, locate, localPath, refuseN
     const zone = process.platform === "win32" ? await readFile(`${target}:Zone.Identifier`).catch(() => null) : null;
     let handle;
     try {
-      handle = await open(temp, "wx").catch((error) => {
-        throw error.code === "EPERM" || error.code === "EACCES" ? new Refused("denied") : error;
-      });
-      let written = 0;
-      while (written < data.length) written += (await handle.write(data, written, data.length - written, written)).bytesWritten;
-      await handle.sync();
+      handle = await openNew(temp);
+      await writeAll(handle, data);
       await handle.close();
       handle = null;
       if (zone) await writeFile(`${temp}:Zone.Identifier`, zone);
@@ -227,7 +252,10 @@ export function createFileSave({ assertOwner, answer, locate, localPath, refuseN
         return serial(grant.real, () => replace(grant, data, baseHash, overwrite));
       }),
 
-    /** Tujuan hanya dari dialog simpan Windows. Berkas yang sudah ada di sana dicadangkan dulu. */
+    /**
+     * Tujuan hanya dari dialog simpan Windows. Berkas yang sudah ada di sana dicadangkan dulu.
+     * Backend mati (34.19): tanpa `writeDecision` dan tanpa cadangan, jadi hanya berkas baru.
+     */
     saveCopy: (event, id, content) =>
       withGrant(event, id, async (grant) => {
         const data = await checkContent(grant.kind, content);
@@ -241,16 +269,24 @@ export function createFileSave({ assertOwner, answer, locate, localPath, refuseN
           const target = join(await realpath(dirname(chosen)), basename(chosen));
           localPath(target);
           if (protectedRoots.some((root) => within(root, target))) throw new Refused("forbidden");
-          const decision = await writeDecision(target, grant.conversationId);
+          const dead = backendDead();
+          const decision = dead ? null : await writeDecision(target, grant.conversationId);
           const info = await lstat(target).catch((error) => {
             if (error.code === "ENOENT") return null;
             throw error;
           });
+          if (info && dead) throw new Refused("exists");
           if (info && (!info.isFile() || decision.canonical !== true)) throw new Refused("denied");
-          return { target, exists: Boolean(info) };
+          return { target, exists: Boolean(info), dead };
         };
-        const { target, exists } = await examine();
+        const { target, exists, dead } = await examine();
         return serial(target, async () => {
+          if (dead) {
+            if ((await examine()).target !== target) throw new Refused("denied");
+            await createNew(target, data);
+            log(`${grant.kind} copy saved while the Works service was stopped`);
+            return { ok: true, path: target, hash: sha256(data) };
+          }
           let before = null;
           if (exists) {
             await writable(target);

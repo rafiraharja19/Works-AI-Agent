@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Ellipsis, Gauge, PanelLeftClose, PanelLeftOpen, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleDollarSign, Ellipsis, Gauge, PanelLeftClose, PanelLeftOpen, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useMemorySuggestions } from "@/components/knowledge/memory-data";
@@ -9,10 +9,11 @@ import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
 import { useSidebarArrange } from "@/components/sidebar-arrange";
-import { ResourceButton } from "@/components/resources/resource-button";
+import { ALERT_LABELS, ResourceButton, ResourcePopover, useMemoryAlert } from "@/components/resources/resource-button";
 import { PreviewRecents, PreviewTeams } from "@/components/sidebar-preview-sections";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PopoverAnchor } from "@/components/ui/popover";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   clampSidebarWidth,
@@ -27,7 +28,8 @@ import {
 import { startNewConversation } from "@/lib/chat-store";
 import { useCrossTeamSignals } from "@/lib/cross-team-signals";
 import { useInboxCount } from "@/lib/inbox-api";
-import { isSidebarItemShown, showSidebarItem, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout } from "@/lib/sidebar-layout";
+import { notify } from "@/lib/notify";
+import { isSidebarItemShown, restoreSidebarItem, showSidebarItem, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout } from "@/lib/sidebar-layout";
 import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
@@ -169,43 +171,87 @@ type ItemCounts = Partial<Record<SidebarItemId, number>>;
 
 const sidebarItem = (id: SidebarItemId) => SIDEBAR_ITEMS.find((item) => item.id === id)!;
 
-/** Tombol More: semua item yang disembunyikan. Titik = ada yang menunggu di balik salah satunya. */
-function SidebarMore({ hidden, counts, rail, onSelect, onCustomize }: { hidden: SidebarItemId[]; counts: ItemCounts; rail: boolean; onSelect: (id: SidebarItemId) => void; onCustomize?: () => void }) {
+/**
+ * Tombol More: semua item yang disembunyikan, lalu Usage dan Resources (36.11, F4; bukan di web jarak jauh, `desktop` false).
+ * Titik = ada yang menunggu di balik salah satunya, atau memori tinggi (warnanya menang).
+ */
+function SidebarMore({ hidden, counts, rail, desktop, onSelect, onUsage, onCustomize, onNavigate }: { hidden: SidebarItemId[]; counts: ItemCounts; rail: boolean; desktop: boolean; onSelect: (id: SidebarItemId) => void; onUsage: () => void; onCustomize?: () => void; onNavigate?: () => void }) {
   const { byTeam } = useCrossTeamSignals();
   const teams = [...byTeam.values()].reduce((sum, team) => sum + team.counts.approval + team.counts.question, 0);
   const countOf = (id: SidebarItemId) => (id === "teams" ? teams : (counts[id] ?? 0));
   const waiting = hidden.reduce((sum, id) => sum + countOf(id), 0);
+  const [resourcesOpen, setResourcesOpen] = useState(false);
+  // Panel dibuka sesudah menu selesai menutup, supaya fokus yang dikembalikan menu tidak menutupnya lagi.
+  const openResources = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const tone = useMemoryAlert(desktop && !resourcesOpen);
+  const memory = tone ? ALERT_LABELS[tone] : "";
+  const memoryDot = tone === "full" ? "bg-destructive" : "bg-warning";
+  const dot = tone ? memoryDot : waiting > 0 ? "bg-status-warning" : null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton label={`More, ${hidden.length} hidden${waiting > 0 ? `, ${waiting} waiting` : ""}`} tooltip="More" size={36} className={cn("relative", !rail && "ml-auto")}>
-          <Ellipsis aria-hidden="true" />
-          {waiting > 0 ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-status-warning" /> : null}
-        </IconButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side={rail ? "right" : "top"} align="end" wide>
-        {hidden.map((id) => {
-          const item = sidebarItem(id);
-          return (
-            <DropdownMenuItem key={id} onSelect={() => onSelect(id)}>
-              <item.icon aria-hidden="true" />
-              <span className="flex-1">{item.label}</span>
-              {"section" in item ? <span className="text-caption text-muted-foreground">show again</span> : null}
-              <CountBadge count={countOf(id)} noun={"noun" in item ? item.noun : undefined} />
-            </DropdownMenuItem>
-          );
-        })}
-        {onCustomize ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onCustomize}>
-              <SlidersHorizontal aria-hidden="true" />
-              Customize sidebar…
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ResourcePopover open={resourcesOpen} onOpenChange={setResourcesOpen} onNavigate={onNavigate} returnFocus={triggerRef}>
+      <DropdownMenu>
+        <PopoverAnchor asChild>
+          <DropdownMenuTrigger asChild>
+            <IconButton ref={triggerRef} label={`More, ${hidden.length} hidden${waiting > 0 ? `, ${waiting} waiting` : ""}${memory}`} tooltip="More" size={36} className={cn("relative", !rail && "ml-auto")}>
+              <Ellipsis aria-hidden="true" />
+              {dot ? <span aria-hidden="true" className={cn("absolute right-1.5 top-1.5 size-2 rounded-full", dot)} /> : null}
+            </IconButton>
+          </DropdownMenuTrigger>
+        </PopoverAnchor>
+        <DropdownMenuContent
+          side={rail ? "right" : "top"}
+          align="end"
+          wide
+          onCloseAutoFocus={(event) => {
+            if (!openResources.current) return;
+            openResources.current = false;
+            event.preventDefault();
+            setResourcesOpen(true);
+          }}
+        >
+          {hidden.map((id) => {
+            const item = sidebarItem(id);
+            return (
+              <DropdownMenuItem key={id} onSelect={() => onSelect(id)}>
+                <item.icon aria-hidden="true" />
+                <span className="flex-1">{item.label}</span>
+                {"section" in item ? <span className="text-caption text-muted-foreground">show again</span> : null}
+                <CountBadge count={countOf(id)} noun={"noun" in item ? item.noun : undefined} />
+              </DropdownMenuItem>
+            );
+          })}
+          {desktop ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onUsage}>
+                <CircleDollarSign aria-hidden="true" />
+                Usage
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => (openResources.current = true)}>
+                <Gauge aria-hidden="true" />
+                <span className="flex-1">Resources</span>
+                {tone ? (
+                  <>
+                    <span className="sr-only">{memory}</span>
+                    <span aria-hidden="true" className={cn("size-2 rounded-full", memoryDot)} />
+                  </>
+                ) : null}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+          {onCustomize ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onCustomize}>
+                <SlidersHorizontal aria-hidden="true" />
+                Customize sidebar…
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </ResourcePopover>
   );
 }
 
@@ -250,13 +296,21 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     void navigate({ to: "/settings", search: { section: "sidebar" } });
     onNavigate?.();
   };
+  const openUsage = () => {
+    void navigate({ to: "/settings", search: { section: "usage" } });
+    onNavigate?.();
+  };
   const selectHidden = (id: SidebarItemId) => {
     const item = sidebarItem(id);
     if (id === "search") openSearch();
     else if ("to" in item) {
       void navigate({ to: item.to });
       onNavigate?.();
-    } else showSidebarItem(id);
+    } else {
+      const previous = layout.vis[id];
+      showSidebarItem(id);
+      notify.undo(`${item.label} shown again`, { label: "Undo", onClick: () => restoreSidebarItem(id, previous) });
+    }
   };
 
   const arrange = useSidebarArrange({
@@ -394,9 +448,9 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
               <span className="nav-label">Settings</span>
             </Link>
           ) : null}
-          {/* RM-8: tidak ada di web jarak jauh (showSettings false). */}
-          {showSettings ? <ResourceButton onNavigate={onNavigate} /> : null}
-          {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} onSelect={selectHidden} onCustomize={showSettings ? customize : undefined} /> : null}
+          {/* RM-8: tidak ada di web jarak jauh (showSettings false). Ada item tersembunyi: Resources pindah ke menu ⋯. */}
+          {showSettings && hidden.length === 0 ? <ResourceButton onNavigate={onNavigate} /> : null}
+          {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} desktop={showSettings} onSelect={selectHidden} onUsage={openUsage} onCustomize={showSettings ? customize : undefined} onNavigate={onNavigate} /> : null}
         </div>
       ) : null}
       {arrange.menu}
@@ -602,8 +656,11 @@ export function SidebarPreview({ layout, rail, width }: { layout: SidebarLayout;
             <Settings aria-hidden="true" />
             {rail ? null : <span>Settings</span>}
           </span>
-          <Gauge aria-hidden="true" className="mx-2 size-4 shrink-0 text-muted-foreground" />
-          {shown.length < layout.order.length ? <Ellipsis aria-hidden="true" className="mx-2.5 size-[18px] shrink-0 text-muted-foreground" /> : null}
+          {shown.length < layout.order.length ? (
+            <Ellipsis aria-hidden="true" className="mx-2.5 size-[18px] shrink-0 text-muted-foreground" />
+          ) : (
+            <Gauge aria-hidden="true" className="mx-2 size-4 shrink-0 text-muted-foreground" />
+          )}
         </div>
       </div>
     </div>

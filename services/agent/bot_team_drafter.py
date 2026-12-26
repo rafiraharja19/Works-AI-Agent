@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import unicodedata
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -83,6 +84,20 @@ class DraftError(Exception):
 
 def has_secret(text: str) -> bool:
     return bool(text) and bool(secret_patterns.find_secrets(text))
+
+
+# 35.9 B3: karakter tak terlihat (bidi, zero-width, tag Unicode) membuat yang dilihat pemilik berbeda dari yang disimpan.
+# Aksara Arab/Persia dan emoji gabungan memakai ZWNJ, ZWJ, dan penanda arah, jadi itu boleh di isi panjang saja.
+_LONG_TEXT_ALLOWED = "\n\r\t\u200c\u200d\u200e\u200f\u061c"
+
+
+def _is_hidden(char: str, long: bool) -> bool:
+    return unicodedata.category(char) in ("Cc", "Cf", "Co", "Cs") and not (long and char in _LONG_TEXT_ALLOWED)
+
+
+def has_hidden(text: str, long: bool = False) -> bool:
+    """``long`` = isi panjang (soul, deskripsi, alasan); nama dan label memakai aturan ketat."""
+    return any(_is_hidden(char, long) for char in text)
 
 
 def installed_capabilities() -> dict[str, frozenset[str]]:
@@ -175,9 +190,19 @@ def sanitize(draft: Draft) -> tuple[dict[str, Any], list[dict[str, Any]], list[d
         if bot["engine"] not in ENGINES:
             warn(dropped, "engine_unavailable", f'Engine "{_short(bot["engine"])}" is not available, so Works is used.')
             bot["engine"] = "works"
+        for key in ("name", "role_tag", "description", "soul"):
+            long = key in ("description", "soul")
+            if has_hidden(bot[key], long):
+                bot[key] = "".join(char for char in bot[key] if not _is_hidden(char, long))
+                warn(dropped, "hidden_characters", f"Hidden or control characters were removed from the bot's {key.replace('_', ' ')}.")
         bot["name"] = bot["name"].strip() or "Bot"
         bot["role_tag"] = bot["role_tag"].strip()
 
+    for key in ("name", "description"):
+        value, long = clean["team"][key], key == "description"
+        if has_hidden(value, long):
+            clean["team"][key] = "".join(char for char in value if not _is_hidden(char, long))
+            dropped.append({"bot": -1, "code": "hidden_characters", "message": f"Hidden or control characters were removed from the team {key}."})
     clean["team"]["name"] = clean["team"]["name"].strip() or "Team"
     return clean, dropped, notes
 

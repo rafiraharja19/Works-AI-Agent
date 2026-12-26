@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useContext } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, Mic, Plus, Square } from "lucide-react";
@@ -54,6 +54,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { AttachmentAnnotator } from "@/components/chat-attachment-annotator";
 import { withPinNotes } from "@/lib/image-pins";
+import { SplitPanesContext } from "@/lib/workspace/split-panes";
 
 export const VOICE_SETTINGS_STORAGE_KEY = "works.voiceSettings";
 const VOICE_SETTINGS_EVENT = "works:voice-settings-change";
@@ -851,8 +852,9 @@ export function ChatComposer({
     artifactHint ||
     Boolean(suggestion && suggestion.scope === draftScope);
   const collapsed = !hasContent && (!focused || justSent);
-  // 34.17f: lebar ringkas kecuali fokus/berisi; giliran berjalan selalu ringkas.
-  const compact = streaming || (!focused && input.length === 0 && attachments.length === 0);
+  // 34.17f + 38.2i: ringkas hanya di percakapan dengan dua panel atau lebih; di situ pun lebar saat fokus/berisi, kecuali giliran berjalan.
+  const split = useContext(SplitPanesContext);
+  const compact = split && variant !== "landing" && (streaming || (!focused && input.length === 0 && attachments.length === 0));
   const placeholderText =
     placeholder ??
     (answerTarget
@@ -1093,6 +1095,7 @@ export function ChatComposer({
             <span id={attachmentHelpId} className="sr-only">
               {`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
             </span>
+            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} runtimeKey={runtimeKey} streaming={streaming} /> : null}
             <span
               data-composer-strip-placeholder=""
               aria-hidden="true"
@@ -1105,7 +1108,6 @@ export function ChatComposer({
             >
               {placeholderText}
             </span>
-            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} runtimeKey={runtimeKey} streaming={streaming} /> : null}
             {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} runtimeKey={runtimeKey} /> : null}
             {showMic ? (
               <UnstyledButton

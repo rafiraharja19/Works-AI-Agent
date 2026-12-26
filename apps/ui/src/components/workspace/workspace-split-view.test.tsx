@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useContext } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { loadConversation, startNewConversation } from "@/lib/chat-store";
@@ -24,6 +25,7 @@ import {
   openTab,
   resetWorkspaceStore,
 } from "@/lib/workspace";
+import { SplitPanesContext } from "@/lib/workspace/split-panes";
 import { routeTree } from "@/routeTree.gen";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -749,5 +751,26 @@ describe("Panel menu, drop seluruh panel & drag Recents (Fase 34.17d)", () => {
     Object.assign(drop, { dataTransfer: dt, clientX: 100, clientY: 100 });
     fireEvent(pane, drop);
     expect(getWorkspaceLayout().groups.g1!.tabs.some((t) => t.conversationId === "conv-x")).toBe(true);
+  });
+});
+
+describe("SplitPanesContext (38.2i)", () => {
+  const Probe = () => <span data-testid="split">{String(useContext(SplitPanesContext))}</span>;
+  const values = (model: ReturnType<typeof createDefaultWorkspaceLayout>) => {
+    resetWorkspaceStore(model);
+    renderWithApp(<WorkspaceSplitView renderPaneBody={() => <Probe />} />);
+    return screen.findAllByTestId("split").then((all) => all.map((el) => el.textContent));
+  };
+
+  it("satu panel dengan banyak tab: false", async () => {
+    const model = openTab(createDefaultWorkspaceLayout(), { kind: "chat", title: "B" });
+    expect(await values(model)).toEqual(["false"]);
+  });
+
+  it("dua panel: true; panel yang diisi penuh: false", async () => {
+    const two = applyPreset(createDefaultWorkspaceLayout(), "2x1");
+    expect(await values(two)).toEqual(["true", "true"]);
+    cleanup();
+    expect(await values({ ...two, filledGroupId: two.activeGroupId })).toEqual(["false"]);
   });
 });

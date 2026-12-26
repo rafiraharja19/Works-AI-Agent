@@ -17,7 +17,14 @@ WORKS_SECRET_ENV = frozenset({"GEMINI_API_KEY", "GROQ_API_KEY", "TAVILY_API_KEY"
 WORKS_ENV_PREFIXES = ("WORKS_", "DRIVE_", "GOOGLE_DRIVE_", "GOOGLE_PICKER_")
 EXTRA_DENIED_ENV = {"GITHUB_TOKEN", "GH_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "WORKS_API_TOKEN", "TELEGRAM_BOT_TOKEN"}
 
-SECRET_PATTERNS = (
+# 35.9 B5: redact_secrets (penyensor prompt) tidak mengenal dua bentuk ini; ``mask_credentials`` memakainya untuk berkas yang dibagikan.
+# Sandi yang diawali $ < { * [ adalah variabel atau contoh, bukan rahasia.
+_CREDENTIAL_PATTERNS = (
+    ("token bot Telegram", re.compile(r"(?<!\d)\d{8,10}:[A-Za-z0-9_\-]{35}(?![A-Za-z0-9_\-])")),
+    ("sandi di alamat", re.compile(r"""\b[A-Za-z][A-Za-z0-9+.\-]*://[^\s/?#:@'"]*:(?P<value>(?![$<{*\[])[^\s/?#'"]+)@""")),
+)
+
+SECRET_PATTERNS = _CREDENTIAL_PATTERNS + (
     ("kunci privat", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("kunci API berawalan", re.compile(r"\b(AIza[0-9A-Za-z_\-]{30,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9]{32,}|gsk_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9\-]{10,}|AQ\.[A-Za-z0-9_\-]{30,})")),
     ("JWT", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
@@ -65,6 +72,20 @@ def find_secrets(text: str, *, allow_placeholders: bool = False) -> list[tuple[i
             findings.append((number, label))
             break
     return findings
+
+
+def mask_credentials(text: str) -> str:
+    """Ganti token bot Telegram dan sandi di alamat dengan ``[REDACTED]``; sisa teks utuh."""
+    for _label, pattern in _CREDENTIAL_PATTERNS:
+
+        def mask(match: re.Match) -> str:
+            if "value" not in match.re.groupindex:
+                return "[REDACTED]"
+            whole, offset = match.group(0), match.start()
+            return whole[: match.start("value") - offset] + "[REDACTED]" + whole[match.end("value") - offset :]
+
+        text = pattern.sub(mask, text)
+    return text
 
 
 def works_secret_names() -> set[str]:

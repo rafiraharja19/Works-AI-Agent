@@ -1,12 +1,14 @@
 # Audit 35.9 bagian B: injeksi prompt, draf Team, ekspor/impor, penyedia model (hanya baca)
 
-Basis: `origin/main` @ `07a017226`. Tidak ada kode yang diperbaiki. Temuan bagian A ([audit-35-9.md](audit-35-9.md), [audit-35-9-kanal.md](audit-35-9-kanal.md)) tidak diulang.
+Basis: `origin/main` @ `07a017226`. Audit ini hanya baca; perbaikannya menyusul di cabang `fase-35-9-injeksi` (lihat baris **Ditutup** per temuan). Temuan bagian A ([audit-35-9.md](audit-35-9.md), [audit-35-9-kanal.md](audit-35-9-kanal.md)) tidak diulang.
 
 Cara mengulang: tes sementara (tidak di-commit) dari `services/agent`, env `run_offline_tests.py` (folder data sementara, kunci tiruan), `NetworkGuard` aktif, `db.reset(":memory:")`. Tidak ada model sungguhan.
 
 ## Temuan
 
 ### B1 (TINGGI, terbukti): giliran tercemar masih menulis memori dan *About me* tanpa persetujuan
+
+**Ditutup:** `e733b18c7`. `memory_save` pada giliran tercemar kuat masuk antrean; `about_me_update` ditolak.
 - Lokasi: `services/agent/tools_memory.py:190-192` (hanya memeriksa kanal asal), `:193-221` (`about_me_update`, `memory_save`; tidak membaca `run_context.tainted_by()`). Kedua alat tidak lewat `gate_request`.
 - Akibat: halaman web (atau hasil penyaring kanal berstatus `injection`) yang dibaca Bot dapat menyuruh model menulis catatan permanen. Memori masuk prompt giliran berikutnya di scope itu; *About me* masuk prompt **semua** chat dan **semua** Bot (`capabilities.py:184-185`, `:223-224`). Tanda `tainted_by` hilang: tidak ada usulan, tidak ada kartu. Pembelajaran otomatis menahan teks yang sama sebagai `pending` (22.1-a, `learning.py:420`), jadi gerbang itu bisa dilewati lewat alat. Larangan di deskripsi alat hanya teks prompt.
 - Cara mengulang: Team dan Bot dengan `memory_save`, `about_me_update`; konteks giliran Bot desktop; `untrusted.mark({...}, "web:evil.example")`; panggil `chat_pipeline.helpers._dispatch_any_tool_call` untuk kedua alat.
@@ -15,6 +17,8 @@ Cara mengulang: tes sementara (tidak di-commit) dari `services/agent`, env `run_
 - Sudah pernah dicatat: T-1 di [audit-22-1a.md](../design/audit-22-1a.md) (dinilai *sedang*, menunggu keputusan pemilik) dan belum ditutup. Di sini dinilai tinggi karena sekarang terbukti lewat probe dan *About me* mengenai semua Bot. B2 di bawah meloloskan perbaikan ini bila bacaan web terjadi di subagen, jadi perbaiki keduanya.
 
 ### B2 (TINGGI, terbukti): bacaan web lewat `delegate` tidak mencemari giliran induk dengan kuat
+
+**Ditutup:** `e733b18c7`. Taint kuat anak naik ke induk; hasil latar tercemar ditandai.
 
 Lokasi: `services/agent/subagents.py:708-709`. Bila subagen tercemar, induk hanya diberi `ext:subagent`, yang menurut `run_context.py:119-126` tidak terlihat oleh `tainted_by()`. Hasil teks subagen (bisa memuat isi halaman apa adanya) masuk ke konteks induk.
 
@@ -36,6 +40,8 @@ Usul terkecil: di `subagents.py:709`, naikkan taint kuat anak apa adanya (`paren
 
 ### B3 (RENDAH, terbukti): teks tersembunyi lolos di draf Team dan usulan setelan Bot
 
+**Ditutup:** `e733b18c7`. Karakter tersembunyi ditolak atau dibuang di draf Team, usulan setelan Bot, dan header prompt (aturan per field: [security-model](../security-model.md)).
+
 Lokasi: `services/agent/bot_kickoff.py:199-240` (`_validate`) dan `services/agent/bot_team_drafter.py:117-182` (`sanitize`) tidak menolak karakter kategori Cf/Cc. Usulan Bot baru menolaknya (`bot_kickoff.py:292-294`, komentarnya sendiri menyebut alasannya). `services/agent/bot_memory.py:45-52` (`escape_attr`) hanya membuang `\x00-\x1f` dan `\x7f`, jadi nama Bot dan Team masuk header `<bot_soul name=... team=...>` apa adanya.
 
 Cara mengulang: (a) simpan draf dengan nama Team `"Ops"` + karakter tag Unicode (U+E0000 + ASCII) dan nama Bot serupa lewat `bot_team_drafter.save_draft`, lalu `prompt_builder._format_bot_soul(bot_memory.load_prompt_context(...))`; (b) `bot_kickoff.propose` dengan `soul` berisi U+202E dan karakter tag, lalu `approve`.
@@ -51,6 +57,8 @@ Usul terkecil: pindahkan pemeriksaan di `bot_kickoff.py:293` ke satu fungsi dan 
 
 ### B4 (RENDAH, terbukti untuk upkeep): pekerjaan latar memakai model peran `light`, bukan model Bot
 
+**Ditutup:** `d0d7f793a`. Kedua kartu menyebut model peran `light` dari data; model yang dipakai tidak diubah.
+
 Lokasi: `services/agent/bot_upkeep.py:90`, `services/agent/bot_look_around.py:295`, keduanya `learning._model()` = `provider_router.models_for_role("light")[0]` (`learning.py:279-291`), bawaan Gemini. Dari membaca kode, ringkasan percakapan (`conversation_summary.py:261`) dan penilai persetujuan pintar (`smart_approval.py:79`) juga memakai peran `light`, dan embedding memori selalu lewat Gemini (`agent_memory.py:40-42`).
 
 Cara mengulang: buat Bot dengan `model_override="my-local-model"` dan memori 5 baris atau lebih, ganti `bot_upkeep._default_generate` dengan perekam, jalankan `bot_upkeep.run(bot_id)`.
@@ -62,6 +70,8 @@ Dampak: pemilik yang memilih model lokal atau penyedia tertentu untuk satu Bot t
 Usul terkecil: satu kalimat di kartu upkeep dan look around yang menyebut model yang dipakai. Membuat pekerjaan latar mengikuti model Bot adalah perubahan rancangan dan butuh keputusan pemilik.
 
 ### B5 (RENDAH, terbukti untuk detektor): ekspor templat bisa membawa rahasia yang tidak dikenali detektor
+
+**Ditutup:** `e733b18c7` (pola token Telegram dan sandi di alamat) dan `d0d7f793a` (keterangan Export). Rahasia tanpa pola tetap terbawa.
 
 Lokasi: `services/agent/routers/bot_teams.py:331-388` (`_export_team_markdown`) hanya memakai `redact_secrets`; `services/agent/store/bots.py:157-163` menyimpan SOUL tanpa pemeriksaan rahasia. `redact_secrets` juga bisa dimatikan lewat `AI_SECRET_REDACTION_ENABLED` (`secret_redaction.py:61-63`).
 

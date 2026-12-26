@@ -88,6 +88,7 @@ describe("TeamSection", () => {
     const download = vi.spyOn(saveFile, "downloadTextFile").mockImplementation(() => {});
     backend({ "GET /api/bot-teams/video/export": new Response("# Marketing") });
     renderTeam();
+    expect(await screen.findByText(/Soul text goes in as written; only recognized secret formats are masked\./)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Export" }));
     await waitFor(() => expect(download).toHaveBeenCalledWith(expect.stringMatching(/\.md$/), "# Marketing", "text/markdown;charset=utf-8"));
     download.mockRestore();

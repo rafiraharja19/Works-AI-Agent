@@ -82,7 +82,7 @@ export type FileRefusal = "invalid_path" | "denied" | "forbidden" | "not_found" 
 export type FileMedia = "png" | "jpeg" | "gif" | "webp" | "avif" | "bmp" | "pdf" | "docx" | "xlsx" | "pptx";
 type FileAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileRefusal }>;
 /** Alasan tambahan dari simpan aman (34.19c). `changed` = berkas di disk sudah berubah sejak `edit`. */
-export type FileWriteRefusal = FileRefusal | "unsupported" | "mismatch" | "read_only" | "locked" | "disk_full" | "backup_failed" | "write_failed";
+export type FileWriteRefusal = FileRefusal | "unsupported" | "mismatch" | "read_only" | "locked" | "disk_full" | "backup_failed" | "write_failed" | "exists";
 type FileWriteAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileWriteRefusal }>;
 
 export interface DesktopFiles {

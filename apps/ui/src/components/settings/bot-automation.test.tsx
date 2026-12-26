@@ -84,6 +84,12 @@ describe("Look around", () => {
 });
 
 describe("Memory upkeep", () => {
+  it("kedua kartu menyebut model latar dari data", async () => {
+    mount({ enabled: true }, {}, { background_model: "some-light-model" });
+    expect(await screen.findByText("Read-only. Each look uses your model budget. Runs on the light model, some-light-model.")).toBeTruthy();
+    expect(screen.getByText("Merges repeats and archives old lines. Runs on the light model, some-light-model.")).toBeTruthy();
+  });
+
   it("mati otomatis: peringatan dan Turn back on", async () => {
     const update = vi.spyOn(botTeamsApi, "updateBot").mockResolvedValue({});
     mount({}, { enabled: false, consecutive_failures: 10, last_error: "model quota used up", last_result: "failed", last_run_at: new Date().toISOString() });

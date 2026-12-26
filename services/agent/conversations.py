@@ -71,7 +71,7 @@ def get_recent_messages(conversation_id: str, limit: int) -> list:
         return [_history_row(row) for row in rows]
 
     rows = db.rows(
-        "SELECT id, role, content, created_at, side_card FROM messages WHERE conversation_id = ? "
+        "SELECT id, role, content, created_at, side_card, route FROM messages WHERE conversation_id = ? "
         "ORDER BY created_at DESC, id DESC LIMIT ?",
         (conversation_id, max(limit, 0)),
     )

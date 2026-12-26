@@ -23,7 +23,7 @@ describe("AppSidebar saved layout (36.11a)", () => {
     expect(within(await nav()).queryByRole("link", { name: "Tasks" })).toBeNull();
     expect(within(await nav()).queryByRole("button", { name: "Search" })).toBeNull();
     await openMore(/^More, 2 hidden$/);
-    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Search", "Tasks", "Customize sidebar…"]);
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Search", "Tasks", "Usage", "Resources", "Customize sidebar…"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Tasks" }));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
   });

@@ -183,7 +183,7 @@ describe("landing (L4.1, mockup L0.1, Fase 33.6)", () => {
     const { container } = renderWithApp(<ChatLandingState />);
     await screen.findByRole("textbox");
     const shell = container.querySelector(".composer-shell")!;
-    expect(shell.getAttribute("data-compact")).toBe("true");
+    expect(shell.getAttribute("data-compact")).toBe("false");
     expect(shell.className).toContain("rounded-2xl");
   });
 
@@ -191,7 +191,7 @@ describe("landing (L4.1, mockup L0.1, Fase 33.6)", () => {
     const { container } = renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     await screen.findByRole("textbox");
     const shell = container.querySelector(".composer-shell")!;
-    expect(shell.getAttribute("data-compact")).toBe("true");
+    expect(shell.getAttribute("data-compact")).toBe("false");
     expect(shell.className).toContain("rounded-2xl");
   });
 

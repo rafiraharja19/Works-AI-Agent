@@ -98,6 +98,7 @@ describe("sidebar drag (36.11c, SB-10)", () => {
     fireEvent.drop(item("search"), { dataTransfer: transfer });
     expect(order().slice(0, 3)).toEqual(["new", "tasks", "search"]);
     expect(document.querySelector("[data-drop]")).toBeNull();
+    expect(screen.getByText("Tasks is now number 2 of 8.").getAttribute("role")).toBe("status");
   });
 
   it("ignores a drag that did not start on a sidebar item", async () => {

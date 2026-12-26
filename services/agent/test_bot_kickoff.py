@@ -136,6 +136,27 @@ class ProposalTests(Base):
         self.assertEqual(result.get("status"), "pending_owner_decision", result)
         return result["proposal_id"]
 
+    def test_hidden_characters_are_refused_but_emoji_and_arabic_are_kept(self) -> None:  # 35.9 B3
+        for args in ({"description": "a\u202eb"}, {"soul": "a\U000e0041b"}, {"style": "detailed", "reason": "x\u200by"}):
+            result = self.tool(self.conversation, args)
+            self.assertEqual((result.get("error"), "hidden or control characters" in result.get("message", "")), ("invalid_arguments", True), args)
+        self.assertEqual(db.rows("SELECT id FROM bot_proposals"), [])
+        text = "Team \U0001f468\u200d\U0001f4bb \u0645\u200c\u06cc\nsecond line"
+        self.propose(soul=text, description=text, reason=text)
+        fields = bot_kickoff._new_bot_fields({"name": "Editor", "description": text, "soul": text})
+        self.assertEqual((fields["description"], fields["soul"]), (text, text))
+        with self.assertRaises(bot_kickoff.ProposalError):
+            bot_kickoff._new_bot_fields({"name": "Ed\u200ditor"})
+
+    def test_export_masks_bot_tokens_and_password_urls_in_soul(self) -> None:  # 35.9 B5
+        token = "123456789" + ":" + "AAF" + "k3Jd9_-x" * 4
+        bots.set_bot_doc(self.bot_id, "soul", f"token {token} db postgres://admin:{'s3cretPw9'}@db.local/app ok")
+        res = self.client.get(f"/api/bot-teams/{self.team_id}/export")
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertNotIn(token, res.text)
+        self.assertNotIn("s3cretPw9", res.text)
+        self.assertIn("db.local/app ok", res.text)
+
     def test_nothing_changes_without_approval_then_approve_applies_once(self) -> None:
         before = self.state()
         pid = self.propose(soul="Check every fact twice.", style="detailed", folders=[str(self.sub)])

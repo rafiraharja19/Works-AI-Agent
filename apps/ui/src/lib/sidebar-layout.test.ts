@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SIDEBAR_LAYOUT_KEY, arrangeTeams, isSidebarItemShown, moveSidebarItem, parseSidebarLayout, readSidebarLayout, showSidebarItem, type TeamRank } from "@/lib/sidebar-layout";
+import { SIDEBAR_LAYOUT_KEY, arrangeTeams, isSidebarItemShown, arrangeRecents, moveSidebarItem, parseSidebarLayout, readSidebarLayout, showSidebarItem, type TeamRank } from "@/lib/sidebar-layout";
 
 const DEFAULT = { order: ["new", "search", "inbox", "memory", "skills", "tasks", "teams", "recents"], vis: {} };
 const parse = (value: unknown) => parseSidebarLayout(JSON.stringify(value));
@@ -98,5 +98,14 @@ describe("Teams and Recents choices (36.11c)", () => {
     expect(moveSidebarItem(order, "tasks", "search").slice(0, 3)).toEqual(["new", "tasks", "search"]);
     expect(moveSidebarItem(order, "new", "inbox").slice(0, 3)).toEqual(["search", "inbox", "new"]);
     expect(moveSidebarItem(order, "new", "new")).toEqual(order);
+  });
+});
+
+describe("chat limit and waiting chats (36.11, F2)", () => {
+  it("never drops a chat that waits for permission", () => {
+    const chat = (id: number, ai_status = "idle") => ({ id, origin_channel: "desktop" as const, pinned: false, ai_status, last_message_at: `2026-12-0${id}T00:00:00Z`, updated_at: `2026-12-0${id}T00:00:00Z` });
+    const rows = [chat(1, "awaiting_input"), ...[2, 3, 4, 5, 6, 7].map((id) => chat(id))];
+    const { sections } = arrangeRecents(rows, parseSidebarLayout('{"version":1,"chatLimit":5,"chatGroup":"none"}'), "all");
+    expect(sections[0]!.groups[0]![1].map((row) => row.id)).toEqual([1, 3, 4, 5, 6, 7]);
   });
 });

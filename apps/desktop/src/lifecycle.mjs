@@ -36,9 +36,9 @@ export function unsavedDialogOptions(count, action = "Quit", stopped = false) {
     type: "warning",
     title: `${action} Works`,
     message: `${lead}. ${action} without saving?`,
-    // Backend mati: Save dan Save a copy sama-sama butuh backend.
+    // Backend mati: Save ditolak, tetapi Save a copy masih bisa membuat berkas baru (file-save.mjs).
     detail: stopped
-      ? "The file can\u2019t be saved while Works is stopped. To keep your changes, cancel and copy them into another app before restarting Works."
+      ? "To keep the changes, cancel, choose Save on the file, then Save a copy. Restart Works after that."
       : "To keep the changes, cancel and save the file first.",
     buttons: [`${action} without saving`, "Cancel"],
     defaultId: 1,

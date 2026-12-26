@@ -50,6 +50,9 @@ Status: **disetujui pemilik 2026-12-24**; belum ada kode. Mockup: [mockup-sideba
 | SB-11 | Menyembunyikan, memilih titik awal, dan Reset bisa diurungkan |
 | SB-12 | Disimpan per perangkat, seperti lebar sidebar sekarang. HP lewat web remote punya susunannya sendiri |
 | SB-13 | Kartu di halaman ini mengikuti K1 (`works-design.md` §4.1): garis antar isian menjorok 20 px dan tidak menyentuh tepi kartu |
+| SB-14 | (2026-12-26) Angka Inbox **tetap mengikuti "Show counts"** seperti mockup (temuan audit F1 ditutup) |
+| SB-15 | (2026-12-26) Bila ada item yang disembunyikan (⋯ tampil), **Usage** dan **Resources** berada di dalam menu ⋯, bukan tombol kaki. Logo yang disembunyikan tidak dihitung. Bila tidak ada, kaki sidebar tetap Settings + tombol Resources. Urutan menu: item tersembunyi, pemisah, Usage, Resources, pemisah, Customize sidebar…. Panel Resources dijangkarkan ke ⋯ dan fokus kembali ke ⋯; titik peringatan memori pindah ke ⋯ dan baris Resources. Usage membuka Settings › Usage & budget (panel Usage di 37.9f). Web remote tanpa Resources. Menggantikan bagian "tombol bawah" di SB-2 untuk keadaan ini |
+| SB-16 | (2026-12-26) Perbaikan audit: chat yang menunggu izin tidak pernah dibuang batas 5/20; Undo di Settings hanya memulihkan yang diubah aksi itu; memunculkan bagian dari ⋯ memberi toast dengan Undo; urutan sesudah diseret diumumkan ke pembaca layar |
 
 **Tidak diusulkan:** warna latar sidebar (kontras teks sulit dijamin) dan sidebar di kanan (bertabrakan dengan Session rail dan tombol jendela).
 
