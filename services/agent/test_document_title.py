@@ -15,13 +15,15 @@ def h1_paragraphs(docx_bytes: bytes) -> list[str]:
 
 def captured_pdf_html(title: str, content: str) -> str:
     seen: dict[str, str] = {}
-    real = document_export.pisa.CreatePDF
+    from xhtml2pdf import pisa  # dimuat di dalam fungsi ekspor (31e.1); patch modul yang sama
+
+    real = pisa.CreatePDF
 
     def spy(*args, **kwargs):
         seen["html"] = kwargs.get("src") or args[0]
         return real(*args, **kwargs)
 
-    with mock.patch.object(document_export.pisa, "CreatePDF", side_effect=spy):
+    with mock.patch.object(pisa, "CreatePDF", side_effect=spy):
         document_export.markdown_to_pdf_bytes(title, content)
     return seen["html"]
 

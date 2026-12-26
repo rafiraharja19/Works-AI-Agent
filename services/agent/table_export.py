@@ -7,9 +7,6 @@ transformasi in-memory -- tidak ada I/O ke DB/Storage/network.
 from io import BytesIO
 import re
 
-from openpyxl import Workbook
-from openpyxl.styles import Font
-
 
 def _clean_cell(value):
     """Karakter kontrol yang ditolak openpyxl dibuang dan sel dipotong ke batas Excel (32.767 karakter); bukan teks dibiarkan (21.7-4, E-19)."""
@@ -21,6 +18,9 @@ def _clean_cell(value):
 
 
 def table_to_xlsx_bytes(title: str, columns: list[str], rows: list[list[str]]) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = re.sub(r"[\\*?:/\[\]]", "_", title or "").strip("'")[:31] or "Tabel"  # nama sheet tidak boleh diawali/diakhiri kutip (21.7-4, E-19)
