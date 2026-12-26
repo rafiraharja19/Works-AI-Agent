@@ -20,7 +20,7 @@ import request_context
 import schedule
 from providers.messages import message as make_message, text_part
 from secret_redaction import redact_secrets
-from store import bot_teams, bots, db
+from store import bot_teams, bots, db, memory_pins
 from store import jobs as job_store
 
 logger = logging.getLogger(__name__)
@@ -145,9 +145,13 @@ def _apply(content: str, plan: Plan, locked: set[int]) -> Optional[str]:
 
 
 def _locked_numbers(bot_id: str, entries: list[str]) -> set[int]:
-    """Baris yang pernah ditulis pemilik, tanpa asal tercatat, atau berisi rahasia: tidak boleh diubah."""
+    """Baris yang pernah ditulis pemilik, tanpa asal tercatat, berisi rahasia, atau disemat: tidak boleh diubah."""
     known, owned = bots.memory_line_origins(bot_id)
-    return {n for n, text in enumerate(entries, start=1) if text in owned or text not in known or redact_secrets(text) != text}
+    pinned = memory_pins.keys("bot", bot_id)
+    return {
+        n for n, text in enumerate(entries, start=1)
+        if text in owned or text not in known or redact_secrets(text) != text or memory_pins.line_key(text) in pinned
+    }
 
 
 def _record(bot_id: str, now: datetime, result: str, *, reset: bool, changes: Optional[dict[str, int]] = None, version: Optional[int] = None) -> dict[str, Any]:

@@ -35,6 +35,7 @@ from schemas import (
 )
 from secret_redaction import redact_secrets
 import bot_memory
+from store import memory_pins
 import calc_model
 import schedule
 import tool_registry
@@ -51,6 +52,7 @@ from response_planner import (
     response_planner_enabled,
 )
 from response_profile import resolve_answer_style
+from agent_context import documents
 from agent_context.loader import render as render_rule, text as rule_text
 
 
@@ -619,28 +621,44 @@ def _format_global_memory(global_memory_text: str) -> str:
     return "\n" + render_rule("classic/global-memory", warning=warning, content=text) + "\n"
 
 
-def _format_team_notes(bot_context: Any) -> str:
+def _limited(content: str, message: str, max_tokens: int, can_search: bool, scope_kind: str, scope_id: str) -> tuple[str, str]:
+    """``(isi yang dikirim, pemberitahuan)``. Tanpa ``memory_search`` isi dikirim utuh: yang dibuang tidak bisa dicari lagi (31e.9c)."""
+    if not can_search:
+        return content, ""
+    selected, omitted = documents.select(content, message, max_tokens, memory_pins.keys(scope_kind, scope_id))
+    return selected, "\n" + rule_text("classic/memory-more") if omitted else ""
+
+
+def _format_team_notes(bot_context: Any, message: str = "", can_search: bool = False) -> str:
     """Lapis 2 memori (``bot_team_docs`` tim aktif) di ``variable_part`` sebagai DATA/catatan referensi."""
     if bot_context is None:
         return ""
-    text, flagged = bot_memory.sanitize_prompt_data(_bot_ctx_field(bot_context, "team_notes") or "")
+    notes, more = _limited(
+        _bot_ctx_field(bot_context, "team_notes") or "", message, documents.TEAM_NOTES_MAX_TOKENS, can_search,
+        "team", _bot_ctx_field(bot_context, "team_id") or "umum",
+    )
+    text, flagged = bot_memory.sanitize_prompt_data(notes)
     if not text:
         return ""
     team = bot_memory.escape_attr(_bot_ctx_field(bot_context, "team_name") or _bot_ctx_field(bot_context, "team_id") or "umum")
     warning = rule_text("classic/team-notes-warning") + "\n" if flagged else ""
-    return "\n" + render_rule("classic/team-notes", team_name=team, warning=warning, content=text) + "\n"
+    return "\n" + render_rule("classic/team-notes", team_name=team, warning=warning, content=text) + more + "\n"
 
 
-def _format_bot_memory(bot_context: Any) -> str:
+def _format_bot_memory(bot_context: Any, message: str = "", can_search: bool = False) -> str:
     """Lapis 3 memori (``bot_docs.memory`` bot aktif) di ``variable_part`` sebagai DATA/catatan referensi."""
     if bot_context is None or not _bot_ctx_field(bot_context, "bot_id"):
         return ""
-    text, flagged = bot_memory.sanitize_prompt_data(_bot_ctx_field(bot_context, "bot_memory") or "")
+    memory, more = _limited(
+        _bot_ctx_field(bot_context, "bot_memory") or "", message, documents.MEMORY_MAX_TOKENS, can_search,
+        "bot", _bot_ctx_field(bot_context, "bot_id"),
+    )
+    text, flagged = bot_memory.sanitize_prompt_data(memory)
     if not text:
         return ""
     bot_name = bot_memory.escape_attr(_bot_ctx_field(bot_context, "bot_name") or _bot_ctx_field(bot_context, "bot_id") or "Bot")
     warning = rule_text("classic/bot-memory-warning") + "\n" if flagged else ""
-    return "\n" + render_rule("classic/bot-memory", bot_name=bot_name, warning=warning, content=text) + "\n"
+    return "\n" + render_rule("classic/bot-memory", bot_name=bot_name, warning=warning, content=text) + more + "\n"
 
 
 def build_prompt(
@@ -706,6 +724,8 @@ def build_prompt(
     about_section = f"\n\n{about_text}" if about_text else ""
     project_section = f"\n{project_text}\n" if project_text else ""
 
+    tool_names = list(tool_names)
+    can_search = "memory_search" in tool_names
     tool_table = tool_registry.task_table(tool_names)
     tool_section = f"\n{tool_table}\n" if tool_table else ""
 
@@ -843,8 +863,8 @@ def build_prompt(
 
     bot_soul_section = _format_bot_soul(bot_context)
     global_memory_section = _format_global_memory(global_memory_text)
-    team_notes_section = _format_team_notes(bot_context)
-    bot_memory_section = _format_bot_memory(bot_context)
+    team_notes_section = _format_team_notes(bot_context, message, can_search)
+    bot_memory_section = _format_bot_memory(bot_context, message, can_search)
     memory_layers_section = "".join((global_memory_section, team_notes_section, bot_memory_section))
 
     # 15.3-a: awalan yang sama antar-giliran di depan (basis, tabel tool, persona, soul bot, instruksi proyek, nama, about me, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks

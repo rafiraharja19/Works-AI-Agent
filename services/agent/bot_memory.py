@@ -10,11 +10,14 @@ Invarian keamanan:
 
 from __future__ import annotations
 
+import hashlib
 import html
+import logging
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import injection_scan
 import run_context
@@ -26,8 +29,15 @@ _TOKEN_RE = re.compile(r"[\w]+", re.UNICODE)
 _BLOCKED_TAG_RE = re.compile(
     r"(?i)[<\uff1c\ufe64](\s*/?\s*(?:bot_soul|team_notes|bot_memory|global_memory|system|instructions?|developer|tool_call|function_calls?|invoke|tool_use|failed_diagram|render_error)\b)"
 )
-_SNIPPET_MAX_CHARS = 500
+UNIT_MAX_CHARS = 1000  # sama dengan batas satu entri MEMORY
 _DEFAULT_TEAM_ID = "umum"
+_RRF_K = 60
+_EMBED_BATCH = 100
+_VECTOR_CACHE_MAX = 4000
+# shortcut: vektor baris disimpan di memori proses (dihitung ulang sesudah Works dimulai lagi); pindah ke tabel bila catatan jadi jauh lebih banyak.
+_vector_cache: dict[str, list[float]] = {}
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -213,22 +223,75 @@ def load_prompt_context(
     )
 
 
-def _matching_snippets(content: str, tokens: set[str], max_lines: int) -> list[str]:
-    if not content or not content.strip() or not tokens:
+def units(content: str) -> list[tuple[str, str]]:
+    """``(baris asli, potongan)`` per baris berisi; baris sangat panjang dipecah di spasi supaya tidak ada bagian yang hilang."""
+    pieces: list[tuple[str, str]] = []
+    for raw in (content or "").splitlines():
+        line = raw.strip()
+        rest = raw.rstrip()
+        while len(rest) > UNIT_MAX_CHARS:
+            cut = rest.rfind(" ", 0, UNIT_MAX_CHARS)
+            cut = cut if cut > 0 else UNIT_MAX_CHARS
+            pieces.append((line, rest[:cut]))
+            rest = rest[cut:].lstrip()
+        if rest.strip():
+            pieces.append((line, rest))
+    return pieces
+
+
+def shared_scores(texts: list[str], query: str) -> list[float]:
+    """Nilai per teks menurut kata (3 huruf ke atas) yang juga ada di ``query``; kata yang jarang lebih berbobot."""
+    wanted = {token.lower() for token in _TOKEN_RE.findall(query or "") if len(token) >= 3}
+    found = [{token.lower() for token in _TOKEN_RE.findall(text)} & wanted for text in texts]
+    seen: dict[str, int] = {}
+    for tokens in found:
+        for token in tokens:
+            seen[token] = seen.get(token, 0) + 1
+    return [sum(1.0 / seen[token] for token in tokens) for tokens in found]
+
+
+def _closest(texts: list[str], query: str, embedder: Callable[[list[str]], list[list[float]]], max_distance: float) -> list[int]:
+    """Indeks teks yang maknanya dekat dengan ``query``, terdekat dulu. Embedding gagal = tidak ada (pencarian kata tetap jalan)."""
+    try:
+        safe = [redact_secrets(text) for text in texts]
+        keys = [hashlib.sha256(text.encode("utf-8")).hexdigest() for text in safe]
+        new = {key: text for key, text in zip(keys, safe) if key not in _vector_cache}
+        if len(_vector_cache) + len(new) > _VECTOR_CACHE_MAX:
+            _vector_cache.clear()
+            new = dict(zip(keys, safe))
+        missing = list(new)
+        for start in range(0, len(missing), _EMBED_BATCH):
+            batch = missing[start:start + _EMBED_BATCH]
+            _vector_cache.update(zip(batch, embedder([new[key] for key in batch])))
+        wanted = embedder([redact_secrets(query)])[0]
+        distances = [(math.dist(wanted, _vector_cache[key]), index) for index, key in enumerate(keys)]
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("pencarian makna catatan dilewati: %s", type(exc).__name__)
         return []
-    hits: list[str] = []
-    for raw_line in content.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        line_tokens = {tok.lower() for tok in _TOKEN_RE.findall(line) if len(tok) >= 3}
-        if line_tokens & tokens:
-            safe, _ = sanitize_prompt_data(line)
-            if safe:
-                hits.append(safe[:_SNIPPET_MAX_CHARS])
-                if len(hits) >= max_lines:
-                    break
-    return hits
+    return [index for distance, index in sorted(distances) if distance <= max_distance]
+
+
+def _matching_snippets(
+    content: str,
+    query: str,
+    max_lines: int,
+    embedder: Optional[Callable[[list[str]], list[list[float]]]] = None,
+    max_distance: Optional[float] = None,
+) -> list[str]:
+    """Baris paling cocok: peringkat kata dan peringkat makna digabung (RRF)."""
+    texts = [piece for _, piece in units(content)]
+    if not texts:
+        return []
+    words = shared_scores(texts, query)
+    rankings = [sorted((i for i, score in enumerate(words) if score), key=lambda i: -words[i])]
+    if embedder is not None and max_distance is not None:
+        rankings.append(_closest(texts, query, embedder, max_distance))
+    scores: dict[int, float] = {}
+    for ranking in rankings:
+        for rank, index in enumerate(ranking, start=1):
+            scores[index] = scores.get(index, 0.0) + 1.0 / (_RRF_K + rank)
+    best = sorted(scores, key=lambda i: (-scores[i], i))[:max_lines]
+    return [safe for safe in (sanitize_prompt_data(texts[index])[0] for index in best) if safe]
 
 
 def search_scoped_docs(
@@ -237,6 +300,8 @@ def search_scoped_docs(
     team_id: str,
     bot_id: Optional[str] = None,
     limit: int = 3,
+    embedder: Optional[Callable[[list[str]], list[list[float]]]] = None,
+    max_distance: Optional[float] = None,
 ) -> list[dict[str, Any]]:
     """Cari baris yang cocok pada ``bot_team_docs`` (``team_id`` aktif) dan ``bot_docs.memory`` (``bot_id`` aktif).
 
@@ -244,8 +309,7 @@ def search_scoped_docs(
     """
     from store import db
 
-    tokens = {tok.lower() for tok in _TOKEN_RE.findall(query or "") if len(tok) >= 3}
-    if not tokens or not team_id:
+    if not (query or "").strip() or not team_id:
         return []
     # Fail-closed untuk chat biasa: bot_id=None tidak pernah membaca catatan Team selain "umum".
     effective_team_id = team_id if bot_id is not None else _DEFAULT_TEAM_ID
@@ -257,12 +321,12 @@ def search_scoped_docs(
         (effective_team_id,),
     )
     if notes_row and notes_row.get("content"):
-        snippets = _matching_snippets(notes_row["content"], tokens, max_per_doc)
+        snippets = _matching_snippets(notes_row["content"], query, max_per_doc, embedder, max_distance)
         if snippets:
             results.append({
                 "id": f"team_notes:{effective_team_id}",
                 "kind": "team_notes",
-                "content": "\n".join(snippets)[:_SNIPPET_MAX_CHARS],
+                "content": "\n".join(snippets),
                 "importance": 3,
                 "created_at": notes_row.get("updated_at"),
             })
@@ -278,12 +342,12 @@ def search_scoped_docs(
             (bot_id, effective_team_id),
         )
         if mem_row and mem_row.get("content"):
-            snippets = _matching_snippets(mem_row["content"], tokens, max_per_doc)
+            snippets = _matching_snippets(mem_row["content"], query, max_per_doc, embedder, max_distance)
             if snippets:
                 results.append({
                     "id": f"bot_memory:{bot_id}",
                     "kind": "bot_memory",
-                    "content": "\n".join(snippets)[:_SNIPPET_MAX_CHARS],
+                    "content": "\n".join(snippets),
                     "importance": 3,
                     "created_at": mem_row.get("updated_at"),
                 })

@@ -420,6 +420,7 @@ def recall_block(
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
     enforce_scope: bool = True,
+    exclude: frozenset[str] = frozenset(),
 ) -> str:
     """Blok memori yang relevan untuk disisipkan ke prompt giliran ini, atau "" bila tidak ada yang cukup relevan.
 
@@ -452,6 +453,7 @@ def recall_block(
             key=lambda hit: hit["score"] * (1 + IMPORTANCE_WEIGHT * int(hit.get("importance") or 3)) * (STALE_WEIGHT if hit.get("state") == "stale" else 1.0),
             reverse=True,
         )
+    hits = [hit for hit in hits if hit["id"] not in exclude]
     wanted = _significant(search_text)
     lines: list[str] = []
     used = 0
