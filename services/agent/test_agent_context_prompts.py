@@ -5,6 +5,7 @@ Irisan yang SENGAJA mengubah teks prompt (31e.6 dan seterusnya) mengganti rekama
 jangan pernah merekam ulang untuk menutupi perbedaan.
 
 Rekam (hanya sekali, pada kode lama): python test_agent_context_prompts.py --record
+Tambah kasus baru tanpa mengubah yang lama (juga hanya pada kode lama): python test_agent_context_prompts.py --record-new
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ def _collect() -> dict[str, str]:
     """Jalankan semua skenario. Hanya boleh dipanggil di proses anak dengan lingkungan `_child_env`."""
     import asyncio
     import socket
+    from dataclasses import replace
     from unittest import mock
 
     # Proxy mati (127.0.0.1:9) di Windows baru ditolak sesudah ~2 detik; tolak seketika, hasilnya sama.
@@ -260,6 +262,23 @@ def _collect() -> dict[str, str]:
 
     recorded["repair/ada-galat"] = prompt_builder.build_repair_block({"failed_code": "graph TD; A--B", "error": "Parse error"})
     recorded["repair/tanpa-galat"] = prompt_builder.build_repair_block({"failed_code": "graph TD; A--B"})
+    # Potongan yang tidak tercapai lewat pesan biasa (mis. planner tidak pernah mengusulkan comparison-card).
+    plan = prompt_builder.build_prompt(
+        "jelaskan cara kerja vaksin",
+        RouteResult(intent="chat", complexity="simple", model="model-uji"),
+        ContextResult(recent_history=[], summary=None),
+    ).response_plan
+    hints = ("table", "quiz", "chart", "parametric-chart", "carousel", "progress", "options-card", "featured-card",
+             "comparison-card", "diagram")
+    for clarify in ("never", "ask_first", "answer_then_offer"):
+        for available in (True, False):
+            recorded[f"cek/{clarify}/{'alat' if available else 'tanpa-alat'}"] = prompt_builder._rich_completion_instructions(
+                replace(plan, clarify_policy=clarify, artifact_hint=hints, visual_aid="required", code_example="python"),
+                ask_user_available=available,
+            )
+    recorded["cek/tanpa-diagram"] = prompt_builder._rich_completion_instructions(
+        replace(plan, artifact_hint=(), visual_aid="required", code_example="none"), ask_user_available=True,
+    )
     for name, value in (
         ("teks/legacy", prompt_builder.LEGACY_BASE_SYSTEM_PROMPT),
         ("teks/base", prompt_builder.BASE_SYSTEM_PROMPT),
@@ -278,6 +297,11 @@ def _pack(recorded: dict[str, str]) -> dict:
     blocks: dict[str, int] = {}
     cases = {name: [blocks.setdefault(block, len(blocks)) for block in text.split(SPLIT)] for name, text in recorded.items()}
     return {"blocks": list(blocks), "cases": cases}
+
+
+def _save(recorded: dict[str, str]) -> None:
+    RECORDING.write_bytes(gzip.compress(json.dumps(_pack(recorded), ensure_ascii=False).encode("utf-8"), mtime=0))
+    print(len(recorded), "prompt direkam ->", RECORDING.name, RECORDING.stat().st_size, "byte")
 
 
 def _load() -> dict[str, str]:
@@ -360,8 +384,14 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--record"]:
         if RECORDING.exists():
             raise SystemExit("rekaman sudah ada; hapus sendiri hanya bila teks prompt SENGAJA berubah")
-        data = record_current()
-        RECORDING.write_bytes(gzip.compress(json.dumps(_pack(data), ensure_ascii=False).encode("utf-8"), mtime=0))
-        print(len(data), "prompt direkam ->", RECORDING.name, RECORDING.stat().st_size, "byte")
+        _save(record_current())
+    elif sys.argv[1:] == ["--record-new"]:
+        old, data = _load(), record_current()
+        changed = [name for name, text in old.items() if data.get(name) != text]
+        if changed:
+            raise SystemExit(f"ditolak: {len(changed)} kasus lama berbeda, contoh {changed[0]}")
+        new = {name: text for name, text in data.items() if name not in old}
+        print(len(new), "kasus baru:", ", ".join(new))
+        _save({**old, **new})
     else:
         unittest.main()
