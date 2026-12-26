@@ -1088,6 +1088,8 @@ function createFilePreviewIpc() {
     },
     grantsFile: join(app.getPath("userData"), "file-preview-grants.json"),
     protectedRoots: [protectedRoot],
+    backendDead: backendStopped,
+    log: (line) => logLine(line),
   });
 }
 
