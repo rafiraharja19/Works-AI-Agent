@@ -66,6 +66,10 @@ Keputusan pemilik 2026-12-15 (audit bagian F): tanpa kartu sama sekali; berlaku 
 - KO-18 tetap berlaku untuk mode lain.
 - Daftar ditolak `audit-orca-orkestrasi-2026-12-09.md` §7: T-1 dicoret dengan catatan keputusan ini.
 
+## Fase 31e Konteks agen terstruktur
+
+Disetujui pemilik 2026-12-26. Rencana dan irisannya: [rencana-agent-context.md](rencana-agent-context.md).
+
 ## Tempelan ke Fase 32–39
 
 Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, supaya satu berkas tidak dibuka dua kali. Isi lengkap tiap irisan ditulis di rencana fase itu saat fasenya dibuka; tabel ini mengunci posisi dan cakupan.

@@ -71,8 +71,8 @@ Status: **disetujui pemilik 2026-12-25**; belum ada kode. Mockup: [mockup-roles-
 | 37.11g | **UI pemilih** di Roles, profil subagen, New bot, dan halaman bot. Awalnya berisi API dan model lokal; agen muncul begitu mesinnya aktif | 37.11f | Sesuai mockup; bisa dipakai penuh dengan keyboard |
 | 37.11c *(direvisi)* | **Settings › Agents**, halaman per agen, dan pilihan untuk semua agen | 37.6 | Sesuai mockup |
 | 37.11h 🔒 | **Roles menjalankan agen**: Chat, Subagents, Coding tasks, Images, Fast tasks, dan perpindahan ke cadangan | 37.5, 37.6, 37.8, 37.9, 37.11f | Tiap role berjalan dengan Claude Code dan Codex; batas sesi tidak macet saat beberapa subagen berjalan |
-| 37.11i 🔒 | **Subagen Works, bawaan, atau Off** per agen | 37.5, 37.11c | Pilihan benar-benar berlaku di tiap CLI; yang bawaan tampil di panel sesi bersama 39.4 |
-| 35.7d 🔒 | **Ingatan bot**: tujuan pada `memory_save`, peninjau belajar otomatis mengikuti tujuan yang sama, usulan, persetujuan, riwayat | — | Yang dipelajari satu bot tidak masuk memori global tanpa izin; bot lain di Team membaca catatan yang disetujui; Team lain tidak |
+| 37.11i 🔒 | **Subagen Works, bawaan, atau Off** per agen *(2026-12-26, Fase 31e: aturan subagen dari `roles/subagent.md`. [rencana-agent-context.md](rencana-agent-context.md))* | 37.5, 37.11c | Pilihan benar-benar berlaku di tiap CLI; yang bawaan tampil di panel sesi bersama 39.4 |
+| 35.7d 🔒 | **Ingatan bot**: tujuan pada `memory_save`, peninjau belajar otomatis mengikuti tujuan yang sama, usulan, persetujuan, riwayat *(2026-12-26, Fase 31e: operasi, sematan, dan batas ingatan mengikuti 31e.9b dan 31e.9c; tidak bersamaan dengan 31e.9b. [rencana-agent-context.md](rencana-agent-context.md))* | — | Yang dipelajari satu bot tidak masuk memori global tanpa izin; bot lain di Team membaca catatan yang disetujui; Team lain tidak |
 | 37.11j 🔒 | **Swarm Antigravity**: penilaian tugas, kartu tawaran, pengiriman `/swarm`, dan status pekerjanya | 37.6b, 37.11i | Berjalan lewat ACP dengan kartu izin Works; Stop menghentikan semua pekerja |
 
 - **37.11f, 37.11g, dan 35.7d bisa dikerjakan sekarang**, tanpa menunggu mesin CLI selesai.

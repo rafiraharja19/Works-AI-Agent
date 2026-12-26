@@ -154,7 +154,7 @@ Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 3
 | 35.9 | Audit fase `securitymaxxing:llm`: pewarisan, isolasi memori, Full access per tim, draf AI, `propose_*` | dokumen | — | — | S-m |
 | 35.10 ⏸ | ADR ruang tim (Orca Bot group: `replyMode` bot/all/mentions, thread, batas oper Bot↔Bot selaras Fase 39) | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
 | 35.11 🔒 | Ruang tim: satu chat tim, balasan sesuai `replyMode`, Stop per bot | `routers/bot_teams.py`, `components/bots/team-room.tsx` *(baru)* | Narator → video → auditor saling oper di satu ruang | Test replyMode, Stop | S-h |
-| 39.5c 🔒 *(Fase 39)* | **Boss = coordinator Team** memakai 39.2b dan `dispatch_bot` 39.5b: oper tugas hanya ke anggota Team sendiri; Full access = otomatis penuh, Auto = aksi berisiko minta izin, Manual/Plan = tiap oper minta izin; tanpa Boss↔Boss | `orchestration/`, `bot_policy.py` | Boss memecah dan mengoper tugas sesuai mode | Test per mode izin; panggilan ke Team lain ditolak | S-h |
+| 39.5c 🔒 *(Fase 39)* | **Boss = coordinator Team** memakai 39.2b dan `dispatch_bot` 39.5b: oper tugas hanya ke anggota Team sendiri; Full access = otomatis penuh, Auto = aksi berisiko minta izin, Manual/Plan = tiap oper minta izin; tanpa Boss↔Boss *(2026-12-26, Fase 31e: format tugas dan laporan bersama. [rencana-agent-context.md](rencana-agent-context.md))* | `orchestration/`, `bot_policy.py` | Boss memecah dan mengoper tugas sesuai mode | Test per mode izin; panggilan ke Team lain ditolak | S-h |
 
 ### 8.1 Pecahan 35.7b (keputusan pemilik 2026-12-22)
 
@@ -164,7 +164,7 @@ Susunan (keputusan pemilik 2026-12-23): halaman Bot satu halaman panjang tanpa t
 |---|---|---|
 | 35.7b | Notifikasi per Bot: bisukan, perlu izin atau jawaban, tugas selesai, tugas gagal; semua menyala secara bawaan; bisu dan jam tenang Team tetap berlaku | Dikerjakan |
 | 35.7c | Akses tamu per Bot lewat kanal (*Who can ask*) | **Menunggu ADR**; belum dimulai |
-| 35.7d 🔒 *(baru 2026-12-25)* | **Ingatan bot**: `memory_save` dan peninjau belajar otomatis punya tujuan (memori bot, catatan Team, memori Works), dengan pilihan Automatically, Ask me first, atau No | Rincian RA-11 di [rencana-roles-agen.md](rencana-roles-agen.md); bisa dikerjakan sekarang |
+| 35.7d 🔒 *(baru 2026-12-25)* | **Ingatan bot**: `memory_save` dan peninjau belajar otomatis punya tujuan (memori bot, catatan Team, memori Works), dengan pilihan Automatically, Ask me first, atau No *(2026-12-26, Fase 31e: mengikuti 31e.9b dan 31e.9c. [rencana-agent-context.md](rencana-agent-context.md))* | Rincian RA-11 di [rencana-roles-agen.md](rencana-roles-agen.md); bisa dikerjakan sekarang |
 
 Temuan yang mendasari pemecahan:
 
