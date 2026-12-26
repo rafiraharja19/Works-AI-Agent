@@ -1,6 +1,6 @@
 # Draft: Agent Context Contract
 
-> Draft for owner approval. Slice 31e.0 moves this text to `docs/contracts/agent-context.md` and adds the routes in `AGENTS.md` and `docs/contracts/CONTEXT.md`. Until then it is not in force.
+> Approved by the owner on 2026-12-26 as a draft. Slice 31e.0 moves this text to `docs/contracts/agent-context.md` and adds the routes in `AGENTS.md` and `docs/contracts/CONTEXT.md`. Until then it is not in force.
 
 One job: govern what Works sends to a model, and how agents inside Works find rules, tools, skills, and each other.
 

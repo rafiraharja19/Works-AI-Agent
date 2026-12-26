@@ -1,6 +1,6 @@
 # Rencana Fase 31e: konteks agen terstruktur, ingatan, dan perapian backend
 
-Status: **draf, menunggu persetujuan pemilik**; belum ada kode. `docs/PLAN.md`, `AGENTS.md`, dan `docs/contracts/` belum diubah.
+Status: **disetujui pemilik 2026-12-26**; belum ada kode. `AGENTS.md` dan `docs/contracts/` diubah di 31e.0.
 Kontrak yang diusulkan: [draf-kontrak-agent-context.md](draf-kontrak-agent-context.md).
 
 Tanda: ⏸ = berhenti menunggu pemilik; 🔒 = tinjauan keamanan pemilik sebelum merge; ∥ = boleh paralel.
@@ -282,7 +282,7 @@ Backend memeriksa setiap operasi: id harus termasuk yang tadi dikirim, scope sam
 
 ## 6. Irisan
 
-Urutan: `31e.0 ⏸ → (31e.1 ∥ 31e.1b ∥ 31e.2 ∥ 31e.3 🔒) → 31e.4 → 31e.5 → 31e.6 → 31e.7 → 31e.8 🔒 → 31e.9b 🔒 → 31e.9c 🔒 → 31e.10 ⏸ → 31e.11 → 31e.12 → 31e.13 🔒 → 31e.14 ⏸ → 31e.15 → 31e.16`.
+Urutan: `(31e.9a 🔒 ∥ 31e.1b) → 31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 🔒) → 31e.4 → 31e.5 → 31e.6 → 31e.7 → 31e.8 🔒 → 31e.9b 🔒 → 31e.9c 🔒 → 31e.10 ⏸ → 31e.11 → 31e.12 → 31e.13 🔒 → 31e.14 ⏸ → 31e.15 → 31e.16`.
 **31e.9a dan 31e.1b berdiri sendiri dan dikerjakan paling dulu**, bahkan sebelum 31e.0: yang satu karena ingatan bisa hilang sekarang, yang lain karena manfaatnya besar dengan perubahan kecil. 31e.9b boleh setelah 31e.9a. 31e.9c dan 31e.12 boleh dimajukan tepat setelah 31e.4; 31e.9c sebaiknya dimajukan, karena Bot dengan catatan panjang sudah membayar token itu sekarang. 31e.13 boleh kapan saja setelah 31e.3.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Test | Ukuran |
