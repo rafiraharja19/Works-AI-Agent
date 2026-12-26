@@ -27,6 +27,7 @@ import approval_policy
 import run_context
 import tool_registry
 import tools_local
+import tools_memory
 from cli_engine import live_cards
 from mcp_serve import Gate, _QuietServer
 from secret_redaction import redact_secrets
@@ -125,6 +126,15 @@ def _redact(value: Any) -> Any:
     return redact_secrets(str(value))
 
 
+def _memory_on_card(approval: dict) -> Optional[dict]:
+    """Argumen ``memory_save`` bila kartu menampilkannya utuh (tidak dipotong ``_preview``); selain itu None."""
+    args = approval.get("args") or {}
+    if approval.get("tool") != "tool_gate" or args.get("tool") != "memory_save":
+        return None
+    inner = args.get("args")
+    return inner if str(approval.get("preview", "")).endswith(f"Arguments: {inner}") else None
+
+
 async def _card(grant: Grant, approval: dict) -> tuple[bool, Any]:
     """Tunggu jawaban pemilik, lalu jalankan persis argumen di kartu. Selain "boleh" yang sah = tidak jalan."""
     tool = approval["tool"]
@@ -150,7 +160,8 @@ async def _card(grant: Grant, approval: dict) -> tuple[bool, Any]:
     context = run_context.current()
     if context.cancel_event.is_set() or context.hard_stop.is_set():  # Stop yang datang bersama jawaban
         return True, "turn_ended"
-    response = await asyncio.to_thread(tools_local.run_approval, approval, choice != "deny", remember_for_session=choice == "session")
+    with tools_memory.owner_saw(_memory_on_card(approval)):  # ditolak = ``run_approval`` tidak menjalankan apa pun
+        response = await asyncio.to_thread(tools_local.run_approval, approval, choice != "deny", remember_for_session=choice == "session")
     return "error" in response, response
 
 

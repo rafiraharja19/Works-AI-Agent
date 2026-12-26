@@ -26,6 +26,7 @@ import channels
 import run_context
 import tool_registry
 import tools_local
+import tools_memory
 import work_mode
 from chat_pipeline import helpers
 from cli_engine import claude, live_cards, permissions
@@ -520,6 +521,47 @@ class CardTests(CardCase):
         self.assertFalse(failed, result)
         sources = [row["source_conversation_id"] for row in db.rows("SELECT source_conversation_id FROM agent_memories")]
         self.assertEqual(sources, [self.cid])
+
+    async def approve_memory(self, mcp: ClientSession, content: str) -> dict:
+        pending = self.call_later(mcp, "memory_save", {"content": content})
+        self.press(await self.next_card())
+        failed, result = await pending
+        self.assertFalse(failed, result)
+        return result
+
+    def saved_memories(self) -> list:
+        return [row["content"] for row in db.rows("SELECT content FROM agent_memories")]
+
+    async def test_a_memory_cut_off_on_the_card_still_waits_in_the_queue(self) -> None:
+        content = "rapat " * 80
+        async with self.turn_open() as (run, mcp):
+            result = await self.approve_memory(mcp, content)
+        self.assertEqual(result["status"], "pending_owner_approval")
+        self.assertEqual(self.saved_memories(), [])
+
+    async def test_the_approval_does_not_carry_over_to_a_call_without_a_card(self) -> None:
+        async with self.turn_open() as (run, mcp):
+            await self.approve_memory(mcp, "teh tanpa gula")
+            grant = sessions._entries[self.cid].grant
+            later, _ = await grant.run(lambda: asyncio.to_thread(tools_memory.dispatch_memory_tool_call, "memory_save", {"content": "kopi hitam"}))
+        self.assertEqual(later["status"], "pending_owner_approval")
+        self.assertEqual(self.saved_memories(), ["teh tanpa gula"])
+
+    def test_the_approval_covers_one_call_with_the_shown_arguments_only(self) -> None:
+        def save(content: str) -> dict:
+            return tools_memory.dispatch_memory_tool_call("memory_save", {"content": content})[0]
+
+        token = run_context.set_current(run_context.RunContext(conversation_id=self.cid, task_id="t-izin"))
+        try:
+            run_context.mark_tainted("web")  # chat biasa sesudah membaca web: B1 tetap antre
+            self.assertEqual(save("fakta satu")["status"], "pending_owner_approval")
+            with tools_memory.owner_saw({"content": "fakta dua"}):
+                self.assertEqual(save("fakta lain")["status"], "pending_owner_approval")
+                self.assertNotIn("status", save("fakta dua"))
+                self.assertEqual(save("fakta dua")["status"], "pending_owner_approval")
+        finally:
+            run_context._current.reset(token)
+        self.assertEqual(self.saved_memories(), ["fakta dua"])
 
     async def test_an_approved_tool_without_its_own_card_runs_once(self) -> None:
         ran = []
