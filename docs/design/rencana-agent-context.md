@@ -69,7 +69,7 @@ Satu kegagalan Sonnet: pencarian ingatan tiruan tidak menemukan fakta yang memak
 
 Perbaikannya: gaya Seimbang meminta satu contoh konkret dan batas yang mengubah jawaban, serta aturan khusus topik berisiko. Pada 8 soal baru yang tidak dipakai saat memperbaiki: 33 banding 15. Per model: Haiku 21–5, GPT 16–10, Gemini 14–10.
 
-**c. Cara menemukan fitur.** 200 pesan buatan model lain (Indonesia, gaul, dan Inggris), 23 fitur:
+**c. Cara menemukan fitur.** 200 pesan buatan model lain (Indonesia, gaul, dan Inggris), 25 fitur:
 
 | Cara | Fitur yang ditemukan | Akibat |
 |---|---|---|
@@ -193,7 +193,7 @@ Menaikkan batas `core/` atau tool inti memerlukan persetujuan pemilik.
 
 ### 4.5 Fitur dan tool inti
 
-**Fitur** adalah nama untuk satu panduan atau sekelompok tool, misalnya `reminder`, `vault`, `chart`, atau `quiz`. Setiap prompt memuat daftarnya, satu baris per fitur: nama dan kapan dipakai (23 fitur, sekitar 310 token). `open` mengembalikan panduan beserta skema tool-nya, lalu `use_tool` menjalankannya. MCP dan skill di luar daftar dicari lewat `find`.
+**Fitur** adalah nama untuk satu panduan atau sekelompok tool, misalnya `reminder`, `vault`, `chart`, atau `quiz`. Setiap prompt memuat daftarnya, satu baris per fitur: nama dan kapan dipakai (25 fitur pada uji, sekitar 310 token). `open` mengembalikan panduan beserta skema tool-nya, lalu `use_tool` menjalankannya. MCP dan skill di luar daftar dicari lewat `find`.
 
 - Keterangan menulis **kapan** fitur dipakai, bukan hanya namanya. Tanpa keterangan, model kecil tidak membukanya.
 - Daftar dibatasi 30 fitur. Fitur baru digabung ke kelompok yang ada bila bisa.
