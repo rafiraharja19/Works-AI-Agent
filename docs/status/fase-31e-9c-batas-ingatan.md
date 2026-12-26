@@ -1,11 +1,9 @@
 # 31e.9c 🔒: profil singkat dan batas SOUL, MEMORY, catatan Team
 
-Status: **kode selesai, belum ada PR** (serah terima kedua, batas 2 kali compact, 2026-12-26). Cabang `fase-31e-9c-batas-ingatan`, dari `origin/main` 718d63190, kode di 3272415fa (sudah di-push). Folder worktree: `D:\Works-AI-Agent\fase-38-2h-penanda-pesan`.
+Status: **PR terbuka, menunggu review keamanan pemilik** (2026-12-26). Cabang `fase-31e-9c-batas-ingatan`, dari `origin/main` 718d63190. Folder worktree: `D:\Works-AI-Agent\fase-38-2h-penanda-pesan`.
 
 ## Sisa pekerjaan
-Butir 1 sampai 5 dari serah terima pertama selesai. Tinggal butir 6:
-1. `securitymaxxing:diff` atas `git diff origin/main...HEAD` (wajib untuk aturan 13).
-2. PR 🔒 ke `main`, isi PR memuat bagian "Untuk review keamanan" di bawah, kawal sampai `ci-ok` hijau pada SHA terakhir. Jangan merge; perlu review keamanan pemilik.
+`securitymaxxing:diff` selesai; dua celah profil diperbaiki (giliran tanpa balasan tersimpan, `run_skill_script` dan `run_tool`). Temuan yang belum diperbaiki ada di isi PR dan menunggu keputusan pemilik. Jangan merge.
 
 ## Yang ada di cabang
 - `agent_context/documents.py`: modul murni (tanpa DB). Batas MEMORY 800 token dan catatan Team 500, `soul_over_limit` (> 1.000, SOUL tetap utuh), profil (tetap 200, berjalan 14 hari 150). Aturan `profile.md` dan `memory-more.md`.
