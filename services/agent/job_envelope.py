@@ -25,13 +25,14 @@ from typing import Any, Optional
 import approval_policy
 import folder_gate
 import permissions
+import tool_registry
 from store import audit, checkpoints, db
 from store import jobs as job_store
 
 logger = logging.getLogger(__name__)
 
-ENVELOPE_TOOLS = ("list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "run_shell")
-WRITE_TOOLS = frozenset({"write_file", "edit", "apply_patch", "move_files"})
+ENVELOPE_TOOLS = tool_registry.marked("envelope")
+WRITE_TOOLS = frozenset(tool_registry.marked("file_write"))
 MAX_FOLDERS = 20
 MAX_PATTERNS = 20
 MAX_PATTERN_CHARS = 200
@@ -240,8 +241,8 @@ def revoke(folder: str) -> None:
 
 # --- usulan penambahan dari Inbox (8.4b) --------------------------------------------------------------------------
 
-_READ_TOOLS = frozenset({"list_dir", "read_file", "search_files"})
-_FOLDER_TARGET_TOOLS = frozenset({"list_dir", "search_files"})  # sasarannya folder itu sendiri; tool lain: folder yang memuat berkas
+_READ_TOOLS = frozenset(tool_registry.marked("envelope_read"))
+_FOLDER_TARGET_TOOLS = frozenset(tool_registry.marked("envelope_folder"))  # sasarannya folder itu sendiri; tool lain: folder yang memuat berkas
 
 
 def _grant_folder(tool: str, target: str) -> Optional[str]:
