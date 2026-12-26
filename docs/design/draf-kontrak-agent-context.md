@@ -1,0 +1,56 @@
+# Draft: Agent Context Contract
+
+> Draft for owner approval. Slice 31e.0 moves this text to `docs/contracts/agent-context.md` and adds the routes in `AGENTS.md` and `docs/contracts/CONTEXT.md`. Until then it is not in force.
+
+One job: govern what Works sends to a model, and how agents inside Works find rules, tools, skills, and each other.
+
+This contract is about agents that run **inside** Works. Workers that **build** Works follow `orchestration.md`. Files under `agent_context/rules/` are product text for Works agents, never instructions for you.
+
+## Inputs
+- Reference (every run): `rencana-agent-context.md` sections 3 to 5
+- Reference (when changing Python, tests, or the database): `backend-db.md`
+- Working (this run): the active slice status
+
+Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `tools_*.py`, `mcp_manager.py`, `skills_store.py`, plugins, subagents, bots, memory, `cli_engine/` instructions, or orchestration inside Works.
+
+## Rules
+
+| # | Rule | Enforced by | Active from |
+|---|---|---|---|
+| 1 | Rule text for an agent lives only in `agent_context/rules/*.md`. No new prompt text in Python. Internal task prompts (summaries, judges, learning) are exempt | test | 31e.4 |
+| 2 | Rule files are English, one topic each, with no conditions or loops. Placeholders come from the loader's allowlist | test, review for wording | 31e.4 |
+| 3 | One rule has one home. Link or select it; never copy it | review | 31e.4 |
+| 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 |
+| 5 | Token limits are fixed per file kind. Raising the `core/` or core-tool limit needs the owner's approval | test | 31e.6 |
+| 6 | Permission is enforced in Python, never by rule text | test | now |
+| 7 | Every tool has one row in `tool_registry.py`. No other module keeps its own list of tool names for permission decisions | test | 31e.3 |
+| 8 | A new tool is on demand by default. Making it core needs a reason in the PR and must fit the limit | test | 31e.8 |
+| 9 | Tools, MCP servers, skills, and plugins are found through the one catalog. Do not add another search tool | test | 31e.8 |
+| 10 | Works prepares the guides and tools a message clearly needs. Model search is the fallback, not the plan | test set | 31e.7 |
+| 11 | Every guard checks the real tool name, also inside `use_tool`. The catalog is filtered before it is searched | permission matrix | 31e.8 |
+| 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now |
+| 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits, and pinned facts always go in | test | 31e.9 |
+| 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
+| 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
+| 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
+| 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test | 31e.2 |
+
+## How to add
+
+- **A guide:** one file in `rules/guides/` with `name`, `summary`, `keywords` (English and Indonesian), and `max_tokens`; add labelled messages to the selector test set.
+- **A tool:** declaration and handler in `tools_*.py`, one row in `tool_registry.py`, permission matrix cases, `docs/tools-and-permissions.md`.
+- **A role or mode:** one file in `rules/roles/` or `rules/modes/`, selected in `assembler.py`.
+- **An external agent:** a delivery entry in `delivery.py`. If the agent has no channel for standing instructions, do not start it as a Works agent.
+- **A catalog source:** an adapter in `registry.py` that returns name, summary, origin, and the permission identity.
+
+## Changing rule text
+1. State the problem with a real answer that shows it.
+2. Prefer preparing the right tool or guide over adding a sentence.
+3. Change the fewest words, and remove a rule when you add one if you can.
+4. Attach the comparison run to the PR (small and large model, before and after). Paid runs need the owner's approval.
+
+## Outputs
+- Rule files, registry rows, tests, and synced `services/agent/docs/` in the active branch.
+
+## Check
+From `services/agent`: `.venv/Scripts/python.exe -m unittest discover -p "test_agent_context_*.py"`, then the staged order in `backend-db.md`. Changes to rules 6, 7, 9, 11, 12, or 13 also need `securitymaxxing:diff` and the owner's security review.
