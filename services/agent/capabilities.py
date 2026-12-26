@@ -6,6 +6,7 @@ dengan thread penulis dapat menahan event loop).
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
@@ -33,6 +34,8 @@ import tools_send
 import tools_skills
 import tools_todo
 from providers.tools import Tool
+
+logger = logging.getLogger(__name__)
 
 
 def _skill_embedder(texts: list[str]) -> list[list[float]]:

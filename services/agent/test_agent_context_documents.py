@@ -277,6 +277,8 @@ class ProfileTests(Base):
             self.assertNotIn("Rahasia", self.profile(team_id, bot_id))
         with self.assertRaisesRegex(ValueError, "cross_team_scope_forbidden"):
             agent_memory.profile(team_id="tim-alpha", bot_id="bot-a")
+        # Kebijakan Bot tanpa konteks Bot (mismatch): giliran jalan terus tanpa profil.
+        self.assertEqual(capabilities.memory_text("", "", team_id="tim-alpha", bot_id="bot-a"), "")
 
     def test_profile_items_are_not_repeated_by_recall_and_stay_active(self):
         memory = self.add("Pemilik suka laporan keuangan dalam bentuk tabel")
