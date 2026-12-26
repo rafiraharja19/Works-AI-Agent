@@ -16,6 +16,20 @@ Tidak ada temuan tingkat tinggi. Tidak ada kombinasi pilihan yang membuat halama
 | F6 | Rendah | Data dari versi lebih baru dibaca sebagai bawaan lalu ditimpa |
 | F7 | Rendah | Memindah dengan seret tidak diumumkan ke pembaca layar |
 
+## Penutupan (2026-12-26, cabang `fase-36-11-temuan`)
+
+| # | Status |
+|---|---|
+| F1 | Ditutup, keputusan pemilik: angka Inbox tetap mengikuti "Show counts" (SB-14). Kode tidak diubah |
+| F2 | Diperbaiki: chat `awaiting_input` di luar batas 5/20 |
+| F3 | Diperbaiki: Undo membaca ulang tata letak dan hanya memulihkan kunci yang diubah aksi itu |
+| F4 | Selesai lewat permintaan baru pemilik (SB-15): Usage dan Resources di menu ⋯ bila ada item tersembunyi. Resources tetap bukan item yang bisa disembunyikan atau dipindah |
+| F5 | Diperbaiki: toast "… shown again" dengan Undo |
+| F6 | Dicatat saja |
+| F7 | Diperbaiki: posisi baru diumumkan sesudah diseret |
+
+Bukti: tes Vitest tiap butir, `apps/desktop/test/36-11-temuan-sidebar-interaksi.mjs`, `docs/design/screenshots/36-11-temuan/`. Bagian di bawah adalah laporan asli.
+
 ## Temuan
 
 ### F1. "Show counts" mati menghilangkan angka Inbox (sedang)
