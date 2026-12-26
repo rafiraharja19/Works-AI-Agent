@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import functools
+import ipaddress
 import json
 import os
+import re
+import socket
 from typing import Any, Optional
 
 from store import db
@@ -64,19 +68,123 @@ def recent(limit: int = 100, tool: Optional[str] = None) -> list[dict[str, Any]]
 # --- folder yang diizinkan -----------------------------------------------------------------------------------------
 
 
+# Satu berkas punya banyak ejaan di Windows; disamakan di sini (bukan di tiap pemeriksa), tanpa mengakses jaringan.
+_DEVICE_PREFIXES = ("\\\\?\\", "\\\\.\\", "\\??\\")
+_UNRESOLVED = "\\\\?\\UNRESOLVED\\"  # jalur yang tidak bisa diselesaikan: berawalan perangkat, jadi selalu ditolak
+
+
+@functools.lru_cache(maxsize=None)
+def _own_names() -> frozenset:
+    """Nama dan alamat komputer ini. shortcut: dibaca sekali per proses; alamat DHCP yang berganti baru dikenal sesudah restart."""
+    names = {socket.gethostname()}
+    if os.name == "nt":
+        import ctypes
+
+        for kind in (0, 1, 3):  # NetBIOS (= COMPUTERNAME), DnsHostname, DnsFullyQualified; ``socket.getfqdn`` bertanya ke DNS
+            buffer, size = ctypes.create_unicode_buffer(512), ctypes.c_ulong(512)
+            if ctypes.windll.kernel32.GetComputerNameExW(kind, buffer, ctypes.byref(size)):
+                names.add(buffer.value)
+    try:
+        names |= {info[4][0].split("%")[0] for info in socket.getaddrinfo(socket.gethostname(), None)}
+    except OSError:
+        pass
+    return frozenset(name.lower() for name in names if name)
+
+
+def _this_computer(host: str) -> bool:
+    """True bila ``host`` pada UNC menunjuk komputer ini. Alias DNS/hosts tidak dikenali (butuh kueri jaringan)."""
+    host = host.split("@")[0].rstrip(".").lower()  # ``host@port`` = WebDAV
+    if host == "wsl.localhost":
+        return False
+    if host == "localhost" or host.endswith(".localhost") or host in _own_names():
+        return True
+    if host.endswith(".ipv6-literal.net"):
+        host = host.removesuffix(".ipv6-literal.net").replace("-", ":").replace("s", "%")
+    try:
+        address = ipaddress.ip_address(host.split("%")[0])
+    except ValueError:
+        try:
+            address = ipaddress.ip_address(socket.inet_aton(host))  # ``127.1`` dan ejaan pendek lain
+        except (OSError, ValueError):
+            return False
+    address = getattr(address, "ipv4_mapped", None) or address
+    return address.is_loopback or address.is_unspecified or str(address) in _own_names()
+
+
+def _plain(path: str) -> str:
+    """Ejaan biasa (``C:\\...``) untuk ``\\\\?\\``, ``\\\\.\\``, ``\\??\\``, share administratif komputer ini, dan ``\\\\wsl$\\...\\mnt\\c``. Olah teks saja."""
+    if os.name != "nt":
+        return path
+    text = path.replace("/", "\\")
+    if text.startswith(_DEVICE_PREFIXES):
+        rest = text[4:]
+        if rest[:4].upper() == "UNC\\":
+            text = "\\\\" + rest[4:]
+        elif re.match(r"[A-Za-z]:\\", rest):
+            return rest
+        else:
+            return text  # perangkat (PhysicalDrive, GLOBALROOT, Volume{...}): ditolak ``refused_spelling``
+    if not text.startswith("\\\\") or text.startswith(_DEVICE_PREFIXES):
+        return text
+    host, _, tail = text[2:].partition("\\")
+    share, _, rest = tail.partition("\\")
+    if host.lower() in ("wsl$", "wsl.localhost"):
+        mounted = re.match(r"mnt\\([a-z])(?:\\|$)", rest, re.IGNORECASE)
+        return f"{mounted[1]}:\\{rest[mounted.end():]}" if mounted else text
+    if not _this_computer(host):
+        return text
+    if re.fullmatch(r"[A-Za-z]\$", share):
+        return f"{share[0]}:\\{rest}"
+    if share.lower() == "admin$":
+        return os.path.join(os.environ.get("SystemRoot") or "C:\\Windows", rest)
+    return text
+
+
+def refused_spelling(path: str) -> bool:
+    """True bila hasil ``real_path`` masih berupa perangkat, jalur tak terselesaikan, atau share komputer ini yang lokasinya tidak diketahui."""
+    if os.name != "nt":
+        return path.startswith(_UNRESOLVED)
+    if path.startswith(_DEVICE_PREFIXES):
+        return True
+    return path.startswith("\\\\") and _this_computer(path[2:].split("\\")[0])
+
+
+def real_path(path: str) -> str:
+    """Path absolut dengan symlink diselesaikan dan ejaan disamakan, huruf asli dipertahankan. Tidak melempar ``OSError``."""
+    text = _plain(os.path.expanduser(path))
+    try:
+        if os.name == "nt" and text.startswith(_DEVICE_PREFIXES):
+            return text
+        text = _plain(os.path.abspath(text))
+        if refused_spelling(text):
+            return text  # ``realpath`` di sini membuka perangkat atau SMB
+        return _plain(os.path.realpath(text))  # sekali lagi: drive terpetakan jadi UNC
+    except (OSError, ValueError):
+        return _UNRESOLVED + text
+
+
 def normalize(path: str) -> str:
-    """Path absolut kanonik (symlink diselesaikan, huruf kecil di Windows) untuk perbandingan."""
-    return os.path.normcase(os.path.realpath(os.path.abspath(os.path.expanduser(path))))
+    """Path absolut kanonik (``real_path``, huruf kecil di Windows) untuk perbandingan."""
+    return os.path.normcase(real_path(path))
+
+
+def stored(path: str) -> str:
+    """Folder yang tersimpan dengan ejaan lama tetap dikenali sebagai ejaan biasanya."""
+    plain = _plain(path)
+    return path if plain == path else os.path.normcase(plain)
 
 
 def add_folder(path: str, access: str = "read") -> dict[str, Any]:
     if access not in ("read", "readwrite"):
         raise ValueError("access must be 'read' or 'readwrite'")
     canonical = normalize(path)
+    if refused_spelling(canonical):
+        raise ValueError(f"unsupported path spelling, use a plain path like C:\\folder: {path}")
     if not os.path.isdir(canonical):
         raise ValueError(f"not a folder: {path}")
     if canonical == os.path.normcase(os.path.realpath(os.path.splitdrive(canonical)[0] + os.sep)):
         raise ValueError("a drive root cannot be allowed")
+    _delete_folder(canonical, keep=canonical)  # baris ejaan lama tidak boleh menyimpan akses yang lebih luas
     db.execute(
         "INSERT INTO allowed_folders (id, path, access) VALUES (?, ?, ?) ON CONFLICT (path) DO UPDATE SET access = excluded.access",
         (db.new_id(), canonical, access),
@@ -84,9 +192,14 @@ def add_folder(path: str, access: str = "read") -> dict[str, Any]:
     return db.row("SELECT * FROM allowed_folders WHERE path = ?", (canonical,))
 
 
+def _delete_folder(canonical: str, keep: str = "") -> bool:
+    rows = [row["path"] for row in db.rows("SELECT path FROM allowed_folders")]
+    return sum(db.execute("DELETE FROM allowed_folders WHERE path = ?", (path,)).rowcount for path in rows if path != keep and canonical in (path, stored(path))) > 0
+
+
 def remove_folder(path: str) -> bool:
-    return db.execute("DELETE FROM allowed_folders WHERE path = ?", (normalize(path),)).rowcount > 0
+    return _delete_folder(normalize(path))
 
 
 def list_folders() -> list[dict[str, Any]]:
-    return db.rows("SELECT * FROM allowed_folders ORDER BY path")
+    return [{**row, "path": stored(row["path"])} for row in db.rows("SELECT * FROM allowed_folders ORDER BY path")]

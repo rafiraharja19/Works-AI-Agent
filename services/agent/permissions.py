@@ -176,6 +176,8 @@ def forbidden_prefixes() -> list[str]:
 
 def forbidden_reason(canonical: str) -> Optional[str]:
     """Alasan jalur terlarang untuk diizinkan di luar folder, atau None. ``canonical`` = hasil ``audit.normalize``."""
+    if audit.refused_spelling(canonical):
+        return "This path cannot be used: device paths, shares on this computer, and paths that cannot be resolved are blocked. Use a plain path such as C:\\folder."
     for prefix in forbidden_prefixes():
         if _is_within(canonical, prefix):
             return "Jalur ini dilindungi (sistem, program, data Works, kunci, atau profil browser) dan tidak bisa diakses agent, dengan persetujuan apa pun."
@@ -286,7 +288,7 @@ def inside_allowed(path: str, access: str = "read", conversation_id: Optional[st
 
 def _original_case(path: str) -> str:
     """Path absolut dengan symlink diselesaikan TANPA mengecilkan huruf (``audit.normalize`` memakai ``normcase``: nama baru jadi huruf kecil di Windows)."""
-    return os.path.realpath(os.path.abspath(os.path.expanduser(path)))
+    return audit.real_path(path)
 
 
 def resolve_path(path: str, access: str = "read") -> Path:

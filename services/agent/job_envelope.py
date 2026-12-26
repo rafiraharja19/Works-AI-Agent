@@ -227,6 +227,7 @@ def revoke(folder: str) -> None:
         for key, access in _FOLDER_KEYS:
             keep = []
             for item in envelope.get(key) or []:
+                item = audit.stored(item)
                 overlaps = permissions._is_within(item, removed) or permissions._is_within(removed, item)
                 (dropped if overlaps and not folder_gate.covered(item, access) else keep).append(item)
             envelope[key] = keep
@@ -367,8 +368,8 @@ def load_for_run(job: dict[str, Any]) -> Optional[RunEnvelope]:
             envelope = {**envelope, "read_folders": still_allowed(envelope["read_folders"], "read"), "write_folders": still_allowed(envelope["write_folders"], "readwrite")}
         return RunEnvelope(
             job_id=job["id"],
-            read_folders=tuple(envelope["read_folders"]),
-            write_folders=tuple(envelope["write_folders"]),
+            read_folders=tuple(map(audit.stored, envelope["read_folders"])),
+            write_folders=tuple(map(audit.stored, envelope["write_folders"])),
             tools=frozenset(envelope["tools"]),
             patterns=tuple(re.compile(item) for item in envelope["shell_patterns"]),
             max_actions=int(envelope["max_actions"]),
