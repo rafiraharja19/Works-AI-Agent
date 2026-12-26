@@ -5,7 +5,7 @@ import { SidebarSettingsSection } from "@/components/settings/sidebar-section";
 import { AppShellProvider, SIDEBAR_RAIL_KEY, SIDEBAR_WIDTH_KEY } from "@/lib/app-shell";
 import { CONVERSATION_LIST_LIMIT } from "@/lib/conversations";
 import { notify } from "@/lib/notify";
-import { readSidebarLayout, SIDEBAR_LAYOUT_KEY } from "@/lib/sidebar-layout";
+import { readSidebarLayout, saveSidebarLayout, SIDEBAR_LAYOUT_KEY } from "@/lib/sidebar-layout";
 import { renderWithApp } from "@/test/render";
 
 afterEach(() => {
@@ -33,6 +33,17 @@ describe("Settings › Sidebar (36.11b)", () => {
     expect(screen.getByRole("button", { name: /^Compact/ }).getAttribute("aria-pressed")).toBe("true");
     undo.mock.calls.at(-1)![1].onClick();
     expect(window.localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("300");
+    expect(readSidebarLayout().row).toBeUndefined();
+  });
+
+  it("undoes only what the action changed", async () => {
+    const undo = undoSpy();
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: /^Compact/ }));
+    // another window changes something else afterwards
+    saveSidebarLayout({ ...readSidebarLayout(), chatGroup: "none", vis: { tasks: "hide" } });
+    undo.mock.calls.at(-1)![1].onClick();
+    expect(readSidebarLayout()).toMatchObject({ chatGroup: "none", vis: { tasks: "hide" } });
     expect(readSidebarLayout().row).toBeUndefined();
   });
 

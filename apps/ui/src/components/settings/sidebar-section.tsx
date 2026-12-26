@@ -12,7 +12,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { setSidebarWidth, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, useAppShell, useSidebarWidth, type SidebarMode } from "@/lib/app-shell";
 import { CONVERSATION_LIST_LIMIT } from "@/lib/conversations";
 import { notify } from "@/lib/notify";
-import { hiddenMessage, parseSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
+import { hiddenMessage, parseSidebarLayout, readSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
 import { cn } from "@/lib/utils";
 
 /** Settings › Sidebar (36.11b dan 36.11c, mockup `docs/design/mockup-sidebar-kustom.html`). */
@@ -31,6 +31,15 @@ const PRESETS = [
   { id: "compact", name: "Compact", text: "Narrow, with shorter rows", state: preset({ row: 28, teamPreview: false }, 200) },
 ];
 
+/** `live` dengan kunci yang berbeda antara `before` dan `after` dikembalikan ke `before`. */
+function restoreChanged<T extends object>(live: T, before: T, after: T): T {
+  const next = { ...live };
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof T>) {
+    if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) next[key] = before[key];
+  }
+  return next;
+}
+
 const VIS_LABEL: Record<"show" | SidebarVisibility, string> = { show: "Show", count: "Only when waiting", hide: "Hide" };
 const NOTES: Partial<Record<SidebarItemId, string>> = { new: "Always shown", inbox: "Permission requests always bring it back", teams: "Section", recents: "Section" };
 const item = (id: SidebarItemId) => SIDEBAR_ITEMS.find((entry) => entry.id === id)!;
@@ -48,10 +57,17 @@ export function SidebarSettingsSection() {
     setSidebarWidth(next.width);
     setMode(next.mode);
   };
+  /** Hanya yang diubah aksi itu yang kembali; perubahan sesudahnya, juga dari jendela lain, tetap (audit 36.11d, F3). */
+  const undo = (before: State, after: State) => {
+    const now = readSidebarLayout();
+    saveSidebarLayout({ ...restoreChanged(now, before.layout, after.layout), vis: restoreChanged(now.vis, before.layout.vis, after.layout.vis) });
+    if (before.width !== after.width) setSidebarWidth(before.width);
+    if (before.mode !== after.mode) setMode(before.mode);
+  };
   /** SB-11: titik awal, Reset, dan menyembunyikan bisa diurungkan. */
   const applyWithUndo = (next: State, message: string) => {
     apply(next);
-    notify.undo(message, { label: "Undo", onClick: () => apply(current) });
+    notify.undo(message, { label: "Undo", onClick: () => undo(current, next) });
   };
   const change = (patch: Partial<SidebarLayout>) => saveSidebarLayout(layoutOf({ ...layout, ...patch }));
 

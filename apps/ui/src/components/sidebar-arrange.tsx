@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { ArrowDown, ArrowUp, EyeOff, SlidersHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { notify } from "@/lib/notify";
-import { hiddenMessage, moveSidebarItem, readSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, type SidebarItemId, type SidebarLayout } from "@/lib/sidebar-layout";
+import { hiddenMessage, moveSidebarItem, restoreSidebarItem, saveSidebarLayout, SIDEBAR_ITEMS, type SidebarItemId, type SidebarLayout } from "@/lib/sidebar-layout";
 
 const DRAG_MIME = "application/x-works-sidebar-item";
 
@@ -20,7 +20,12 @@ export function useSidebarArrange({ layout, shown, onCustomize }: { layout: Side
   const [menu, setMenu] = useState<{ id: SidebarItemId | null; x: number; y: number } | null>(null);
   const [announce, setAnnounce] = useState("");
 
-  const move = (id: SidebarItemId, targetId: SidebarItemId) => saveSidebarLayout({ ...layout, order: moveSidebarItem(layout.order, id, targetId) });
+  const move = (id: SidebarItemId, targetId: SidebarItemId) => {
+    const order = moveSidebarItem(layout.order, id, targetId);
+    saveSidebarLayout({ ...layout, order });
+    const listed = order.filter((entry) => shown.includes(entry));
+    setAnnounce(`${SIDEBAR_ITEMS.find((entry) => entry.id === id)!.label} is now number ${listed.indexOf(id) + 1} of ${listed.length}.`);
+  };
   const clearDrop = () => root.current?.querySelectorAll("[data-drop]").forEach((element) => element.removeAttribute("data-drop"));
   const target = (event: DragEvent) => {
     const element = itemOf(event);
@@ -73,10 +78,8 @@ export function useSidebarArrange({ layout, shown, onCustomize }: { layout: Side
   const at = id ? shown.indexOf(id) : -1;
 
   const step = (by: 1 | -1) => {
-    const next = moveSidebarItem(layout.order, id!, shown[at + by]!);
-    saveSidebarLayout({ ...layout, order: next });
+    move(id!, shown[at + by]!);
     refocus.current = id;
-    setAnnounce(`${item!.label} is now number ${at + by + 1} of ${shown.length}.`);
   };
 
   const hide = () => {
@@ -86,10 +89,7 @@ export function useSidebarArrange({ layout, shown, onCustomize }: { layout: Side
     refocus.current = shown[at - 1] ?? shown[at + 1] ?? null;
     notify.undo(hiddenMessage(id!, choice), {
       label: "Undo",
-      onClick: () => {
-        const now = readSidebarLayout();
-        saveSidebarLayout({ ...now, vis: { ...now.vis, [id!]: previous } });
-      },
+      onClick: () => restoreSidebarItem(id!, previous),
     });
   };
 
