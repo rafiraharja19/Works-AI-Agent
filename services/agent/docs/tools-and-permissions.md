@@ -12,6 +12,12 @@ Dokumen ini tumbuh bersama Fase 4; bagian yang belum dikerjakan ditandai.
 Jalur file harus berada di folder yang diizinkan (`allowed_folders`, akses `read` atau `readwrite`). `..`, symlink yang keluar folder,
 akar drive, dan path kosong/ber-NUL ditolak. Tanpa folder terdaftar, semua jalur ditolak.
 
+## Tabel tool (`tool_registry.py`, 31e.3)
+Tiap tool bawaan punya satu baris. Kolomnya: `role` (subagen), `group`, `handler` (pengarah), `effect` (tingkat di atas), `card` (kartu sendiri), `plan` (boleh di mode Plan),
+`secret`/`outside` (kata kerja kartu berkas rahasia dan luar folder), serta `marks` (keanggotaan daftar lain: amplop jadwal, Auto, smart approval, taint, kebijakan Bot, dan seterusnya).
+`core` dan `keywords` baru dicatat dan belum memengaruhi apa pun. Daftar izin di modul lain diturunkan dari tabel; `test_tool_table.py` menolak daftar nama tool baru di luar tabel,
+dan `test_tool_permission_matrix.py` membandingkan keputusan izin dengan rekaman kode lama. Sisa daftar di luar tabel ada di aturan 7 [kontrak konteks agen](../../../docs/contracts/agent-context.md).
+
 ## Log audit (`store/audit.py`, tabel `audit_log`)
 Append-only: trigger SQLite menolak `UPDATE` dan `DELETE`. Mencatat kanal, tugas, alat, tingkat, dan keputusan
 (`allowed`, `asked`, `approved`, `denied`, `blocked`, `executed`, `failed`) dengan ringkasan pendek tanpa isi file atau rahasia.
