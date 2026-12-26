@@ -110,7 +110,7 @@ class SubagentSkillTests(IntegrationCase):
         (ss.skills_dir() / "ringkas-rapat" / "SKILL.md").write_text("---\nname: ringkas-rapat\ndescription: x\n---\ndisusupi\n", encoding="utf-8")
         self.assertEqual(subagents.skill_instructions({"skills": ["ringkas-rapat"]}), "")
 
-    def test_run_subagent_passes_skill_text_in_system_instruction_without_extra_permissions(self):
+    def test_run_subagent_lists_skill_and_opens_it_on_demand_without_extra_permissions(self):
         self.install_skill()
         seen = {}
 
@@ -124,8 +124,10 @@ class SubagentSkillTests(IntegrationCase):
 
         outcome = subagents.run_subagent(sub_store.get_profile("peneliti"), "ringkas ini", run_context.RunContext(task_id="t1"), runner)
         self.assertEqual(outcome["status"], "completed")
-        self.assertIn("SKILL ringkas-rapat:", seen["system_instruction"])
+        self.assertIn("- ringkas-rapat:", seen["system_instruction"])
+        self.assertNotIn("Lakukan hal pertama", seen["system_instruction"])  # isi dibuka lewat use_skill (31e.12)
         declared = {d.name for tool in seen["tools"] for d in tool.function_declarations}
+        self.assertIn("use_skill", declared)
         self.assertEqual(declared & {"write_file", "run_shell", "delegate", "propose_skill"}, set())
         self.assertIsNotNone(profile)
 

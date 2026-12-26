@@ -21,6 +21,7 @@ import test_subagents
 import tools_memory
 import untrusted
 from store import db
+from test_subagents import task
 
 # dirakit saat jalan agar berkas tes ini tidak memuat bentuk rahasia utuh
 TELEGRAM_TOKEN = "123456789" + ":" + "AAF" + "k3Jd9_-x" * 4
@@ -112,7 +113,7 @@ class SubagentTaintTests(test_subagents.DbCase):
         test_subagents.PARENT.outcome.clear()
         if held:
             test_subagents.PARENT.outcome[run_context.TAINT_KEY] = held
-        test_subagents.delegate([{"instruction": f"tugas {index}"} for index in range(len(sources))], runner)
+        test_subagents.delegate([task(f"tugas {index}") for index in range(len(sources))], runner)
         value = test_subagents.PARENT.outcome.get(run_context.TAINT_KEY)
         test_subagents.PARENT.outcome.clear()
         return value

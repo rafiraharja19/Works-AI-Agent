@@ -49,6 +49,19 @@ class TrackerTests(unittest.TestCase):
         self.assertIsNone(tracker.result("unknown", {}, 1))
 
 
+class DelegatePreviewTests(unittest.TestCase):
+    def preview(self, results):
+        tracker = ActivityTracker()
+        tracker.call("delegate", {}, "c1")
+        return tracker.result("c1", {"results": results})["result_preview"]
+
+    def test_delegate_preview_shows_the_owner_view(self):
+        text = "RESULT: Friday.\nDONE: read\nFOUND: none\nREMAINING: none\nEVIDENCE: none"
+        self.assertEqual(self.preview([{"task": "a", "status": "completed", "result": text}]), "Friday.")
+        two = self.preview([{"task": "a", "status": "completed", "result": text}, {"task": "b", "status": "failed", "error": "RuntimeError"}])
+        self.assertEqual(two, "1. a\nFriday.\n\n2. b\n(failed: RuntimeError)")
+
+
 class FinalizerTests(unittest.TestCase):
     def test_frames_in_order_and_old_tuples_still_work(self):
         fin = finalizer()

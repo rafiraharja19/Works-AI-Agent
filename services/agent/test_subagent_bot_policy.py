@@ -11,6 +11,7 @@ import subagents
 import test_subagents
 import work_mode
 from store import db, subagents as store
+from test_subagents import task
 
 
 def _policy(**overrides):
@@ -37,7 +38,7 @@ class SubagentBotPolicyTests(test_subagents.DbCase):
             yield "ok"
 
         run_context.set_current(dataclasses.replace(run_context.current(), team_id=policy.team_id, bot_id=policy.bot_id, bot_policy=policy, route="r1"))
-        tasks = {"tasks": [{"instruction": "cek", "profile": "luas"}]}
+        tasks = {"tasks": [task("cek", profile="luas")]}
         if background:
             import background as background_module
 
