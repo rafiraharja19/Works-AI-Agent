@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import bot_kickoff
 import bot_look_around
 import bot_upkeep
+import learning
 import bot_policy
 import permissions
 from api_errors import api_error
@@ -272,7 +273,8 @@ async def get_bot(request: Request, bot_id: str) -> dict[str, Any]:
         if bot is None:
             raise ValueError("bot_not_found")
         return {
-            "bot": bot,
+            # Look around dan upkeep memakai peran `light`, bukan model Bot: kartunya menyebut nama ini.
+            "bot": {**bot, "background_model": learning._model()},
             "team_silenced": team_runtime.is_team_silenced(bot.get("team_id")),
             "policy": _policy_metadata_for(bot, channel),
             "docs": {

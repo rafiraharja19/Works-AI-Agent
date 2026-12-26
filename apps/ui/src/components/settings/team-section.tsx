@@ -358,7 +358,7 @@ function TeamSettings({ data, bots, onRemoved }: { data: TeamDetailResponse; bot
       </PaneCard>
 
       <PaneCard title="Template">
-        <Row label="Save as template" description="Exports the team, its bots and Soul seeds as a .md file. Memory is not exported.">
+        <Row label="Save as template" description="Exports the team, its bots and Soul seeds as a .md file. Soul text goes in as written; only recognized secret formats are masked. Memory is not exported.">
           <Button size={24} variant="secondary" disabled={busy} onClick={() => void save("export", async () => downloadTextFile(`${team.slug}.md`, await botTeamsApi.exportTeam(team.id), "text/markdown;charset=utf-8"))}>
             Export
           </Button>

@@ -328,6 +328,11 @@ def _parse_scalar(raw: str) -> Any:
     return text
 
 
+def _shared_text(text: str) -> str:
+    """Teks yang keluar lewat Export: rahasia berbentuk dikenal dan kredensial (35.9 B5) disamarkan."""
+    return secret_patterns.mask_credentials(redact_secrets(text))
+
+
 def _export_team_markdown(team: dict[str, Any], team_bots: list[dict[str, Any]]) -> str:
     """Bangun dokumen templat `.md` bersih tanpa MEMORY, catatan tim, folder lokal, kanal, atau rahasia."""
     safe_mode = "auto" if team.get("default_work_mode") == "full_access" else team.get("default_work_mode", "manual")
@@ -335,8 +340,8 @@ def _export_team_markdown(team: dict[str, Any], team_bots: list[dict[str, Any]])
         "---",
         f"schema: {_dump_scalar(TEMPLATE_SCHEMA)}",
         f"slug: {_dump_scalar(team['slug'])}",
-        f"name: {_dump_scalar(redact_secrets(team['name']))}",
-        f"description: {_dump_scalar(redact_secrets(team['description']))}",
+        f"name: {_dump_scalar(_shared_text(team['name']))}",
+        f"description: {_dump_scalar(_shared_text(team['description']))}",
         f"color_from: {_dump_scalar(team['color_from'])}",
         f"color_to: {_dump_scalar(team['color_to'])}",
         f"default_engine: {_dump_scalar(team['default_engine'])}",
@@ -356,16 +361,16 @@ def _export_team_markdown(team: dict[str, Any], team_bots: list[dict[str, Any]])
         if bot.get("archived"):
             continue
         soul_doc = bots.get_bot_doc(bot["id"], "soul")
-        soul_text = redact_secrets((soul_doc["content"] if soul_doc else "").replace("\r\n", "\n"))
+        soul_text = _shared_text((soul_doc["content"] if soul_doc else "").replace("\r\n", "\n"))
         bot_mode = bot.get("work_mode_override")
         if bot_mode == "full_access":
             bot_mode = "auto"
         lines.extend([
             f"## Bot: {bot['slug']}",
-            f"- name: {_dump_scalar(redact_secrets(bot['name']))}",
+            f"- name: {_dump_scalar(_shared_text(bot['name']))}",
             f"- role_tag: {_dump_scalar(bot['role_tag'])}",
             f"- is_boss: {_dump_scalar(bool(bot['is_boss']))}",
-            f"- description: {_dump_scalar(redact_secrets(bot['description']))}",
+            f"- description: {_dump_scalar(_shared_text(bot['description']))}",
             f"- color_from: {_dump_scalar(bot['color_from'])}",
             f"- color_to: {_dump_scalar(bot['color_to'])}",
             f"- engine_override: {_dump_scalar(bot['engine_override'])}",

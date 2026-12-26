@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import bot_upkeep
+import learning
 import budget_guard
 import schedule
 from store import app_settings, bots, db
@@ -85,6 +86,11 @@ class BotUpkeepTests(BotsTeamsApiTests):
         self.assertEqual((copy["enabled"], copy["schedule"], copy["consecutive_failures"], copy["last_version"]), (True, "daily", 0, None))
 
     # --- perapian --------------------------------------------------------------------------------------------------
+
+    def test_detail_names_the_background_model(self) -> None:
+        with mock.patch.object(learning, "_model", return_value="some-light-model"):
+            bot = self.client.get(f"/api/bots/{self.bot}").json()["bot"]
+        self.assertEqual(bot["background_model"], "some-light-model")
 
     def test_tidy_applies_one_change_and_reads_only_this_bot(self) -> None:
         version = bots.get_bot_doc(self.bot, "memory")["version"]
