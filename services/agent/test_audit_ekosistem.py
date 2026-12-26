@@ -87,7 +87,7 @@ class MatrixTests(Case):
     def test_every_builtin_tool_has_exactly_one_row(self):
         self.seed()
         names = [t["name"] for t in self.report()["tools"]]
-        self.assertEqual(sorted(names), sorted({name for name, _role, _reason in tool_registry._ENTRIES}))
+        self.assertEqual(sorted(names), sorted(t.name for t in tool_registry.TOOLS.values() if t.role != tool_registry.INTERNAL))
         self.assertEqual(len(names), len(set(names)))
 
     def test_matrix_rows_have_no_missing_values(self):
