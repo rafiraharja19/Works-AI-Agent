@@ -37,9 +37,16 @@ function PreferenceRow({ saved }: { saved: PreferenceSavedFrame }) {
   return <Row icon={Bookmark} text={`Saved preference: ${`${saved.label}: ${saved.value}`}`} action={saved.undoable === false ? undefined : { label: "Undo", onClick: run, disabled: undo === "busy" }} />;
 }
 
+/** Inbox tidak memuat usulan belajar yang masih menunggu: arahkan ke halaman yang menampilkannya. Skill yang sudah diajukan muncul di Inbox. */
+function reviewHash(items: readonly LearnedItem[]) {
+  if (items.some((item) => item.kind === "memory" && item.status === "pending")) return "#/memory?section=suggested";
+  if (items.some((item) => item.kind === "skill" && item.status === "pending")) return "#/skills-tools?section=waiting";
+  return items.some((item) => item.kind === "skill") ? "#/inbox" : "#/memory";
+}
+
 function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
   const [undo, setUndo] = useState<UndoState>("idle");
-  const review = () => (window.location.hash = "#/inbox");
+  const review = () => (window.location.hash = reviewHash(items));
   if (items.length > 1) return <Row icon={Brain} text={`Learned ${items.length} things`} action={{ label: "Review", onClick: review }} />;
   const item = items[0]!;
   if (item.kind === "skill") return <Row icon={Sparkles} text={`Suggested a skill: ${item.summary}`} action={{ label: "Review", onClick: review }} />;

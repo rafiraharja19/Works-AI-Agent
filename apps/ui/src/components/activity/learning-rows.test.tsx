@@ -51,14 +51,16 @@ describe("LearningRows (14b.9f)", () => {
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/api/memories/m1?undo=true"))).toBe(true); // bukan lupakan seluruh riwayat
   });
 
-  it("usulan skill dan usulan memori mengarah ke Review (Inbox)", async () => {
-    renderWithApp(<LearningRows learned={[{ proposalId: 2, kind: "skill", summary: "deploy-staging", status: "pending" }]} />);
-    expect(await screen.findByText("Suggested a skill: deploy-staging")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    expect(window.location.hash).toBe("#/inbox");
-    cleanup();
-    renderWithApp(<LearningRows learned={[{ proposalId: 3, kind: "memory", summary: "Rapat Senin", status: "pending" }]} />);
-    expect(await screen.findByText("Suggested a memory: Rapat Senin")).toBeTruthy();
+  it.each([
+    ["usulan memori ke halaman Memory bagian usulan", [{ proposalId: 3, kind: "memory", summary: "Rapat Senin", status: "pending" }], "#/memory?section=suggested"],
+    ["usulan skill yang belum diajukan ke antrean Skills & tools (Inbox tidak memuatnya)", [{ proposalId: 2, kind: "skill", summary: "deploy", status: "pending" }], "#/skills-tools?section=waiting"],
+    ["usulan skill yang sudah diajukan tetap ke Inbox", [{ proposalId: 2, kind: "skill", summary: "deploy", status: "approved" }], "#/inbox"],
+    ["gabungan dengan usulan memori ke Memory", [{ proposalId: 1, kind: "skill", summary: "a", status: "approved" }, { proposalId: 2, kind: "memory", summary: "b", status: "pending" }], "#/memory?section=suggested"],
+    ["gabungan memori tersimpan saja ke Memory", [{ proposalId: 1, kind: "memory", summary: "a", status: "approved", memoryId: "m1" }, { proposalId: 2, kind: "memory", summary: "b", status: "approved", memoryId: "m2" }], "#/memory"],
+  ] as const)("Review: %s", async (_name, learned, hash) => {
+    renderWithApp(<LearningRows learned={learned} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Review" }));
+    expect(window.location.hash).toBe(hash);
   });
 
   it("lebih dari satu hasil digabung: 'Learned 2 things · Review'", async () => {
