@@ -9,21 +9,27 @@ hasil katalog), lalu tabel ``model_registry``, lalu Ollama lokal (``/api/show``)
 
 from __future__ import annotations
 
+import contextvars
+import functools
 import json
 import logging
 import time
 from urllib.parse import urlparse
 from typing import Any, Optional
 
+import bot_memory
+import bot_policy
 import capabilities
 import local_models
 import skills_store
 import model_registry
 import provider_router
+import run_context
+import tools_memory
 from account_memory import AccountMemory, preferences_block_for
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block, list_conversation_files
 from conversation_summary import estimate_tokens
-from prompt_builder import build_prompt
+from prompt_builder import build_prompt, memory_sections
 from router import classify_message
 from schemas import ContextResult
 from store import db
@@ -111,10 +117,28 @@ def _tool_stats(tools: list[Any]) -> tuple[int, int]:
     return tokens, count
 
 
+def _sent_memory(conversation_id: str) -> list[str]:
+    """Memori yang ikut dikirim pada giliran kosong, di lingkup percakapan: profil, catatan Team, MEMORY Bot (31e.9c)."""
+    conversation = db.row("SELECT * FROM conversations WHERE id = ?", (conversation_id,)) if conversation_id else None
+    try:
+        channel = run_context.current().channel
+        policy = bot_policy.resolve_for_conversation(conversation, channel)
+        team_id, bot_id = (policy.team_id, policy.bot_id) if policy else (None, None)
+        can_search = tools_memory.memory_tools_enabled() and (policy is None or policy.allows_tool("memory_search"))
+        profile = contextvars.copy_context().run(  # salinan konteks: lingkup Bot tidak bocor ke pemanggil
+            run_context.run_in_scope, channel, functools.partial(capabilities.memory_text, "", "", team_id=team_id, bot_id=bot_id), team_id=team_id, bot_id=bot_id
+        )
+        context = bot_memory.load_prompt_context(team_id=team_id, bot_id=bot_id)
+        return memory_sections(profile, context, "", can_search)
+    except Exception as exc:  # noqa: BLE001 - Bot yang sudah diarsipkan tidak boleh mengosongkan seluruh rincian
+        logger.warning("memori konteks tidak dihitung: %s", type(exc).__name__)
+        return []
+
+
 def _baseline_sources(conversation_id: str) -> dict[str, tuple[int, Optional[int]]]:
     """Sumber di luar riwayat sebagai ``{sumber: (token, jumlah item)}``, diukur tanpa pesan baru (``GET /context`` tidak punya pesan): sama dengan
-    rakitan ``stream_response`` untuk giliran kosong. Memori relevan per pesan (``caps.memory_block``) baru ada saat ada pesan, jadi memori di sini =
-    blok preferensi akun. Jumlah ``None`` = tidak tersedia."""
+    rakitan ``stream_response`` untuk giliran kosong. Ingatan yang relevan per pesan baru ada saat ada pesan, jadi memori di sini = preferensi akun,
+    profil singkat, catatan Team, dan MEMORY Bot. Jumlah ``None`` = tidak tersedia."""
     caps = capabilities.gather("", True, "")
     files = list_conversation_files(conversation_id) if conversation_id else []
     files_text = format_stored_files_block(files)
@@ -129,7 +153,7 @@ def _baseline_sources(conversation_id: str) -> dict[str, tuple[int, Optional[int
     system_text = "\n\n".join(filter(None, (prompt.system_instruction, caps.environment_block)))
     mcp = _tool_stats([caps.mcp_tool] if caps.mcp_tool is not None else [])
     skills = len(skills_store.model_visible_skills()) if caps.skills_block else 0
-    memory = "\n\n".join(filter(None, (preferences, caps.memory_block)))
+    memory = "\n\n".join(filter(None, (preferences, *_sent_memory(conversation_id))))
     return {
         "system_prompt": (estimate_tokens(system_text), None),
         "mcp_tools": mcp,

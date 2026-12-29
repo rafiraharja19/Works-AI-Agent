@@ -56,6 +56,7 @@ def _collect() -> dict[str, str]:
             value = cls(*FIXED_NOW.timetuple()[:6])
             return value.replace(tzinfo=tz) if tz else value
 
+    import agent_memory
     import environment_info
     import run_context
     import subagents
@@ -289,6 +290,12 @@ def _collect() -> dict[str, str]:
         ("teks/rich-dinamis", prompt_builder.RICH_DYNAMIC_SYSTEM_INSTRUCTION),
     ):
         recorded[name] = value
+    # 31e.9c: di atas batas (dengan memory_search) dan profil singkat. Paling akhir supaya kasus di atas tidak ikut berubah.
+    long_notes = "\n".join(f"- catatan nomor {number} tentang pekerjaan lama" for number in range(200))
+    direct_build("build/memori-lewat-batas", "catatan nomor 7", env={}, tool_names=("memory_search",),
+                 bot_context=dict(clean_context, team_notes=long_notes, bot_memory=long_notes))
+    agent_memory.add("Pemilik suka jawaban singkat.", "preference", source="user", embed=False)
+    direct_build("build/profil-singkat", "halo", env={}, global_memory_text=agent_memory.profile()[0])
     for patcher in reversed(patches):
         patcher.stop()
     db.close()

@@ -6,6 +6,7 @@ dengan thread penulis dapat menahan event loop).
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
@@ -33,6 +34,8 @@ import tools_send
 import tools_skills
 import tools_todo
 from providers.tools import Tool
+
+logger = logging.getLogger(__name__)
 
 
 def _skill_embedder(texts: list[str]) -> list[list[float]]:
@@ -149,6 +152,20 @@ def _aggressive_learning() -> bool:
 NONE = Capabilities()
 
 
+def memory_text(message: str, history_text: str, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> str:
+    """Profil singkat (selalu) lalu ingatan yang relevan dengan pesan; yang sudah di profil tidak diulang (31e.9c)."""
+    profile, shown = "", frozenset()
+    if agent_memory.autoinject_enabled():
+        try:
+            profile, shown = agent_memory.profile(team_id, bot_id, touch=bool(message))
+        except Exception as exc:  # noqa: BLE001 - memori tidak boleh menggagalkan jawaban
+            logger.warning("profil singkat dilewati: %s", type(exc).__name__)
+    recall = agent_memory.recall_block(
+        message, context=history_text, aggressive=_aggressive_learning(), team_id=team_id, bot_id=bot_id, enforce_scope=True, exclude=shown
+    ) if message else ""
+    return "\n\n".join(filter(None, (profile, recall)))
+
+
 def gather(message: str = "", enabled: bool = True, history_text: str = "", *, bot_policy: Optional[object] = None, models: Sequence[str] = ()) -> Capabilities:
     """``enabled=False`` (incognito/side chat) -> tidak ada kemampuan tambahan."""
     if not enabled:
@@ -180,7 +197,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
             capabilities_overview=tools_capabilities.available(),
             browser_manage=tools_browser.available(),
             skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
-            memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning(), enforce_scope=True) if message else "",
+            memory_block=memory_text(message, history_text),
             persona_block=personal.persona_block(),
             about_block=personal.about_block(),
             project_block=project_instructions.prompt_block(models),
@@ -219,7 +236,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
         capabilities_overview=tools_capabilities.available() and any(policy.allows_tool(n) for n in tools_capabilities.CAPABILITIES_TOOL_NAMES),
         browser_manage=tools_browser.available() and any(policy.allows_tool(n) for n in tools_browser.BROWSER_TOOL_NAMES),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder, allowed_names=allowed_skills) if allowed_skills else "",
-        memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning(), team_id=policy.team_id, bot_id=policy.bot_id, enforce_scope=True) if message else "",
+        memory_block=memory_text(message, history_text, team_id=policy.team_id, bot_id=policy.bot_id),
         persona_block=personal.persona_block(),
         about_block=personal.about_block(),
         project_block=project_instructions.prompt_block(models),

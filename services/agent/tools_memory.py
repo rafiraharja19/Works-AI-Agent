@@ -186,6 +186,8 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 team_id=scope_team_id,
                 bot_id=scope_bot_id,
                 limit=min(max(k, 1), 3),
+                embedder=agent_memory._default_embedder,
+                max_distance=agent_memory.max_distance(),
             )
             items = [{"id": r["id"], "kind": r["kind"], "content": redact_secrets(r["content"]), "importance": r["importance"], "created_at": r["created_at"]} for r in results]
             items.extend(doc_hits)
