@@ -347,6 +347,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   counts={snap?.counts}
                   budgetCount={snap?.budgetCount}
                   still={expanded}
+                  avatar={team}
                 />
               </UnstyledButton>
               <IconButton
@@ -453,6 +454,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               counts={snap?.counts}
               budgetCount={snap?.budgetCount}
               still={expanded}
+              avatar={team}
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">

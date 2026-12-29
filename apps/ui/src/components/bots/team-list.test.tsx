@@ -275,6 +275,24 @@ describe("AppSidebar Teams & Bot accordion (35.5)", () => {
     expect(collectAllLiveTabs().some((t) => t.conversationId === "c-vid-nar" && t.botId === "narrator")).toBe(true);
   });
 
+  it.each(["full", "rail"] as const)("shows the team avatar on its %s row, initials without one (35.6g)", async (mode) => {
+    stubBackend({
+      "GET /api/conversations": { conversations: [] },
+      "GET /api/bot-teams": {
+        teams: [
+          makeTeam({ id: "umum", name: "General", is_default: true }),
+          makeTeam({ id: "video", name: "Video Creation", sidebar_order: 1, avatar_kind: "preset", avatar_ref: "bot-avatar-12-moon" }),
+        ],
+      },
+    });
+
+    renderWithApp(<AppSidebar {...baseProps} mode={mode === "rail" ? "rail" : undefined} />, "/chat");
+    const video = await screen.findByRole("button", { name: "Video Creation settings" });
+    expect(video.querySelector('[data-bot-avatar="art"] img')).not.toBeNull();
+    const general = screen.getByRole("button", { name: "General settings" });
+    expect(general.querySelector('[data-bot-avatar="frame"]')).not.toBeNull();
+  });
+
   it("switches teams cleanly in rail mode (64px) without overflowing text", async () => {
     stubBackend({
       "GET /api/conversations": { conversations: [] },

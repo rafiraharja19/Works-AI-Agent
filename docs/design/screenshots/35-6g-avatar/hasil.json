@@ -1,0 +1,118 @@
+{
+  "checks": {
+    "bot fox created": {
+      "ok": true
+    },
+    "bot plainbot created": {
+      "ok": true
+    },
+    "team gets a template": {
+      "ok": true
+    },
+    "Triangle: crop step": {
+      "ok": true
+    },
+    "Triangle: preview is art": {
+      "ok": true
+    },
+    "Triangle: bot created": {
+      "ok": true
+    },
+    "Photo Bot: crop step": {
+      "ok": true
+    },
+    "Photo Bot: preview is photo": {
+      "ok": true
+    },
+    "Photo Bot: bot created": {
+      "ok": true
+    },
+    "second team created": {
+      "ok": true
+    },
+    "template has no frame or clip": {
+      "ok": true,
+      "detail": {
+        "text": "FoxSeed fox",
+        "kind": "art",
+        "bg": "",
+        "radius": "0px"
+      }
+    },
+    "transparent upload keeps its shape": {
+      "ok": true,
+      "detail": {
+        "text": "TriangleSeed tri",
+        "kind": "art",
+        "bg": "",
+        "radius": "0px"
+      }
+    },
+    "plain photo is a circle without gradient": {
+      "ok": true,
+      "detail": {
+        "text": "Photo BotSeed ph",
+        "kind": "photo",
+        "bg": "",
+        "radius": "9999px"
+      }
+    },
+    "initials keep the frame": {
+      "ok": true,
+      "detail": {
+        "text": "IBInitials BotGe",
+        "kind": "frame",
+        "bg": "linear-gradient(135deg, rgb(124, 58, 237), rgb(167, 139, 250))",
+        "radius": null
+      }
+    },
+    "team row shows a bare template": {
+      "ok": true
+    },
+    "team row without avatar keeps initials": {
+      "ok": true
+    },
+    "status badges sit on bot avatars": {
+      "ok": true,
+      "detail": 3
+    },
+    "list-and-tabs light 1280 no overflow": {
+      "ok": true
+    },
+    "list-and-tabs light 720 no overflow": {
+      "ok": true
+    },
+    "list-and-tabs dark 1280 no overflow": {
+      "ok": true
+    },
+    "list-and-tabs dark 720 no overflow": {
+      "ok": true
+    },
+    "team rail shows a bare template": {
+      "ok": true
+    },
+    "30 templates": {
+      "ok": true
+    },
+    "picker buttons stay visible at 720x600": {
+      "ok": true
+    },
+    "picker light 1280 no overflow": {
+      "ok": true
+    },
+    "picker light 720 no overflow": {
+      "ok": true
+    },
+    "picker dark 1280 no overflow": {
+      "ok": true
+    },
+    "picker dark 720 no overflow": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}

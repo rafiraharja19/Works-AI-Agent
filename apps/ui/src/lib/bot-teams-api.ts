@@ -88,6 +88,7 @@ export type BotTeamSummary = {
   avatar_ref: string | null;
   avatar_poster_ref: string | null;
   avatar_mime: string | null;
+  avatar_meta?: Record<string, unknown> | null;
   pinned: boolean;
   sidebar_order: number;
   is_default: boolean;

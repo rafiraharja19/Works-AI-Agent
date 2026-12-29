@@ -244,6 +244,21 @@ try {
     await clickSelector('[data-create-bot-modal] button[type="submit"]');
     check(`${name}: bot created`, await gone("[data-create-bot-modal]"));
   }
+  // Team kedua supaya baris Team tampil; percakapan disemai supaya lencana status ada di sudut avatar.
+  const video = await api("POST", "/api/bot-teams", { slug: "video", name: "Video", avatar_kind: "preset", avatar_ref: "bot-avatar-12-moon" });
+  check("second team created", video.status === 201, video.status === 201 ? undefined : video.body);
+  execFileSync(python, ["-c", `
+import sys, time
+sys.path.insert(0, ${JSON.stringify(join(repoRoot, "services", "agent"))})
+from store import db, bots
+now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+ids = {b["slug"]: b["id"] for b in bots.list_bots(team_id="umum")}
+for slug, status, unread in (("fox", "generating", 0), ("triangle", "awaiting_input", 1), ("photo-bot", "idle", 1)):
+    if slug in ids:
+        c = db.insert("conversations", {"title": "Seed " + slug, "team_id": "umum", "bot_id": ids[slug], "unread": unread, "ai_status": status, "ai_status_at": now})
+        m = db.insert("messages", {"conversation_id": c["id"], "role": "assistant", "content": "Seed."})
+        db.execute("UPDATE conversations SET active_leaf_id = ?, last_message_at = updated_at WHERE id = ?", (m["id"], c["id"]))
+`], { env: { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,localhost" }, encoding: "utf8" });
   await reload();
 
   const kinds = () => ev(`Array.from(document.querySelectorAll('[data-team-bots="umum"] [data-bot-row]')).map((row) => {
@@ -267,12 +282,22 @@ try {
       for (const width of [1280, 720]) {
         await viewport(width, 800);
         check(`${name} ${theme} ${width} no overflow`, !(await overflow()));
+        await ev(`document.querySelector('[data-team-row="umum"]')?.scrollIntoView({ block: "start" })`);
         await shot(`${name}-${theme}-${width}`);
       }
     }
     await viewport(1280, 800);
     await setTheme("light");
   };
+  check("team row shows a bare template", await see('[data-team-row="umum"] [data-bot-avatar="art"]'));
+  check("team row without avatar keeps initials", await (async () => {
+    const plain = await api("POST", "/api/bot-teams", { slug: "plain", name: "Plain" });
+    await reload();
+    return plain.status === 201 && see(`[data-team-row="${plain.body.team.id}"] [data-bot-avatar="frame"]`);
+  })());
+
+  const badges = await ev(`document.querySelectorAll('[data-team-bots="umum"] [data-bot-signal-dot]').length`);
+  check("status badges sit on bot avatars", badges >= 1, badges);
   // Daftar Team dan Bot + tab (buka tiap Bot supaya tabnya ada).
   for (const name of ["Fox", "Triangle"]) {
     await ev(`Array.from(document.querySelectorAll('[data-team-bots="umum"] [data-bot-row]')).find((el) => el.textContent.includes(${JSON.stringify(name)}))?.setAttribute("data-open-me", "")`);
@@ -281,6 +306,15 @@ try {
     await sleep(800);
   }
   await both("list-and-tabs");
+  // Rail 64px: avatar Team tampil di sana juga.
+  await viewport(1280, 800);
+  await clickSelector('[aria-label="Collapse sidebar"]');
+  check("team rail shows a bare template", await see('[data-team-list="rail"] [data-bot-avatar="art"]'));
+  await shot("rail-light-1280");
+  await setTheme("dark");
+  await shot("rail-dark-1280");
+  await setTheme("light");
+  await clickSelector('[aria-label="Expand sidebar"]');
 
   await clickSelector('[data-team-new-bot="umum"]');
   await see("[data-create-bot-modal]");
