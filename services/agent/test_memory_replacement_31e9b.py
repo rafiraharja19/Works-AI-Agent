@@ -76,6 +76,10 @@ class Case(CuratorCase):
 
 
 class LearnedReplacementTests(Case):
+    def test_prompt_separates_extend_from_update(self):
+        prompt = learning.build_prompt("signal", SAID, "Baik.", [], [], {"m1": OLD})
+        self.assertIn("update HANYA bila ingatan tersimpan itu jadi SALAH", prompt)
+
     def test_five_changed_pairs_leave_one_current_fact_and_one_history(self):
         for old, new, said in PAIRS:
             with self.subTest(new=new):
