@@ -120,7 +120,7 @@ def guide_cases(split: str) -> list[dict[str, Any]]:
 def load_memory_cases() -> list[dict[str, Any]]:
     import eval_memory_cases
 
-    return eval_memory_cases.load()
+    return [case for case in eval_memory_cases.load() if not case.get("named")]  # soal penyetelan gerbang tidak mengubah syarat 60 soal §7
 
 
 def check(case: dict[str, Any], record: dict[str, Any], keys: Optional[tuple[str, ...]] = None) -> Optional[bool]:

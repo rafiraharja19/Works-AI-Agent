@@ -523,7 +523,7 @@ def _expiry(value: Optional[str]) -> Optional[str]:
 
 def _said(content: str, said: tuple[str, ...], old: Optional[str] = None) -> bool:
     """Satu pesan pemilik sendirian harus memuatnya (dan, untuk ganti, menyatakan perubahannya); kata dari beberapa giliran tidak digabung."""
-    return any(agent_memory.grounded(content, text) and (old is None or agent_memory.change_said(content, old, text)) for text in said)
+    return any(agent_memory.grounded(content, text) if old is None else agent_memory.replacement_said(content, old, text) for text in said)
 
 
 def _auto_save_memory(

@@ -128,6 +128,16 @@ def check_context(case: dict[str, Any], context: str) -> Failures:
     return failures + [f"seharusnya tidak dikirim: {words}" for words in expect.get("absent", []) if _has([context], words)]
 
 
+def check_answer(case: dict[str, Any], answer: str) -> Failures:
+    """``absent`` yang sudah ada di pertanyaan tidak dinilai dari jawaban (menyebut ulang pertanyaan bukan kebocoran); konteks tetap dinilai.
+    ``"answer_sent": false``: pertanyaannya tidak menuntut jawaban memuat ``sent``."""
+    expect = case["expect"]
+    sent = expect.get("sent", []) if expect.get("answer_sent", True) else []
+    failures = [f"jawaban tidak memuat {words}" for words in sent if not _has([answer], words)]
+    absent = [words for words in expect.get("absent", []) if not _has([case["question"]], words)]
+    return failures + [f"jawaban memuat {words}" for words in absent if _has([answer], words)]
+
+
 def run_case(case: dict[str, Any], generate: Callable[..., Any], model: str) -> Failures:
     """Jalankan satu soal. Galat model dilempar ke pemanggil."""
     from providers.messages import message as make_message, text_part
@@ -137,10 +147,7 @@ def run_case(case: dict[str, Any], generate: Callable[..., Any], model: str) -> 
         context = context_for(case)
         prompt = ANSWER_PROMPT.format(context=context, question=case["question"])
         answer = str(generate(model=model, messages=[make_message("user", [text_part(prompt)])], temperature=0.1).text or "")
-        failures = check_context(case, context)
-        failures += [f"jawaban tidak memuat {words}" for words in case["expect"].get("sent", []) if not _has([answer], words)]
-        failures += [f"jawaban memuat {words}" for words in case["expect"].get("absent", []) if _has([answer], words)]
-        return failures + check_state(case, ids, lines)
+        return check_context(case, context) + check_answer(case, answer) + check_state(case, ids, lines)
 
     errors: list[Exception] = []
 
