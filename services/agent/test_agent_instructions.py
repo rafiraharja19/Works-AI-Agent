@@ -56,7 +56,7 @@ class AgentInstructionsCase(unittest.TestCase):
         response = self.client.get(URL)
         self.assertNotIn(SECRET, response.text)
         (answer,) = response.json()["answers"]
-        self.assertEqual(answer, {"created_at": "2026-12-29T10:00:00+00:00", "model": "gemini-x", "profile": "lean", "rules": ["core/act"], "tools": ["read_file"]})
+        self.assertEqual(answer, {"created_at": "2026-12-29T10:00:00+00:00", "model": "gemini-x", "conversation_id": self.conversation, "profile": "lean", "rules": ["core/act"], "tools": ["read_file"]})
 
     def test_old_and_broken_rows_are_skipped(self):
         self.message(None)
@@ -67,6 +67,12 @@ class AgentInstructionsCase(unittest.TestCase):
         response = self.client.get(URL)
         self.assertEqual(response.status_code, 200)
         self.assertEqual([(a["profile"], a["rules"], a["tools"]) for a in response.json()["answers"]], [("classic", [], [])])
+
+    def test_a_deleted_chat_does_not_break_the_page(self):
+        self.message(json.dumps({"profile": "classic"}))
+        db.execute("DELETE FROM conversations WHERE id = ?", (self.conversation,))
+        response = self.client.get(URL)
+        self.assertEqual((response.status_code, response.json()["answers"]), (200, []))
 
     def test_the_list_is_capped_newest_first(self):
         for n in range(agent_instructions.LIMIT + 5):

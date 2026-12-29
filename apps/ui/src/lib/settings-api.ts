@@ -1016,7 +1016,7 @@ export const executeCodeApi = {
 // --- susunan instruksi (31e.11c2): hanya nama, model, waktu ---------------------------------------------------------------
 
 export type InstructionProfile = "classic" | "lean";
-export type InstructionsAnswer = { created_at: string; model: string | null; profile: InstructionProfile; rules: string[]; tools: string[] };
+export type InstructionsAnswer = { created_at: string; model: string | null; conversation_id: string; profile: InstructionProfile; rules: string[]; tools: string[] };
 export type AgentInstructionsStatus = { profile: InstructionProfile; env_locked: boolean; answers: InstructionsAnswer[] };
 export const agentInstructionsApi = {
   get: () => apiJson<AgentInstructionsStatus>("/api/agent-instructions"),

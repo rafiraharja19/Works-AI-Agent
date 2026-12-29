@@ -41,7 +41,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/mcp-serve/token` | Bearer | Hapus token (server berhenti) | 401 |
 | `GET /api/execute-code` | Bearer | Status tool `execute_code` (15.8-c): `enabled` (mati bawaan), `docker_ready`, citra, batas waktu/memori, tool RPC yang boleh dipanggil dari kode | 401 |
 | `PUT /api/execute-code` | Bearer | Nyalakan/matikan `execute_code` (`enabled`) | 401, 422 |
-| `GET /api/agent-instructions` | Bearer | Settings › Developer (31e.11c2): `profile`, `env_locked`, dan paling banyak 20 jawaban terakhir (waktu, model, susunan, nama berkas aturan, nama tool); tanpa isi pesan, judul, atau id percakapan | 401 |
+| `GET /api/agent-instructions` | Bearer | Settings › Developer (31e.11c2): `profile`, `env_locked`, dan paling banyak 20 jawaban terakhir (waktu, model, susunan, nama berkas aturan, nama tool); id percakapan buram; tanpa isi pesan atau judul | 401 |
 | `PUT /api/agent-instructions` | Bearer | Simpan `profile` (`classic`/`lean`); `AI_CONTEXT_PROFILE` tetap menang | 401, 422 |
 | `GET /api/recovery` | Bearer | Status pemulihan database (T16-19): `damaged`, daftar backup sehat, yang terbaru. Hidup juga di mode terkunci `db_corrupt` | 401 |
 | `POST /api/recovery/restore` | Bearer | Pulihkan dari backup sehat terbaru (berkas rusak dipindah menjadi `works.db.korup-<tanggal>`, rahasia yang bisa diselamatkan dipasang ulang); hanya saat `db_corrupt`; backend harus dimulai ulang sesudahnya. Folder izin dan folder kerja yang tidak terbaca sebagai diizinkan di database lama tidak diaktifkan (`skipped_folders`) | 401, 409 |

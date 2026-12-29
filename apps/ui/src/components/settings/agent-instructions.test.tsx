@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+const open = vi.hoisted(() => ({ tab: vi.fn(), team: vi.fn(), load: vi.fn() }));
+vi.mock("@/lib/workspace/store", async (actual) => ({ ...(await actual<object>()), openOrFocusWorkspaceTab: open.tab, switchTeam: open.team }));
+vi.mock("@/lib/chat-store", async (actual) => ({ ...(await actual<object>()), loadConversation: open.load }));
+
 import { AgentInstructions } from "@/components/settings/agent-instructions";
 import { pickOption } from "@/test/pick-option";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 
-const answer = (n: number) => ({ created_at: `2026-01-0${n}T10:00:00Z`, model: `model-${n}`, profile: "classic", rules: ["classic/base"], tools: ["read_file", "open"] });
+const answer = (n: number) => ({ created_at: `2026-01-0${n}T10:00:00Z`, model: `model-${n}`, conversation_id: `c${n}`, profile: "classic", rules: ["classic/base"], tools: ["read_file", "open"] });
 const view = (over: Record<string, unknown> = {}) => ({ profile: "classic", env_locked: false, answers: [], ...over });
 
 describe("Developer pane: agent instructions", () => {
@@ -42,5 +47,35 @@ describe("Developer pane: agent instructions", () => {
     expect(screen.getByText("read_file")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show all 4" }));
     expect(screen.getByRole("button", { name: /model-4/ })).toBeTruthy();
+  });
+
+  async function openAnswer(conversation: Record<string, unknown> | null) {
+    stubBackend({ "GET /api/agent-instructions": view({ answers: [answer(1)] }), ...(conversation ? { "GET /api/conversations/c1": { conversation } } : {}) });
+    renderWithApp(<AgentInstructions />);
+    fireEvent.click(await screen.findByRole("button", { name: /model-1/ }));
+    return (await screen.findByRole("button", { name: "Open chat" })) as HTMLButtonElement;
+  }
+
+  it("opens the chat of an answer", async () => {
+    const button = await openAnswer({ id: "c1", title: "Plan", bot_id: null, team_id: "umum" });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    expect(open.tab).toHaveBeenCalledWith({ kind: "chat", conversationId: "c1", title: "Plan" }, undefined);
+    expect(open.load).toHaveBeenCalledWith("c1");
+    expect(open.team).not.toHaveBeenCalled();
+  });
+
+  it("opens a Bot chat inside its team", async () => {
+    const button = await openAnswer({ id: "c1", title: "Fix", bot_id: "b1", team_id: "t1" });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    expect(open.team).toHaveBeenCalledWith("t1");
+    expect(open.tab).toHaveBeenCalledWith({ kind: "chat", conversationId: "c1", botId: "b1", title: "Fix" }, { teamId: "t1" });
+  });
+
+  it("disables Open chat with a reason when the chat is gone", async () => {
+    const button = await openAnswer(null); // stubBackend answers 404 for an unknown route
+    expect(await screen.findByText("This chat was deleted.")).toBeTruthy();
+    expect(button.disabled).toBe(true);
   });
 });

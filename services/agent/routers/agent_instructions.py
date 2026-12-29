@@ -1,4 +1,4 @@
-"""Settings › Developer (31e.11c2): pilihan Classic/Lean dan daftar yang dikirim per jawaban. Hanya nama, model, waktu, dan jumlah."""
+"""Settings › Developer (31e.11c2): pilihan Classic/Lean dan daftar yang dikirim per jawaban. Hanya nama, model, waktu, jumlah, dan id percakapan buram (tombol Open chat)."""
 
 import asyncio
 import json
@@ -28,13 +28,13 @@ def _names(value: Any) -> list[str]:
 
 
 def _answers() -> list[dict[str, Any]]:
-    # Hanya tiga kolom ini yang dibaca: isi pesan dan judul tidak pernah diambil.
+    # Hanya empat kolom ini yang dibaca: isi pesan dan judul tidak pernah diambil.
     rows = db.connection().execute(
-        "SELECT created_at, model, context_log FROM messages WHERE role = 'assistant' AND context_log IS NOT NULL ORDER BY created_at DESC LIMIT ?",
+        "SELECT created_at, model, conversation_id, context_log FROM messages WHERE role = 'assistant' AND context_log IS NOT NULL ORDER BY created_at DESC LIMIT ?",
         (LIMIT,),
     ).fetchall()
     out = []
-    for created_at, model, raw in rows:
+    for created_at, model, conversation_id, raw in rows:
         try:
             log = json.loads(raw)
         except (ValueError, TypeError):
@@ -45,6 +45,7 @@ def _answers() -> list[dict[str, Any]]:
             {
                 "created_at": created_at,
                 "model": model,
+                "conversation_id": conversation_id,
                 "profile": "lean" if log.get("profile") == "lean" else "classic",
                 "rules": _names(log.get("rules")),
                 "tools": _names(log.get("tools")),
