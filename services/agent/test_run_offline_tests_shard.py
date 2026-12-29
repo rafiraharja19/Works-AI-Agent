@@ -29,6 +29,10 @@ buf = io.StringIO()
 with contextlib.redirect_stderr(buf):
     out["fallback"] = [[p.name for p in r.select_shard(fake, (i, 2), {"test_a.py": 10.0, "test_b.py": 4.0})] for i in (1, 2)]
 out["fallback_warn"] = buf.getvalue()
+with contextlib.redirect_stderr(buf):
+    r.select_shard(fake + [Path("test_d.py")], (1, 2), {"test_a.py": 10.0, "test_b.py": 1.0, "test_c.py": 1.0})
+out["mean_warn"] = buf.getvalue()
+out["log"] = r.parse_durations("backend (shard 1/4)\\tx\\t2026Z MODUL_DURASI 83.84 test_a.py\\nMODUL_TERLAMBAT 9.00 test_b.py\\n")
 out["parsed"] = list(r.parse_shard("2/3"))
 bad = {}
 for value in ("0/2", "3/2", "1/0", "-1/2", "a/b", "1", "1/2/3", ""):
@@ -80,6 +84,12 @@ class ShardTests(unittest.TestCase):
         # test_c.py tanpa durasi memakai median {10, 4} = 7; greedy: a(10)->1, c(7)->2, b(4)->2.
         self.assertEqual(self.data["fallback"], [["test_a.py"], ["test_b.py", "test_c.py"]])
         self.assertIn("test_c.py", self.data["fallback_warn"])
+
+    def test_missing_duration_uses_mean_not_median(self) -> None:
+        self.assertIn("rata-rata 4.00s", self.data["mean_warn"])
+
+    def test_durations_read_from_ci_log(self) -> None:
+        self.assertEqual(self.data["log"], {"test_a.py": 83.84})
 
     def test_parse_valid(self) -> None:
         self.assertEqual(self.data["parsed"], [2, 3])

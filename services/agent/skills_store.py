@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import AbstractSet, Any, Callable, Optional, Sequence
 
 import skill_format
+from bot_memory import neutralize
 import skill_requirements
 from store import audit, db
 
@@ -600,7 +601,7 @@ def prompt_block(
         ranked = rank(rows, user_message, embedder)
         hidden = len(ranked) - MAX_LISTED_SKILLS
         rows = [row for _, row in ranked[:MAX_LISTED_SKILLS]]
-    lines = [f"- {r['name']}: {r['description'][:240]}" + (f" [needs connect: {', '.join(r['needs_connect'])}]" if r.get("needs_connect") else "") for r in rows]
+    lines = [f"- {r['name']}: {neutralize(r['description'])[:240]}" + (f" [needs connect: {', '.join(r['needs_connect'])}]" if r.get("needs_connect") else "") for r in rows]
     if assembler.is_lean():
         more = "\n" + render("lean/skills-more", count=hidden) if hidden > 0 else ""
         return render("lean/skills", content="\n".join(lines) + more)
@@ -666,6 +667,6 @@ def search(
         return []
     ranked = [(score, row) for score, row in rank(rows, query, embedder) if score > 0]
     return [
-        {"name": row["name"], "description": row["description"][:240], "score": round(score, 3), "revision": row["revision"], **({"needs_connect": row["needs_connect"]} if row.get("needs_connect") else {})}
+        {"name": row["name"], "description": neutralize(row["description"])[:240], "score": round(score, 3), "revision": row["revision"], **({"needs_connect": row["needs_connect"]} if row.get("needs_connect") else {})}
         for score, row in ranked[: max(1, min(int(limit), 10))]
     ]

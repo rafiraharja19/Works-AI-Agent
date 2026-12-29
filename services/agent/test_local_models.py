@@ -2,7 +2,6 @@
 
 import copy
 import json
-import socket
 import tempfile
 import threading
 import time
@@ -113,10 +112,9 @@ class FakeOllama:
         self.server.server_close()
 
 
-def closed_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+def ollama_down():
+    """Ollama mati: koneksi ditolak seketika. Port tertutup sungguhan membuat Windows mengulang ~2 d."""
+    return mock.patch.object(lm.http.client.HTTPConnection, "connect", side_effect=ConnectionRefusedError)
 
 
 def parse_sse(text: str) -> list[tuple[str, dict]]:
@@ -303,7 +301,7 @@ class InstalledTests(Base):
         self.assertNotIn(str(Path.home()), str(result))
 
     def test_ollama_down_lists_the_catalog_as_not_installed(self):
-        with mock.patch.object(lm, "PORT", closed_port()):
+        with ollama_down():
             result = lm.list_models()
         self.assertFalse(result["ollama_reachable"])
         self.assertFalse(any(item["installed"] for item in result["models"]))
@@ -573,7 +571,7 @@ class RejectionTests(Base):
         self.assertEqual(len(self.fake.pull_bodies) <= 1, True)
 
     def test_ollama_not_running_fails_at_once_and_leaves_no_job(self):
-        with mock.patch.object(lm, "PORT", closed_port()):
+        with ollama_down():
             with self.assertRaises(lm.PullError) as caught:
                 self.pull()
         self.assertEqual(caught.exception.code, "ollama_unreachable")
@@ -612,7 +610,7 @@ class CloudTests(Base):
         with self.assertRaises(lm.PullError) as caught:
             self.pull(CLOUD)
         self.assertEqual(caught.exception.code, "ollama_error")
-        with mock.patch.object(lm, "PORT", closed_port()):
+        with ollama_down():
             with self.assertRaises(lm.PullError) as caught:
                 self.pull(CLOUD)
         self.assertEqual(caught.exception.code, "ollama_unreachable")
@@ -704,7 +702,7 @@ class RouteTests(Base):
         self.assertEqual(parse_sse(self.post({"model": CLOUD}).text)[-1][0], "done")
 
     def test_ollama_not_running_is_503_and_audited(self):
-        with mock.patch.object(lm, "PORT", closed_port()):
+        with ollama_down():
             response = self.post({"model": LLAMA})
         self.assertEqual((response.status_code, response.json()["detail"]["code"]), (503, "ollama_unreachable"))
         (row,) = self.audit_rows()
