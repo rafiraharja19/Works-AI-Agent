@@ -50,6 +50,14 @@ describe("StatusIcon (36.0h)", () => {
     expect(el.className).toContain("status-icon--still");
   });
 
+  it("38.2j: lencana avatar tanpa latar, kotak sebesar glyph, tanda dalam ikon tetap sewarna baris", () => {
+    for (const rule of css.match(/^\.status-icon--badge-[^{]*\{[^}]*\}/gm) ?? []) expect(rule).not.toMatch(/background|radius/);
+    for (const [badge, size] of [["team", "0.9375rem"], ["bot", "0.8125rem"]]) {
+      expect(css).toMatch(new RegExp(`\\.status-icon--badge-${badge},\\s*\\.status-icon--badge-${badge} svg \\{\\s*width: ${size};\\s*height: ${size};`));
+    }
+    expect(css).toContain("stroke: var(--status-row);");
+  });
+
   it("gerak: token durasi, hanya transform, diam saat gerak dikurangi", () => {
     expect(css).toContain("--duration-status-attention: 2400ms");
     for (const name of ["status-hop", "status-tilt", "status-shake", "status-beat"]) {
