@@ -1,0 +1,61 @@
+# Rencana: avatar baru dan avatar tanpa bingkai (35.6g)
+
+Status: draf, menunggu persetujuan pemilik. Mockup: [mockup-avatar-tanpa-bingkai.html](mockup-avatar-tanpa-bingkai.html). Berkas gambar: [avatar-bot/](avatar-bot/).
+
+## 1. Permintaan pemilik (2026-12-29)
+
+1. Tambah sekitar 20 avatar yang berbeda, bertema mirip, tanpa latar.
+2. Bingkai avatar bot dan Team mengikuti bentuk gambarnya: tanpa avatar tetap seperti sekarang, dengan avatar hanya gambarnya yang tampil.
+
+## 2. Kondisi sekarang (`origin/main` @ `c43952b24`)
+
+- Ada 10 avatar templat, semuanya berlatar warna penuh (WebP RGB tanpa transparansi).
+- Gambar dipotong bulat oleh `mediaClass` di `bot-avatar.tsx`, lalu ditaruh di dalam bingkai gradasi. Untuk Team bingkainya kotak membulat, jadi warna gradasi terlihat di sudutnya.
+- Bingkai ditulis ulang di enam tempat: `TeamAvatar` (`team-list.tsx`), `EntityAvatar` (`team-controls.tsx`), `Initials` (`team-draft-review.tsx`), `bot-first-screen.tsx`, `create-bot-modal.tsx`, dan `cross-team-activity-popover.tsx`. `BotAvatarContent` hanya mengisi bingkai, sehingga tidak bisa menghilangkannya.
+
+## 3. Avatar
+
+- **20 baru:** Star, Moon, Shroom, Ghost, Cactus, Penguin, Fox, Frog, Owl, Octo, Robo, Ember, Planet, Sun, Panda, Chick, Whale, Berry, Bee, Turtle (`bot-avatar-11-star` sampai `bot-avatar-30-turtle`). Digambar sebagai vektor untuk Works; sumber SVG ada di `avatar-bot/svg/`.
+- **10 lama:** gambar sama, latarnya dilepas, dan diperbesar supaya memenuhi kotak. `id` tidak berubah, jadi bot yang sudah memakainya langsung mendapat versi baru.
+- Format: WebP transparan 512 dan 128 px, total 833 KB untuk 60 berkas.
+- `manifest.json` berisi 30 entri. Tag peran baru dipakai saat Works memilih foto untuk draf Team; tag 10 avatar lama tidak berubah.
+
+## 4. Aturan bingkai
+
+| Keadaan | Tampilan |
+|---|---|
+| Tidak ada avatar | Seperti sekarang: gradasi dan inisial; bot bulat, Team kotak membulat |
+| Avatar templat | Hanya gambar, tanpa potongan bulat, warna, atau garis |
+| Unggahan dengan latar transparan | Hanya gambar, sesuai bentuknya |
+| Foto unggahan biasa, GIF, atau video | Dipotong bulat, tanpa warna gradasi di belakangnya |
+| Sedang dimuat atau gagal dimuat | Bingkai dan inisial |
+
+Foto biasa tetap dipotong bulat karena latarnya bagian dari foto; tanpa potongan, yang terlihat adalah kotak.
+
+Lencana status tetap di sudut kanan bawah, dengan ukuran avatar yang sama.
+
+## 5. Irisan
+
+| Irisan | Isi | Berkas utama | Selesai bila | Uji | Ukuran |
+|---|---|---|---|---|---|
+| 35.6g | **30 avatar transparan dan bingkai hanya untuk inisial** | `assets/bot-avatars/*`, `bot-avatar.tsx`, enam tempat di §2, `avatar-picker.tsx` | Sesuai mockup; tidak ada bingkai saat gambar tampil | Vitest dan uji interaksi 35.6f | S-m |
+
+Langkah untuk worker:
+
+1. Pindahkan `docs/design/avatar-bot/*.webp` dan `manifest.json` ke `apps/ui/src/assets/bot-avatars/` dengan `git mv`, menimpa 10 yang lama. Folder `svg/` tetap di `docs/`.
+2. Buat satu komponen `BotAvatar` di `bot-avatar.tsx` yang memiliki bingkai sekaligus isinya, dengan ukuran dan bentuk inisial sebagai prop. Ganti enam tempat di §2 dengan komponen itu, termasuk saat memuat dan gagal.
+3. Tandai unggahan diam yang punya piksel transparan setelah dipotong: `avatar_meta.cutout = true`. Kolom `avatar_meta` sudah ada dan menerima objek JSON, jadi tidak perlu migrasi. Tambahkan `avatar_meta` ke `AvatarFields`; `INITIALS_AVATAR` dan pilihan templat harus mengosongkannya. Unggahan lama tanpa tanda dianggap foto biasa.
+4. Pemilih foto: daftar bisa digulir supaya Upload photo dan tombol bawah selalu terlihat; ubin tanpa potongan bulat. Teks potong menjadi "Drag to move, scroll to zoom. Photos show as a circle; images with a transparent background keep their shape."
+5. Periksa avatar bot di tab (`tab-meta.tsx`) supaya tidak memotong bulat gambar templat.
+
+Uji yang wajib: templat tanpa gradasi dan tanpa `rounded-full` di keenam tempat; `id` templat tidak dikenal dan gambar gagal kembali ke inisial; unggahan transparan, foto biasa, dan video sesuai §4; ganti dari unggahan transparan ke templat atau inisial tidak menyisakan tanda; semua berkas di manifest ada dan punya transparansi.
+
+## 6. Di luar cakupan
+
+- Avatar bergerak, avatar subagen (`SubagentAvatar`), dan foto di kartu usulan bot yang memang hanya memakai inisial.
+- Mengganti avatar pada templat Team bawaan (`bot_templates/catalog.py`).
+
+## 7. Batas pemeriksaan
+
+- Gambar diperiksa mata pada 24, 36, dan 180 px di latar terang dan gelap. Mockup dilihat di Chrome pada lebar 1180 px, terang dan gelap; uji interaksi jsdom 16 lulus, 0 gagal.
+- Belum diperiksa di aplikasi Works. Itu tugas worker 35.6g.
