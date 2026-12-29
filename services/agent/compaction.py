@@ -15,6 +15,7 @@ import json
 import logging
 from typing import Any, Callable, Optional
 
+import learning_turn
 from providers.messages import text_part
 from secret_redaction import redact_secrets
 
@@ -116,6 +117,7 @@ def compact_conversation(
 
     if not summary_module.enabled():
         return {"compacted": False, "reason": "summary_disabled"}
+    learning_turn.flush_soon(conversation_id=conversation["id"])  # 31e.9b: tinjau sesi sebelum dipadatkan (latar, bahannya di antrean)
     try:
         outcome = summary_module.refresh_summary(
             conversation["id"],
