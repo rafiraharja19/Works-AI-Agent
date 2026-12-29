@@ -33,7 +33,7 @@ describe("SecretKeyWarning", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start with a new key" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(calls.some((call) => call.key.startsWith("POST"))).toBe(false);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Start new key" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/secrets/master-key/new")).toBe(true));
   });
 

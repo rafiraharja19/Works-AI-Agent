@@ -42,7 +42,7 @@ export function SecretKeyWarning() {
   ].filter(Boolean);
 
   async function startNewKey() {
-    const ok = await confirmAction("Saved secrets stay unreadable until you enter them again. Nothing is deleted.", { title: "Start with a new key?", confirmLabel: "Start new key" });
+    const ok = await confirmAction("Saved secrets stay unreadable until you enter them again. Nothing is deleted.", { title: "Start with a new key?", confirmLabel: "Create key" });
     if (ok && (await run(() => secretsApi.startNewKey(), "New key created"))) await refresh();
   }
 

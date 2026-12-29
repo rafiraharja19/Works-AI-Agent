@@ -50,6 +50,9 @@ def _collect() -> dict:
 
     socket.socket.connect = connect
 
+    import secret_store
+    secret_store.set_backend(secret_store.MemoryBackend())  # proses anak tidak menyentuh Credential Manager
+
     import conversations
     import environment_info
     import gemini_client
@@ -171,7 +174,9 @@ def _collect() -> dict:
                 and not r["name"].startswith("sqlite_")]
 
     def snapshot() -> dict:
-        return {name: [json.dumps(row, ensure_ascii=False, default=str, sort_keys=True) for row in db.rows(f'SELECT * FROM "{name}"')]
+        # sidik jari kunci utama = pembukuan secret_store, bukan perilaku giliran chat
+        return {name: [json.dumps(row, ensure_ascii=False, default=str, sort_keys=True) for row in db.rows(f'SELECT * FROM "{name}"')
+                       if not (name == "app_settings" and row["key"] == secret_store.FINGERPRINT_SETTING)]
                 for name in tables()}
 
     # ---------------------------------------------------------- normalisasi

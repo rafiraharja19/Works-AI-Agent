@@ -55,3 +55,8 @@ Catatan (tidak diperbaiki):
 - Entri dev bukan batas keamanan.
 - Saat kunci hilang, menautkan ulang WhatsApp menyisakan berkas sesi tidak terenkripsi di disk
   sampai ada kunci. Reviewer keamanan perlu menilai ini.
+
+## Perbaikan CI (SHA 08b6a4e20 merah)
+
+- `a11y-14-5-b`: tombol konfirmasi "Start new key" (3 kata) menjadi "Create key"; screenshot diambil ulang.
+- `test_chat_turn_recording`: proses anak `--dump` kini memakai `MemoryBackend` (sebelumnya menyentuh Credential Manager, di main entri `Works/master-key`); baris `master_key.fingerprint` dikeluarkan dari snapshot, rekaman emas tidak diubah.
