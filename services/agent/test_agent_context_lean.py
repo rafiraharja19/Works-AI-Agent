@@ -11,6 +11,7 @@ import difflib
 import gzip
 import json
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -185,6 +186,109 @@ class AssemblyTests(unittest.TestCase):
             self.assertNotIn(absent, empty)
         with_file = build(file_context=FileContext(available=True, name="laporan.pdf", mime_type="application/pdf"))
         self.assertIn("laporan.pdf", changing(with_file))
+
+
+INDONESIAN = re.compile(
+    r"\b(yang|dan|di|ke|dari|untuk|dengan|atau|ini|itu|tidak|bila|jangan|pengguna|kamu|anda|berkas|jalur|bahasa|jawaban|tujuan|langkah)\b",
+    re.IGNORECASE,
+)
+
+
+class EnglishTests(unittest.TestCase):
+    """31e.6b: teks aturan ``lean`` berbahasa Inggris; isi tulisan pemilik tidak diterjemahkan."""
+
+    def assert_english(self, text: str, what: str = ""):
+        self.assertTrue(text, what)
+        self.assertEqual(INDONESIAN.findall(text), [], f"{what}: {text}")
+
+    def test_every_rule_outside_classic_is_english(self):
+        for name, rule in loader.RULES.items():
+            if not name.startswith("classic/"):
+                self.assert_english(rule.body.replace("Indonesia: 119", ""), name)
+
+    def test_blocks_from_code_are_english_and_keep_owner_content(self):
+        import environment_info
+        import goal
+        import personal
+        import project_instructions
+        import skills_store
+        from chat_pipeline.turn import compose
+        from store import chat_data
+
+        goal_row = {"steps": 0, "max_steps": 5, "text": "OWNER-GOAL"}
+        skills = [{"name": "s", "description": "OWNER-SKILL"}]
+        with mock.patch.dict(os.environ, LEAN), \
+                mock.patch.object(environment_info, "folders", return_value={"Home": "C:/u"}), \
+                mock.patch.object(goal, "get", return_value=goal_row), mock.patch.object(goal, "is_active", return_value=True), \
+                mock.patch.object(personal, "get", return_value={"content": "OWNER-TEXT"}), \
+                mock.patch.object(chat_data, "get_work_folder", return_value="C:/w"), \
+                mock.patch.object(skills_store, "model_visible_skills", return_value=skills), \
+                mock.patch.object(skills_store, "MAX_LISTED_SKILLS", 1), mock.patch.object(skills_store, "rank", return_value=[(1, skills[0])] * 3), \
+                mock.patch.object(project_instructions, "_enabled_paths", return_value={"C:/p"}), \
+                mock.patch.object(project_instructions.audit, "list_folders", return_value=[{"path": "C:/p"}]), \
+                mock.patch.object(project_instructions, "_scan", return_value=[[{"name": "AGENTS.md", "text": "OWNER-RULES", "total_cut": False}]]):
+            blocks = {
+                "environment": environment_info.block(["C:/a"]),
+                "goal": goal.prompt_block("c"),
+                "persona": personal.persona_block(),
+                "about": personal.about_block(),
+                "work_folder": compose._work_folder_line("c"),
+                "skills": skills_store.prompt_block("x"),
+                "project": project_instructions.prompt_block(),
+            }
+        for name, text in blocks.items():
+            self.assert_english(text, name)
+        for name, owner in (("goal", "OWNER-GOAL"), ("persona", "OWNER-TEXT"), ("about", "OWNER-TEXT"), ("project", "OWNER-RULES"),
+                            ("skills", "OWNER-SKILL"), ("environment", "C:/a"), ("work_folder", "C:/w")):
+            self.assertIn(owner, blocks[name], name)
+
+    def test_calculator_guide_preferences_and_soul_frame(self):
+        import calc_model
+
+        for enabled, name in ((True, "lean/calc-tool"), (False, "lean/calc-fence")):
+            with mock.patch.object(calc_model, "tool_enabled", return_value=enabled):
+                text = changing(build("hitung 12% dari 850000"))
+            self.assertIn(loader.text(name), text)
+            self.assertNotIn("RUMUS INTERAKTIF", text)
+        preferences = account_memory.render_preferences_block({"tone": "formal", "default_currency": "IDR"})
+        text = stable(build(account_preferences_text=preferences, bot_context=BOT))
+        self.assertIn("- tone: formal tone", text)
+        self.assertIn("SOUL-TEXT", text)
+        self.assertNotIn("Base System Prompt", text)
+
+
+class ToolMentionTests(unittest.TestCase):
+    def test_calculate_and_search_are_named_only_when_offered(self):
+        both = stable(build(tool_names=["calculate", "web_search"]))
+        self.assertIn("Use `calculate` for multi-step or high-stakes numbers.", both)
+        self.assertIn("Search for anything that may have changed and cite it.", both)
+        none = stable(build(tool_names=[]))
+        self.assertNotIn("`calculate`", none)
+        self.assertNotIn("Search for anything", none)
+        self.assertNotIn("Search for anything", stable(build(tool_names=["web_search"], web_search_available=False)))
+
+    def test_send_to_main_is_named_only_when_offered(self):
+        offered = build(blocks={"side_chat": "x"}, tool_names=["send_to_main"])
+        self.assertIn("`send_to_main`", changing(offered))
+        self.assertNotIn("send_to_main", build(blocks={"side_chat": "x"}).system_instruction)
+
+
+class ConflictTests(unittest.TestCase):
+    def test_role_wins_over_call_the_tool_anyway(self):
+        self.assertIn("so call the tool anyway, unless your role says otherwise.", loader.text("core/act"))
+
+    def test_saying_what_to_verify_is_not_a_general_disclaimer(self):
+        self.assertIn("general disclaimer (saying what to verify and where is not one)", loader.text("core/answer"))
+
+    def test_internal_checks_do_not_ask_for_written_steps_next_to_the_calculator(self):
+        from response_planner import _DERIVATION_STEPS_CHECK
+
+        message = "turunkan rumus energi kinetik langkah demi langkah lalu hitung untuk massa 2 kg dan kecepatan 3 m/s"
+        with mock.patch.dict(os.environ, {"AI_CONTEXT_PROFILE": "classic"}):
+            classic = prompt_builder.build_prompt(
+                message, RouteResult(intent="chat", complexity="simple", model="m"), ContextResult(recent_history=[], summary=None))
+        self.assertIn(_DERIVATION_STEPS_CHECK, classic.response_plan.completion_checks)
+        self.assertNotIn(_DERIVATION_STEPS_CHECK, build(message).response_plan.completion_checks)
 
 
 # ------------------------------------------------------------------ rekaman

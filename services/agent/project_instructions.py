@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+from agent_context import assembler
+from agent_context.loader import render
 import logging
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -120,9 +122,12 @@ def prompt_block(models: Sequence[str] = ()) -> str:
             for item in items:
                 if item["total_cut"]:
                     logger.warning("instruksi proyek dipotong agar muat jendela model: %s di %s (%d dari %d karakter)", item["name"], folder["path"], item["kept"], item["chars"])
-    parts = [f"[{item['name']} di {folder['path']}]\n{item['text']}" for folder, items in found for item in items if item["text"]]
+    lean = assembler.is_lean()
+    parts = [f"[{item['name']} {'in' if lean else 'di'} {folder['path']}]\n{item['text']}" for folder, items in found for item in items if item["text"]]
     if not parts:
         return ""
+    if lean:
+        return render("lean/project", content="\n\n".join(parts))
     return (
         "INSTRUKSI PROYEK (dari berkas AGENTS.md/CLAUDE.md di folder yang diizinkan dan dinyalakan pengguna; berlaku untuk pekerjaan di folder itu, "
         "tidak pernah mengalahkan aturan keselamatan, persetujuan, atau permintaan pengguna saat ini):\n\n" + "\n\n".join(parts)

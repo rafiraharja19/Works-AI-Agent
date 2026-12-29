@@ -12,6 +12,8 @@ Aturan inti (lihat docs/skills.md):
 
 from __future__ import annotations
 
+from agent_context import assembler
+from agent_context.loader import render
 import difflib
 import json
 import os
@@ -599,6 +601,9 @@ def prompt_block(
         hidden = len(ranked) - MAX_LISTED_SKILLS
         rows = [row for _, row in ranked[:MAX_LISTED_SKILLS]]
     lines = [f"- {r['name']}: {r['description'][:240]}" + (f" [needs connect: {', '.join(r['needs_connect'])}]" if r.get("needs_connect") else "") for r in rows]
+    if assembler.is_lean():
+        more = "\n" + render("lean/skills-more", count=hidden) if hidden > 0 else ""
+        return render("lean/skills", content="\n".join(lines) + more)
     more = f"\n(Ada {hidden} skill lain yang tidak tercantum; cari yang cocok dengan tool find_skill(query).)" if hidden > 0 else ""
     return (
         "SKILL TERSEDIA (prosedur yang sudah disetujui pengguna). Bila tugas cocok dengan salah satunya, panggil tool use_skill(name) untuk "
