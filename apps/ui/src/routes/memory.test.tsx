@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
 import { pickOption } from "@/test/pick-option";
@@ -21,6 +22,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  toast.dismiss(); // sonner menyimpan toast secara global; jangan bocor ke tes berikut
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -46,7 +48,7 @@ async function renderAt(url: string, backend: Parameters<typeof stubBackend>[0] 
 }
 
 const path = (router: Awaited<ReturnType<typeof renderAt>>["router"]) => router.state.location.pathname;
-const rows = () => screen.queryAllByRole("button", { name: /Memory number/ });
+const rows = () => screen.queryAllByRole("button", { name: /^Memory number/ });
 
 describe("Memory page", () => {
   it("has a 24 px title, suggestions, five saved rows, Show all, and New memory last; no tabs", async () => {
@@ -101,7 +103,7 @@ describe("Memory page", () => {
     const { router } = await renderAt("/memory");
     await waitFor(() => expect(rows()).toHaveLength(5));
     fireEvent.click(screen.getByRole("button", { name: "Show all 7" }));
-    fireEvent.click(screen.getByRole("button", { name: /Memory number 6/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Memory number 6/ }));
     await waitFor(() => expect(path(router)).toBe("/memory/m6"));
     const trail = await screen.findByRole("navigation", { name: "Breadcrumb" });
     fireEvent.click(within(trail).getByRole("button", { name: "Memory" }));
@@ -112,6 +114,106 @@ describe("Memory page", () => {
   it("?section=suggested focuses the suggestions", async () => {
     await renderAt("/memory?section=suggested");
     await waitFor(() => expect((document.activeElement as HTMLElement).textContent).toContain("Suggested memories"));
+  });
+});
+
+const openMenu = async (n: number) => {
+  fireEvent.keyDown(await screen.findByRole("button", { name: `More: Memory number ${n}` }), { key: "Enter" });
+  return screen.findByRole("menu");
+};
+const owned = (n: number, extra: Record<string, unknown> = {}) => memory(n, { source: "extraction", origin: null, pinned: false, in_profile: false, version_count: 1, expires_at: null, ...extra });
+const one = (row: Record<string, unknown>) => ({ "GET /api/memories": { memories: [row], total: 1 } });
+
+describe("Memory rows (31e.11b2)", () => {
+  it("marks pinned, in profile, origin, and Until or Ended", async () => {
+    const list = [
+      owned(1, { origin: "owner_said", pinned: true, in_profile: true }),
+      owned(2, { origin: "owner_approved" }),
+      owned(3, { source: "user", origin: "owner_said", expires_at: "2099-01-04T12:00:00.000000+00:00" }),
+      owned(4, { origin: "outside" }),
+      owned(5, { expires_at: "2020-01-02T12:00:00.000000+00:00" }),
+    ];
+    await renderAt("/memory", { "GET /api/memories": { memories: list, total: 5 } });
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    const saved = within(screen.getByTestId("saved-memories"));
+    for (const text of ["Pinned", "In profile", "You said", "You approved", "Added by you", "Works learned", "Unknown", "Until 4 Jan 2099", "Ended 2 Jan 2020 · not sent"]) expect(saved.getAllByText(text)).toHaveLength(1);
+  });
+
+  it("offers Pin, Edit, Until, History (n), Delete, and pins or unpins", async () => {
+    const { calls } = await renderAt("/memory", { ...one(owned(1, { version_count: 3 })), "PUT /api/memories/m1/pin": {} });
+    const menu = await openMenu(1);
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Pin", "Edit…", "UntilNo end date", "History (3)…", "Delete…"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Pin" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/memories/m1/pin")).toBe(true));
+  });
+
+  it("unpins a pinned memory", async () => {
+    const { calls } = await renderAt("/memory", { ...one(owned(1, { pinned: true })), "DELETE /api/memories/m1/pin": {} });
+    fireEvent.click(within(await openMenu(1)).getByRole("menuitem", { name: "Unpin" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/memories/m1/pin")).toBe(true));
+  });
+
+  it("sets Until from a short choice, a picked date, or none", async () => {
+    const { calls } = await renderAt("/memory", { ...one(owned(1)), "PUT /api/memories/m1/until": {} });
+    const sent = () => calls.filter((call) => call.key === "PUT /api/memories/m1/until").map((call) => (call.body as { expires_at: string | null }).expires_at);
+    const choose = async (name: string) => {
+      fireEvent.click(within(await openMenu(1)).getByRole("menuitem", { name: /^Until/ }));
+      fireEvent.click(await screen.findByRole("menuitem", { name }));
+    };
+    await choose("1 week");
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(Math.round((Date.parse(sent()[0]!) - Date.now()) / 86_400_000)).toBe(7);
+    await choose("No end date");
+    await waitFor(() => expect(sent()[1]).toBeNull());
+    await choose("Pick a date…");
+    const dialog = await screen.findByRole("dialog", { name: "Keep until" });
+    const field = within(dialog).getByRole("textbox", { name: "End date and time" });
+    fireEvent.change(field, { target: { value: "2099-03-05 23:59" } });
+    fireEvent.blur(field);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Set date" }));
+    await waitFor(() => expect(sent()[2]).toBe("2099-03-05T23:59"));
+  });
+
+  it("shows History with Current and Restore, and can undo a restore", async () => {
+    const versions = [
+      { ...owned(1, { origin: "owner_approved" }), superseded_at: null },
+      { ...owned(2, { content: "Old text", source: "user" }), superseded_at: "2026-12-27T08:00:00+00:00" },
+    ];
+    const { calls } = await renderAt("/memory", { ...one(owned(1, { version_count: 2 })), "GET /api/memories/m1/history": { memories: versions }, "POST /api/memories/m2/restore": {}, "POST /api/memories/m1/restore": {} });
+    fireEvent.click(within(await openMenu(1)).getByRole("menuitem", { name: "History (2)…" }));
+    const dialog = await screen.findByRole("dialog", { name: "History" });
+    expect(await within(dialog).findByText("Current")).toBeTruthy();
+    expect(within(dialog).getByText("Added by you · 22 Oct · replaced 27 Dec")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/memories/m2/restore")).toBe(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/memories/m1/restore")).toBe(true));
+  });
+
+  it("says every version goes when deleting, and waits for confirmation", async () => {
+    const { calls } = await renderAt("/memory", { ...one(owned(1, { version_count: 3 })), "DELETE /api/memories/m1": { removed: true } });
+    fireEvent.click(within(await openMenu(1)).getByRole("menuitem", { name: "Delete…" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain("All its versions are deleted too.");
+    expect(calls.some((call) => call.key === "DELETE /api/memories/m1")).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/memories/m1")).toBe(true));
+  });
+
+  it("Edit opens the memory page, which says the pin stays", async () => {
+    const { router } = await renderAt("/memory", one(owned(1, { pinned: true })));
+    fireEvent.click(within(await openMenu(1)).getByRole("menuitem", { name: "Edit…" }));
+    await waitFor(() => expect(path(router)).toBe("/memory/m1"));
+    expect(await screen.findByText("Pinned. The pin stays on the new text.")).toBeTruthy();
+  });
+
+  it("keeps pin and menu on search results", async () => {
+    await renderAt("/memory", { ...one(owned(1, { pinned: true, version_count: 3 })), "GET /api/memories/search": { memories: [memory(1)] } });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search memories" }), { target: { value: "one" } });
+    await screen.findByText("Matching memories");
+    await waitFor(() => expect(screen.getByText("Pinned")).toBeTruthy());
+    expect(within(await openMenu(1)).getByRole("menuitem", { name: "Unpin" })).toBeTruthy();
   });
 });
 

@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { renderWithApp, stubBackend } from "@/test/render";
 
+vi.mock("@/lib/chat-sse", () => ({ CHAT_API_BASE: "", getAuthHeaders: async () => ({ Authorization: "Bearer test" }) }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -86,5 +89,47 @@ describe("Personal pane", () => {
     fireEvent.change(persona, { target: { value: "x".repeat(1501) } });
     expect(screen.getByText("1501 / 1500")).toBeTruthy();
     expect((screen.getAllByRole("button", { name: "Save" })[1] as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("Answer language", () => {
+  const prefs = (value: string | null, enabled = true) => ({
+    enabled,
+    preferences: value ? [{ key: "response_language", label: "Bahasa jawaban", value, version: 1 }] : [],
+    allowed_keys: [],
+  });
+  const routes = (value: string | null, enabled = true) => ({
+    "GET /api/memory/preferences": prefs(value, enabled),
+    "PUT /api/memory/preferences/response_language": { key: "response_language", value: "id", version: 1 },
+    "DELETE /api/memory/preferences/response_language": { deleted: true, key: "response_language" },
+  });
+  const trigger = () => screen.findByRole("combobox", { name: "Answer language" }) as Promise<HTMLButtonElement>;
+  const pick = async (name: RegExp) => {
+    fireEvent.click(await trigger());
+    fireEvent.click(screen.getByRole("option", { name }));
+  };
+
+  it("defaults to the message's language and saves a choice", async () => {
+    const calls = stubBackend(routes(null));
+    renderWithApp(<PersonalSection />);
+    await waitFor(async () => expect((await trigger()).textContent).toContain("Same as my message"));
+    await pick(/^Indonesian/);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/memory/preferences/response_language")?.body).toEqual({ value: "id" }));
+  });
+
+  it("removes the preference instead of storing text for Same as my message", async () => {
+    const calls = stubBackend(routes("en"));
+    renderWithApp(<PersonalSection />);
+    await waitFor(async () => expect((await trigger()).textContent).toContain("English"));
+    await pick(/^Same as my message/);
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/memory/preferences/response_language")).toBe(true));
+    expect(calls.some((call) => call.key.startsWith("PUT "))).toBe(false);
+  });
+
+  it("is disabled when Works is not saving preferences", async () => {
+    stubBackend(routes(null, false));
+    renderWithApp(<PersonalSection />);
+    await screen.findByText("Turned off: Works is not saving preferences.");
+    expect((await trigger()).disabled).toBe(true);
   });
 });

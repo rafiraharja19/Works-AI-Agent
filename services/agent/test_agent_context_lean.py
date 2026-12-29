@@ -154,6 +154,16 @@ class AssemblyTests(unittest.TestCase):
         self.assertNotIn("- bahasa jawaban", fixed)
         self.assertIn("- default currency: IDR", fixed)
 
+    def test_classic_sends_the_language_preference_once(self):
+        preferences = account_memory.render_preferences_block({"response_language": "en"})
+        with mock.patch.dict(os.environ, {"AI_CONTEXT_PROFILE": "classic"}):
+            prompt = prompt_builder.build_prompt(
+                "halo", RouteResult(intent="chat", complexity="simple", model="model-uji"), ContextResult(recent_history=[], summary=None),
+                account_preferences_text=preferences,
+            ).system_instruction
+        self.assertEqual(prompt.count("bahasa jawaban: English"), 1)
+        self.assertNotIn("Answer language setting", prompt)
+
     def test_modes_use_the_english_rule_in_the_changing_part(self):
         for name, rule in (("interview", "modes/first-chat"), ("plan", "modes/plan"), ("side_chat", "modes/side-chat")):
             result = build(blocks={name: "TEKS LAMA"})

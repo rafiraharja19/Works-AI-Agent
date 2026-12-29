@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { IconButton } from "@/components/icon-button";
 import { FormRow, PaneCard, Row, pageTextarea, useAction } from "@/components/kit";
-import { allMemories, KINDS } from "@/components/knowledge/memory-data";
+import { allMemories, DELETE_MEMORY_TEXT, KINDS } from "@/components/knowledge/memory-data";
 import { MemoryMeta } from "@/components/knowledge/memory-meta";
 import { PageShell } from "@/components/page-shell";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
@@ -55,6 +55,7 @@ function MemoryForm({ memory, onDone }: { memory?: Memory; onDone: () => void })
             <MemoryMeta memory={memory} />
           </PaneBlock>
         ) : null}
+        {memory?.pinned ? <PaneBlock className="text-footnote text-muted-foreground">Pinned. The pin stays on the new text.</PaneBlock> : null}
         <FormRow label="Memory" description={memory ? undefined : "Something for Works to keep in mind. Never put passwords or keys here."} htmlFor={`${uid}-content`}>
           <textarea id={`${uid}-content`} className={pageTextarea} value={content} onChange={(event) => setContent(event.target.value)} required maxLength={2000} placeholder={memory ? undefined : "I prefer short answers in Indonesian."} />
         </FormRow>
@@ -92,7 +93,7 @@ function MemoryActions({ memory, onDone }: { memory: Memory; onDone: () => void 
   }
 
   async function remove() {
-    if (!(await confirmAction("Works will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true }))) return;
+    if (!(await confirmAction(DELETE_MEMORY_TEXT, { title: "Delete memory?", confirmLabel: "Delete", destructive: true }))) return;
     if (!(await run(() => memoryApi.remove(memory.id)))) return;
     // Pergi dulu: setelah daftar dimuat ulang, halaman ini tidak punya memori lagi.
     onDone();
@@ -111,7 +112,7 @@ function MemoryActions({ memory, onDone }: { memory: Memory; onDone: () => void 
         </PaneCard>
       ) : null}
       <PaneCard title="Delete">
-        <Row label="Delete memory" description="Works will forget it completely.">
+        <Row label="Delete memory" description={DELETE_MEMORY_TEXT}>
           <Button size={28} variant="destructive" disabled={busy} onClick={() => void remove()}>
             Delete memory
           </Button>

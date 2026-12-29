@@ -10,6 +10,7 @@ import threading
 
 # Timpa lingkungan pemanggil sebelum mengimpor modul aplikasi atau test.
 # Data lokal (DB, files/) tidak boleh menyentuh %APPDATA%\Works milik pengguna selama test.
+_CALLER_ENV: dict[str, str] = dict(os.environ)  # untuk `gh`: proksi mati di bawah akan memutusnya
 _OFFLINE_DATA_DIR = tempfile.mkdtemp(prefix="works-offline-tests-")
 
 os.environ.update(
@@ -45,6 +46,7 @@ import json
 import socket
 import re
 import statistics
+import subprocess
 import time
 import traceback
 import unittest
@@ -274,19 +276,42 @@ def load_durations(path: Path = DURATIONS_FILE) -> dict[str, float]:
     return {name: float(seconds) for name, seconds in json.loads(path.read_text(encoding="utf-8"))["durasi_detik"].items()}
 
 
+def parse_durations(log: str) -> dict[str, float]:
+    """Ambil baris `MODUL_DURASI <detik> <modul>` dari log CI (awalan job dan waktu diabaikan)."""
+    return {name: float(seconds) for seconds, name in re.findall(r"MODUL_DURASI (\d+\.\d+) (test_\w+\.py)", log)}
+
+
+def write_durations(source: str, durations: dict[str, float]) -> None:
+    payload: dict[str, Any] = {"sumber": source, "tanggal": date.today().isoformat(), "durasi_detik": dict(sorted(durations.items()))}
+    DURATIONS_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def durations_from_run(run_id: int) -> int:
+    """Tulis ulang DURATIONS_FILE dari log run CI (butuh `gh` yang sudah masuk)."""
+    log: str = subprocess.run(["gh", "run", "view", str(run_id), "--log"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, cwd=_APP_DIR, env=_CALLER_ENV).stdout
+    durations: dict[str, float] = parse_durations(log)
+    missing: list[str] = sorted(p.name for p in _APP_DIR.glob("test_*.py") if p.name not in durations)
+    if len(missing) > len(durations):
+        print(f"Log run {run_id} hanya memuat {len(durations)} modul; berkas tidak diubah.", file=sys.stderr)
+        return 1
+    write_durations(f"run_offline_tests.py --durations-from-run {run_id} (MODUL_DURASI dari log CI windows-latest)", durations)
+    print(f"Tulis {len(durations)} durasi ke {DURATIONS_FILE}; tanpa catatan: {', '.join(missing) or '-'}")
+    return 0
+
+
 def select_shard(paths: list[Path], shard: tuple[int, int], durations: dict[str, float] | None = None) -> list[Path]:
     """Greedy berimbang: modul terberat masuk ke shard dengan total durasi paling ringan.
 
-    Gabungan semua shard = daftar penuh tanpa duplikat. Modul tanpa durasi memakai median durasi yang diketahui.
+    Gabungan semua shard = daftar penuh tanpa duplikat. Modul tanpa durasi memakai rata-rata durasi yang diketahui (median terlalu kecil: sebarannya miring).
     Urutan deterministik (durasi menurun, lalu nama), sehingga tiap proses CI menghitung pembagian yang sama.
     """
     index, count = shard
     durations = load_durations() if durations is None else durations
     known: list[float] = [durations[p.name] for p in paths if p.name in durations]
-    fallback: float = statistics.median(known) if known else 1.0
+    fallback: float = statistics.fmean(known) if known else 1.0
     missing: list[str] = [p.name for p in paths if p.name not in durations]
     if missing:
-        print(f"peringatan: {len(missing)} modul tanpa durasi, pakai median {fallback:.2f}s: {', '.join(missing)}", file=sys.stderr)
+        print(f"peringatan: {len(missing)} modul tanpa durasi, pakai rata-rata {fallback:.2f}s: {', '.join(missing)}", file=sys.stderr)
     weight: dict[str, float] = {p.name: durations.get(p.name, fallback) for p in paths}
     loads: list[float] = [0.0] * count
     bins: list[list[Path]] = [[] for _ in range(count)]
@@ -329,12 +354,7 @@ def record_durations(paths: list[Path]) -> int:
             durations[path.name] = round(time.perf_counter() - start, 2)
             failures += len(result.failures) + len(result.errors)
             print(f"{durations[path.name]:8.2f}s {path.name}", flush=True)
-    payload: dict[str, Any] = {
-        "sumber": f"run_offline_tests.py --record-durations, lokal Windows, Python {sys.version.split()[0]}, wall time per modul",
-        "tanggal": date.today().isoformat(),
-        "durasi_detik": dict(sorted(durations.items())),
-    }
-    DURATIONS_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_durations(f"run_offline_tests.py --record-durations, lokal Windows, Python {sys.version.split()[0]}, wall time per modul", durations)
     print(f"Tulis {len(durations)} durasi ke {DURATIONS_FILE}; test gagal/error={failures}")
     shutil.rmtree(_OFFLINE_DATA_DIR, ignore_errors=True)
     return 0 if failures == 0 and not guard.attempts else 1
@@ -356,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Ukur durasi tiap modul (abaikan --shard) lalu tulis ulang test_durations.json.",
     )
+    parser.add_argument("--durations-from-run", type=int, metavar="RUN_ID", help="Tulis ulang test_durations.json dari log run CI, tanpa menjalankan tes.")
     parser.add_argument(
         "--strict-network",
         action=argparse.BooleanOptionalAction,
@@ -363,6 +384,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Gagalkan suite bila ada upaya koneksi keluar (non-loopback atau lewat proksi mati). Bawaan: aktif; --no-strict-network hanya melaporkan.",
     )
     arguments: argparse.Namespace = parser.parse_args(argv)
+    if arguments.durations_from_run:
+        return durations_from_run(arguments.durations_from_run)
     problems: list[str] = stale_venv_problems()
     if problems:
         print("venv basi: jalankan pip install -r requirements.txt", file=sys.stderr)
