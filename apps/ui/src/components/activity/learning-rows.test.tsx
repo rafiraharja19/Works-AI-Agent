@@ -48,6 +48,7 @@ describe("LearningRows (14b.9f)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(screen.getByText("Forgot: Suka kopi")).toBeTruthy());
     expect(calls.some((call) => call.key === "DELETE /api/memories/m1")).toBe(true);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/api/memories/m1?undo=true"))).toBe(true); // bukan lupakan seluruh riwayat
   });
 
   it("usulan skill dan usulan memori mengarah ke Review (Inbox)", async () => {

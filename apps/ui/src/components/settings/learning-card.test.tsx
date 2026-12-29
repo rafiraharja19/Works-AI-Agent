@@ -123,5 +123,6 @@ describe("Learning card (moved to Personal)", () => {
     await screen.findByText("Pengguna biasanya bekerja malam hari.");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/memories/mem-5")).toBe(true));
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/api/memories/mem-5?undo=true"))).toBe(true);
   });
 });

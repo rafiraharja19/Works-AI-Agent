@@ -47,5 +47,6 @@ export async function fetchLearned(conversationId: string): Promise<Map<string, 
 export const LEARNED_RETRY_DELAYS_MS = [2000, 4000, 8000] as const;
 
 export const memoriesApi = {
-  remove: (memoryId: string) => apiJson(`/api/memories/${encodeURIComponent(memoryId)}`, { method: "DELETE" }),
+  /** Undo: hanya versi ini; yang digantikannya berlaku lagi. Tanpa `undo`, DELETE melupakan seluruh riwayat. */
+  undo: (memoryId: string) => apiJson(`/api/memories/${encodeURIComponent(memoryId)}?undo=true`, { method: "DELETE" }),
 };

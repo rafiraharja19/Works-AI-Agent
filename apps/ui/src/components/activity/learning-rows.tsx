@@ -55,7 +55,7 @@ function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
           disabled: undo === "busy",
           onClick: () => {
             setUndo("busy");
-            memoriesApi.remove(memoryId).then(
+            memoriesApi.undo(memoryId).then(
               () => setUndo("done"),
               (error) => {
                 setUndo("idle");

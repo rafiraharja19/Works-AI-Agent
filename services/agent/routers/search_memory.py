@@ -68,7 +68,26 @@ async def update_memory(memory_id: str, body: MemoryUpdate) -> dict:
 
 
 @router.delete("/api/memories/{memory_id}")
-async def delete_memory(memory_id: str) -> dict:
-    if not await asyncio.to_thread(agent_memory.delete, memory_id):
+async def delete_memory(memory_id: str, undo: bool = False) -> dict:
+    """Bawaan = lupakan beserta riwayatnya; ``undo`` hanya membatalkan versi ini (31e.9b)."""
+    if not await asyncio.to_thread(agent_memory.delete, memory_id, undo=undo):
         raise api_error(404, "memory_not_found", "Memory not found.")
     return {"removed": True}
+
+
+@router.get("/api/memories/{memory_id}/history")
+async def memory_history(memory_id: str) -> dict:
+    """31e.9b: semua versi yang tersambung dengan ingatan ini, yang berlaku dulu."""
+    items = await asyncio.to_thread(agent_memory.history, memory_id)
+    if not items:
+        raise api_error(404, "memory_not_found", "Memory not found.")
+    return {"memories": items}
+
+
+@router.post("/api/memories/{memory_id}/restore")
+async def restore_memory(memory_id: str) -> dict:
+    """Batalkan penggantian: versi lama ini berlaku lagi."""
+    restored = await asyncio.to_thread(agent_memory.restore, memory_id)
+    if restored is None:
+        raise api_error(404, "memory_not_found", "Memory not found.")
+    return restored

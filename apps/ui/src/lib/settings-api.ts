@@ -753,7 +753,7 @@ export type LearningProposal = {
   kind: "memory" | "skill";
   trigger_kind: string;
   status: "pending" | "approved" | "rejected";
-  payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string };
+  payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string; replaces_text?: string; expires_at?: string };
   /** 22.1-a: `untrusted_source` = giliran membaca sumber luar, jadi memori menunggu pemilik; `source_kind` menjelaskan sumbernya. */
   reason?: string | null;
   source_kind?: "web" | "browser" | "attachment" | "outside_file" | null;

@@ -186,7 +186,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/learning/settings` | Bearer | Body `{enabled?, mode?, daily_limit?}`; `mode` = `off`/`standar`/`agresif` (21.5; respons `GET /api/learning` memuat `mode`); `daily_limit` -1 = tanpa batas, 0 = mati, 1-10000; dicatat di audit | 422 |
 | `POST /api/learning/learn` | Bearer | `/learn <folder|URL>` (15.4-d): body `{source}`; folder harus diizinkan, URL lewat `web_extract`; teks dipindai injeksi; hasilnya SATU usulan skill `pending` (trigger `learn`), tidak aktif | 400, 403, 404, 409, 422, 502 |
 | `GET /api/learning/proposals` | Bearer | Usulan hasil tinjauan (`?status=pending/approved/rejected`, bawaan pending): memori atau calon skill | 422 |
-| `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit | 404, 409, 400 |
+| `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit Usulan ganti yang ingatan lamanya sudah berubah ditolak | 404, 409 (termasuk `memory_changed`), 400 |
 | `POST /api/learning/proposals/{proposal_id}/reject` | Bearer | Tolak usulan; dicatat di audit | 404, 409 |
 | `GET /api/curator` | Bearer | Curator memori (15.4-c): `enabled` (hidup bawaan), `last_run`, `counts` (`active`/`stale`/`archived`), `pending_merges` | 401 |
 | `PUT /api/curator/settings` | Bearer | Body `{enabled}`; dicatat di audit | 422 |
@@ -325,7 +325,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `PATCH /api/memories/{memory_id}` | Bearer | Ubah isi/jenis/penting satu memori (hash, vektor, dan indeks teks dihitung ulang; isi sama dengan memori lain = 409) | 400, 401, 404, 409, 422 |
-| `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `DELETE /api/memories/{memory_id}` | Bearer | Lupakan: hapus total memori beserta seluruh riwayatnya (baris, indeks teks, vektor). `?undo=true` (tombol Undo) hanya menghapus versi ini; yang digantikannya berlaku lagi | 401, 404 |
+| `GET /api/memories/{memory_id}/history` | Bearer | Semua versi satu fakta (31e.9b): yang berlaku dulu | 401, 404 |
+| `POST /api/memories/{memory_id}/restore` | Bearer | Batalkan penggantian: versi lama berlaku lagi (31e.9b) | 401, 404 |
 | `GET /api/catalog` | Bearer | Item katalog (`?status=new\|queued\|approved\|rejected`, `?kind=`, `?limit=`): sumber, SHA, lisensi, risiko dari kode, runtime, env, host API, ringkasan, status tinjauan | 401, 422 |
 | `POST /api/catalog/import` | Bearer | Clone dangkal repo `https://` (`url`, `subdir` opsional), nilai tiap skill (maks 50) lalu antrekan berstatus `queued`; tidak ada yang aktif; maks 10 impor per 24 jam dan 200 item antre | 400, 401, 422, 429 |
 | `GET /api/catalog/recommended` | Bearer | Daftar katalog terkurasi (19.1) dari `catalog/curated.json`: repo, path, SHA yang dipin, lisensi, tier, status Windows, prasyarat, status (`available`/`queued`/`approved`/`rejected`) dan `installable`, `catalog_id` bila pernah diantre (1.9.4: item `rejected` diatur ulang dengan menghapus baris itu lewat rute hapus item katalog); hash isi tidak ikut | 401, 500 |
