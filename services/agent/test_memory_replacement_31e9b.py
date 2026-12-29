@@ -75,7 +75,68 @@ class Case(CuratorCase):
         return sorted(r["content"] for r in agent_memory.list_memories(include_expired=False))
 
 
+# (lama, isi dari model, pesan pemilik): update yang hanya menambah kata = extend.
+ADDS_ONLY = [
+    ("Pengguna suka kopi.", "Pengguna suka kopi tanpa gula.", "kopi yang aku suka itu yang tanpa gula"),
+    ("Pengguna bekerja di Gojek.", "Pengguna bekerja di tim pembayaran Gojek.", "di Gojek aku bekerja di tim pembayaran"),
+    ("The user is learning Japanese.", "The user is learning Japanese to pass JLPT N3.", "I am learning Japanese to pass JLPT N3"),
+    ("Pengguna rapat tim hari Senin.", "Hari Senin pengguna rapat tim.", "hari Senin aku rapat tim"),
+]
+# Kata lama hilang atau arti dibalik: tetap update.
+STILL_UPDATE = [
+    ("Pengguna suka kopi.", "Pengguna tidak suka kopi.", "aku tidak suka kopi"),
+    ("Pengguna merokok.", "Pengguna berhenti merokok.", "aku berhenti merokok"),
+    ("Pengguna bekerja di Gojek.", "Pengguna dulu bekerja di Gojek.", "dulu aku bekerja di Gojek"),
+    ("Pengguna bangun jam 5 pagi.", "Pengguna bangun jam 7 pagi.", "aku bangun jam 7 pagi"),
+    ("The user eats meat.", "The user no longer eats meat.", "I no longer eats meat"),
+    ("The user plays chess.", "The user used to plays chess.", "I used to plays chess"),
+    ("Dana manages the user.", "Dana is the former manager who manages the user.", "Dana is the former manager who manages me"),
+    ("The user drinks coffee.", "The user doesn’t drinks coffee.", "I doesn’t drinks coffee"),
+    ("Pengguna rapat tim hari Senin.", "Pengguna rapat tim hari Senin, dipindah ke hari Kamis.", "rapat tim hari Senin dipindah ke hari Kamis"),
+    ("Kantor pengguna di Gojek.", "Kantor pengguna pindah dari Gojek ke Tokopedia.", "kantor aku pindah dari Gojek ke Tokopedia"),
+    ("The team meeting is on Monday.", "The team meeting moved from Monday to Thursday.", "the team meeting moved from Monday to Thursday"),
+]
+
+
 class LearnedReplacementTests(Case):
+    def test_move_and_switch_wording_is_not_an_addition(self):
+        old = "Rapat Senin."
+        words = "pindah dipindah memindahkan ganti diganti berganti berubah diubah menjadi moved changed switched replaced became instead rescheduled"
+        for new in [f"Rapat Senin {word} Kamis." for word in words.split()] + ["Rapat Senin bukan lagi.", "Rapat Senin, dari pagi ke sore.", "Rapat Senin, from 9 to 10."]:
+            with self.subTest(new=new):
+                self.assertFalse(agent_memory.only_adds(new, old))
+        for new in ("Rapat Senin bersama tim pergantian jaga.", "Rapat Senin dari rumah.", "Rapat Senin, kembali ke kantor."):
+            with self.subTest(new=new):
+                self.assertTrue(agent_memory.only_adds(new, old))
+
+    def test_an_update_that_only_adds_words_keeps_both_facts(self):
+        for old, new, said in ADDS_ONLY:
+            with self.subTest(new=new):
+                db.execute("DELETE FROM agent_memories")
+                db.execute("DELETE FROM learning_proposals")
+                self.old(old)
+                self.review(model(idea(new, "update", "OLD"), old=old), said)
+                self.assertEqual(sorted([old, new]), self.current())
+                self.assertEqual([], [p for p in learning.list_proposals("pending") if p["kind"] == "memory"])
+
+    def test_owner_written_memory_gets_no_card_for_an_added_detail(self):
+        old, new, said = ADDS_ONLY[0]
+        self.old(old, source="user")
+        self.review(model(idea(new, "update", "OLD"), old=old), said)
+        self.assertEqual(sorted([old, new]), self.current())
+        self.assertEqual([], learning.list_proposals("pending"))
+
+    def test_an_update_that_reverses_or_drops_words_still_replaces(self):
+        for old, new, said in STILL_UPDATE:
+            with self.subTest(new=new):
+                db.execute("DELETE FROM agent_memories")
+                db.execute("DELETE FROM learning_proposals")
+                before = self.old(old)
+                self.review(model(idea(new, "update", "OLD"), old=old), said)
+                replaced = self.row(old)["superseded_by"]
+                proposed = [p["payload"].get("replaces") for p in learning.list_proposals("pending")]
+                self.assertTrue(replaced or before in proposed, "tidak diganti dan tidak diusulkan")
+
     def test_five_changed_pairs_leave_one_current_fact_and_one_history(self):
         for old, new, said in PAIRS:
             with self.subTest(new=new):
@@ -293,6 +354,14 @@ class MemorySaveTests(Case):
         self.assertEqual([m["content"] for m in now], [NEW])
         past = self.call("memory_search", query="rapat tim", history=True)["memories"]
         self.assertEqual({m["content"]: m.get("replaced", False) for m in past}, {NEW: False, OLD: True})
+
+    def test_an_explicit_replaces_still_replaces_when_words_are_only_added(self):
+        old, new = "Pengguna suka kopi.", "Pengguna suka kopi tanpa gula."
+        before = self.old(old)
+        db.execute("INSERT INTO messages (id, conversation_id, role, content, origin, created_at) VALUES ('m-add', 'c1', 'user', ?, 'owner', '2999-01-01')", ("kopi yang aku suka itu tanpa gula",))
+        self.call("memory_search", query="kopi")
+        saved = self.call("memory_save", content=new, replaces=before)
+        self.assertEqual(before, saved.get("replaced"), saved)
 
     def test_replaces_needs_an_id_the_search_returned(self):
         before = self.old()
