@@ -48,6 +48,17 @@ def prompt_block(features: Iterable[str]) -> str:
     return "\n".join([loader.text("core/find"), *lines]) if lines else ""
 
 
+def prepared_block(prepared: Iterable[str], features: dict[str, tuple[str, ...]]) -> str:
+    """Panduan yang disiapkan kata kunci (31e.7b), supaya model tidak perlu memanggil ``open``; '' bila tidak ada."""
+    parts = []
+    for name in prepared:
+        tools = f"\nTools: {', '.join(features[name])}" if features[name] else ""
+        parts.append(f"## {name}\n{loader.text(f'guides/{name}')}{tools}")
+    if any(name in ARTIFACT_GUIDES for name in prepared):
+        parts.append(loader.text("guides/artifact"))
+    return "\n\n".join([loader.text("lean/prepared"), *parts]) if parts else ""
+
+
 def bind(tool_names: Iterable[str]) -> None:
     """Catat fitur yang boleh dibuka pada giliran berjalan (ikut tersalin ke utas pemanggil tool)."""
     context = run_context.current()

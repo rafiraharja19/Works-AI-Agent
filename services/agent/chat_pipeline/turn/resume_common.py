@@ -98,6 +98,8 @@ async def resume_tools(st: ResumeState) -> list:
         render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
         if render_tool is not None:
             agentic_tools.append(render_tool)
+    if getattr(st, "telemetry", None) is not None:
+        st.telemetry.record_tools(d.name for tool in agentic_tools for d in tool.function_declarations or [])
     return agentic_tools
 
 

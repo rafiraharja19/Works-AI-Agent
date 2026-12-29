@@ -1,6 +1,7 @@
 ---
 name: mini-app
 summary: Small interactive app or game in chat
+keywords: [mini game, mini app, game, kalkulator interaktif, aplikasi mini]
 max_tokens: 500
 ---
 Mini app

@@ -157,7 +157,7 @@ def get_owned_message(
     return message
 
 
-USAGE_COLUMNS = ("input_tokens", "output_tokens", "cost_usd", "fallback_from", "duration_ms", "final_status", "error_code", "model_switches")
+USAGE_COLUMNS = ("input_tokens", "output_tokens", "cost_usd", "fallback_from", "duration_ms", "final_status", "error_code", "model_switches", "context_log")
 
 
 def insert_message(

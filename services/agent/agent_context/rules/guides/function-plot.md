@@ -1,6 +1,7 @@
 ---
 name: function-plot
 summary: Interactive plot of a math function
+keywords: [grafik fungsi, plot fungsi!, plot the function!, graph of the function, kurva]
 max_tokens: 500
 ---
 Function plot

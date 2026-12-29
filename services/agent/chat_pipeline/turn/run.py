@@ -144,6 +144,7 @@ async def _agentic(st: TurnState, deps: TurnDeps):
         if render_tool is not None:
             agentic_tools.append(render_tool)
     agentic_tools = compose.allowed_tools(st, agentic_tools)
+    st.telemetry.record_tools(d.name for tool in agentic_tools for d in tool.function_declarations or [])
     readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if st.calc_tool_mode else [])
     if st.policy is not None:
         readonly_tools = bot_policy_mod.filter_tool_objects(readonly_tools, st.policy)

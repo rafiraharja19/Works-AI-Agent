@@ -1,6 +1,7 @@
 ---
 name: recipe
 summary: Cooking recipe
+keywords: [resep, recipe]
 max_tokens: 500
 ---
 Recipe

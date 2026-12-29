@@ -56,7 +56,7 @@ from response_planner import (
     response_planner_enabled,
 )
 from response_profile import resolve_answer_style
-from agent_context import assembler, delivery, documents
+from agent_context import assembler, delivery, documents, selector
 from agent_context.loader import render as render_rule, text as rule_text
 
 
@@ -883,11 +883,15 @@ def build_prompt(
         if response_language:
             preferences = account_memory.drop_answer_length(preferences, "response_language")
         preferences = account_memory.english_labels(preferences)
+        offered = tools_open.available(tool_names, run_context.current().channel) if "open" in tool_names else {}
+        owner = run_context.current_origin() == run_context.ORIGIN_OWNER
         sections = {
             "role": _lean_role(bot_context),
             "style": rule_text(f"styles/{style_setting if style_setting in ('short', 'detailed') else 'balanced'}"),
             "language": render_rule("language/fixed", language=response_language) if response_language else "",
-            "features": tools_open.prompt_block(tools_open.available(tool_names, run_context.current().channel)) if "open" in tool_names else "",
+            "features": tools_open.prompt_block(offered),
+            # 31e.7b: hanya pesan pemilik saat ini yang dipindai.
+            "prepared": tools_open.prepared_block(selector.select(message, offered) if owner else [], offered),
             "soul": _format_bot_soul(bot_context),
             "persona": persona_text,
             "project": project_text,
