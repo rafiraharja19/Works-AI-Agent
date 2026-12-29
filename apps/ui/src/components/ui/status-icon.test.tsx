@@ -14,13 +14,29 @@ describe("StatusIcon (36.0h)", () => {
     ["approval", "Needs your approval", "lucide-shield"],
     ["question", "Has a question for you", "lucide-circle-question-mark"],
     ["failed", "Failed", "lucide-triangle-alert"],
-    ["working", "Working", "lucide-loader-circle"],
   ] as const)("%s: label, tooltip, dan bentuk ikon", (state, label, iconClass) => {
     render(<StatusIcon state={state} />);
     const el = screen.getByRole("img", { name: label });
     expect(el.getAttribute("title")).toBe(label);
     expect(el.getAttribute("data-status")).toBe(state);
     expect(el.querySelector("svg")?.getAttribute("class")).toContain(iconClass);
+  });
+
+  it("working: cincin Orca hijau, berputar 12 langkah per detik, penuh dan diam saat gerak dikurangi", () => {
+    render(<StatusIcon state="working" />);
+    const el = screen.getByRole("img", { name: "Working" });
+    expect(el.querySelector("svg")).toBeNull();
+    expect(el.querySelector(".status-icon__ring")?.getAttribute("aria-hidden")).toBe("true");
+    expect(css).toMatch(/\.status-icon--working \{\s*color: var\(--status-success-text\);/);
+    expect(css).toContain("animation: status-spin var(--duration-status-spin) steps(12, end) infinite;");
+    expect(css).toContain("color-mix(in srgb, currentColor 25%, transparent)");
+    expect(css.match(/\.status-icon__ring \{\s*border-color: currentColor;/g)).toHaveLength(2);
+  });
+
+  it("working di lencana avatar memakai --status-success yang lebih cerah", () => {
+    expect(css).toMatch(
+      /\.status-icon--badge-team\.status-icon--working,\s*\.status-icon--badge-bot\.status-icon--working \{\s*color: var\(--status-success\);/,
+    );
   });
 
   it("unread: titik tanpa svg", () => {
@@ -48,6 +64,14 @@ describe("StatusIcon (36.0h)", () => {
     const el = screen.getByRole("img");
     expect(el.className).toContain("status-icon--badge-team");
     expect(el.className).toContain("status-icon--still");
+  });
+
+  it("38.2j: lencana avatar tanpa latar, kotak sebesar glyph, tanda dalam ikon tetap sewarna baris", () => {
+    for (const rule of css.match(/^\.status-icon--badge-[^{]*\{[^}]*\}/gm) ?? []) expect(rule).not.toMatch(/background|radius/);
+    for (const [badge, size] of [["team", "0.9375rem"], ["bot", "0.8125rem"]]) {
+      expect(css).toMatch(new RegExp(`\\.status-icon--badge-${badge},\\s*\\.status-icon--badge-${badge} svg \\{\\s*width: ${size};\\s*height: ${size};`));
+    }
+    expect(css).toContain("stroke: var(--status-row);");
   });
 
   it("gerak: token durasi, hanya transform, diam saat gerak dikurangi", () => {
