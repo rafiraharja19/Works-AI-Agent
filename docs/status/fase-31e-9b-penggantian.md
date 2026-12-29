@@ -248,3 +248,19 @@ Sebelum uji berbayar, tes pasti (model ideal) menunjukkan gerbang terlalu ketat 
 
 ### Biaya
 205 percobaan panggilan model (180 berhasil; batas 220), 299 panggilan embedding (1 gagal) ditambah 39 untuk mengukur jarak, ~US$0,031. Dijalankan dalam 5 potongan yang dilanjutkan.
+
+## Sesi 8: serah terima, celah orang bernama (task_947b27b0eff8, belum dikerjakan)
+
+Sesi worker sudah compact 3 kali, jadi berhenti sebelum mengubah kode. PR #1225 **jangan di-merge** sampai ini selesai.
+
+**Tugas.** "Budi sekarang tinggal di Surabaya" mengganti otomatis ingatan tempat tinggal pemilik (kode lama: kartu). Bila ragu, kartu. Untuk klausa dasar penggantian, otomatis hanya bila:
+- klausa memuat penanda orang pertama (aku, saya, gue, gua, kami, kita, akhiran -ku; I, I'm, my, me, we, our), ATAU
+- semua kata bermakna klausa ada di isi baru atau lama, atau di daftar kecil kata bantu ("sekarang", "saja", "from now on").
+
+Berlaku juga bila ingatan lama tentang orang lain ("Pacar pengguna tinggal di Bandung" + "Budi pindah ke Surabaya": kartu).
+
+**Tes merah dulu** (`services/agent/test_memory_gate_31e9b.py`): nama huruf besar dan kecil, Indonesia dan Inggris; "Budi sekarang tinggal di Surabaya, aku masih di Bandung" (kartu); "aku dan Budi sekarang tinggal di Surabaya" (boleh otomatis); "Budi bilang dia tinggal di Surabaya" (kartu); "kantor pusat pindah ke Surabaya" (kartu); "dipanggil Mas Tono saja" (tetap otomatis).
+
+**Kode.** `agent_memory._asserted` / `replacement_said` / `change_said`; `change_said` juga dipakai `tools_memory._replacement`. Pemanggil di `learning._said`.
+
+**Sesudah kode.** Putar ulang tanpa memanggil model. Jawaban mentah tersimpan (180 baris, field `raw`) di `C:/Users/user/AppData/Local/Temp/claude/46e00addb645e5ed/a1c085ae-b84b-4066-8bbe-12abcdcc3c45/scratchpad/ulang60/result.jsonl`; skrip `replay.py` di folder yang sama (argumen: `new|old <dir ulang60> <dir hasil60>`, jalankan dari `services/agent`; hanya soal belajar, embedding dimatikan). Folder itu di TEMP dan bisa hilang; bila hilang, laporkan, jangan uji berbayar lagi. Laporkan skor, salah ganti, fakta hilang untuk 60 soal. Tambah beberapa soal orang bernama ke `evaluation/memory_cases.jsonl` sebagai soal penyetelan (periksa tes yang mengunci jumlah soal). Tunggu `ci-ok` hijau, lapor, jangan merge.
