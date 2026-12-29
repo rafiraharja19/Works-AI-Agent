@@ -43,9 +43,13 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
         except core.PermissionDenied as inner:  # salah satu jalur terlarang: seluruh panggilan ditolak
             core.audit_event(name, "blocked", str(inner), {"path": item[:200]})
             return core._error("permission_denied", str(inner))
+    from store import audit
+
     action = core.OUTSIDE_ACTIONS[name]
     shown = outside or [exc.path]
     summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
+    if any(audit.is_network(item) for item in shown):
+        summary += " (on another computer on the network)"
     preview = "These paths are not in an allowed folder:\n" + "\n".join(shown) + f"\n\nTool: {name}\n{core._preview(str(args))}"
     grant_dir = shown[0] if name in core.tool_registry.marked("envelope_folder") else str(Path(shown[0]).parent)
     access = "readwrite" if name in core.OUTSIDE_WRITE_TOOLS else "read"
