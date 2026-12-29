@@ -1,20 +1,15 @@
 # 31e.9b bagian A: penggantian fakta, riwayat, kedaluwarsa
-- Status: ditahan
-- Diperbarui: 2026-12-29 17:00 WIB (sesi c7d3c363, claude-sonnet-5-6)
+- Status: menunggu pemilik
+- Diperbarui: 2026-12-29 17:13 WIB (sesi c7d3c363, claude-sonnet-5-6)
 - Branch / worktree: fase-31e-9b-penggantian di D:\Works-AI-Agent\fase-38-2h-penanda-pesan
-- Langkah terakhir selesai: skrip uji, tinjauan keamanan diff dan perbaikannya (c236c6b8a), merge origin/main (3d3b5ab79)
-- Langkah berikutnya: gerbang pasca-merge, buka PR 🔒, kawal `ci-ok`, laporan ke pemilik, `worker_done`
-- Menunggu: sesi lanjutan dari main chat (sesi ini sudah 2 kali compact)
+- Langkah terakhir selesai: gerbang pasca-merge hijau (3d3b5ab79), PR 🔒 ke main dibuka
+- Langkah berikutnya: pemilik meninjau dan me-merge PR; setelah itu set Status: selesai
+- Menunggu: tinjauan dan merge PR oleh pemilik
 - Rencana disetujui: docs/design/rencana-agent-context.md (baris 31e.9b, §2.4, §4.10, AC-11, AC-12)
 - Bahan: services/agent/test_memory_replacement_31e9b.py, services/agent/docs/memory.md, services/agent/scripts/manual/eval_memory_ops.py
 - Aturan khusus alur: jangan panggil model sungguhan; jangan ubah docs/PLAN.md, docs/status/agent-context.md, stream_response.py, turn/*, resume_response.py, permissions.py, store/audit.py
 
 ## Catatan
-
-### Sisa pekerjaan (tinggal mekanis, tidak perlu mengubah kode)
-1. Gerbang pasca-merge: `memory`, `route_inventory`, `repo_hygiene`, `docs_sync`, `import_cycles` (hasil mereka di bawah diambil SEBELUM merge). `permission` sudah diulang pada 3d3b5ab79: 127 tes, 0 failure, 0 error, 1 skip.
-2. PR ke `main` berjudul 🔒, isi dari bagian "Keputusan desain", "Temuan tinjauan", "Batas yang diketahui", "Verifikasi", "Skrip uji"; akhiri dengan baris atribusi Claude Code. Tidak ada templat PR. Kawal `ci-ok` hijau pada SHA terakhir. JANGAN merge.
-3. Laporkan bagian "Untuk pemilik" lalu `worker_done`.
 
 ### Tinjauan keamanan diff (securitymaxxing:diff): Safe to merge with follow-ups
 Tidak ada yang memblokir. Diperiksa baik: id dari scope lain ditolak; webhook, email, dan jadwal tidak bisa memanggil `memory_save`; fakta sementara tidak mengganti yang tetap; `expires_at` tidak bisa dipasang pada fakta yang sudah ada; rantai tidak bisa melingkar; rute baru satu router dengan tetangganya; tidak ada dependensi atau rahasia baru; migrasi hanya menambah kolom nullable.
@@ -45,7 +40,10 @@ Temuan yang sudah diperbaiki dengan tes (c236c6b8a):
 - Rute baru: `GET /api/memories/{id}/history`, `POST /api/memories/{id}/restore`.
 - `test_tool_table.py`: pengecualian `learning.OWNER_SAFE_TOOLS` (daftar asal isi, bukan izin).
 
-### Verifikasi (lokal, sebelum merge origin/main)
+### Verifikasi (lokal)
+Setelah merge origin/main (3d3b5ab79), 0 failure / 0 error: memory (173), permission (127, 1 skip), route_inventory (3), repo_hygiene (10), docs_sync (4), import_cycles (3).
+
+Sebelum merge:
 `run_offline_tests.py -k <nama>`, 0 failure / 0 error: memory_replacement (27), memory (172), learn (113), agent_context (72), curator (28), mcp_serve (15), docs_sync (4), repo_hygiene (10), import_cycles (3), tool_table (6). memory dan learn berjalan sebelum tes skrip uji ditambahkan. route_inventory gagal sekali (hash kontrak, diperbarui untuk `?undo`), lalu 3/3. permission: percobaan pertama habis waktu 500 s tanpa hasil. Vitest 2 berkas 17/17; typecheck UI lulus; lint UI 0 error, 98 warning. CRLF 0.
 
 ### Skrip uji 28 kasus
