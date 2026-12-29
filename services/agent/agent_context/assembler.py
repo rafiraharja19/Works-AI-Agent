@@ -42,9 +42,17 @@ _LEAN_CHANGING = (
 LEAN: tuple[tuple[str, bool], ...] = (*((name, True) for name in _LEAN_STABLE), *((name, False) for name in _LEAN_CHANGING))
 
 
+def env_profile() -> Optional[str]:
+    """Nilai ``AI_CONTEXT_PROFILE`` bila diisi (nilai tak dikenal = ``classic``); ``None`` bila kosong."""
+    raw = os.getenv("AI_CONTEXT_PROFILE", "").strip().lower()
+    return ("lean" if raw == "lean" else "classic") if raw else None
+
+
 def context_profile() -> str:
-    """``lean`` atau ``classic`` (bawaan, juga untuk nilai tak dikenal). Belum ada tampilan: untuk pengembangan dan uji."""
-    return "lean" if os.getenv("AI_CONTEXT_PROFILE", "").strip().lower() == "lean" else "classic"
+    """``lean`` atau ``classic`` (bawaan). Env menang; selain itu pilihan di Settings › Developer (31e.11c2)."""
+    from store import app_settings  # impor lambat: modul ini dipakai tanpa database
+
+    return env_profile() or app_settings.context_profile()
 
 
 def is_lean() -> bool:

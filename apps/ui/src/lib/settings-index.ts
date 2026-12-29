@@ -55,6 +55,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "dependencies-card": "desktop",
   "diagnostics-section": "diagnostics",
   "developer-section": "developer",
+  "agent-instructions": "developer",
 };
 
 /** Plugin pindah ke Skills & tools: `plugins` bukan pane, jadi satu hasil pencarian tetap yang membuka daftarnya. */
