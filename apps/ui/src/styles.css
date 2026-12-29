@@ -851,6 +851,11 @@ svg.lucide {
   overflow: clip;
   overflow-clip-margin: 3px;
 }
+/* Di atas avatar berwarna: hijau cerah (keputusan pemilik), juga pada kontras tinggi. */
+.status-icon--badge-team.status-icon--working,
+.status-icon--badge-bot.status-icon--working {
+  color: var(--status-success);
+}
 .status-icon--approval path,
 .status-icon--question circle,
 .status-icon--failed path:first-child {

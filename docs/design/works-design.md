@@ -432,7 +432,7 @@ Acuan: [mockup-ikon-status-sidebar.html](mockup-ikon-status-sidebar.html) dan [r
 | Bertanya | `CircleQuestionMark` terisi | `--status-warning-text` | Has a question for you | miring kiri dan kanan |
 | Gagal atau budget habis | `TriangleAlert` terisi | `--status-danger-text` | Failed / Budget limit reached | bergetar mendatar |
 | Belum dibaca | titik 8 px | `--status-info-text` | Unread | titik membesar sekali |
-| Bekerja | cincin Orca (jalur samar 25% + busur atas, 1,75 px; Bot 1,5 px) | `--status-success-text` | Working | berputar, 12 langkah per detik |
+| Bekerja | cincin Orca (jalur samar 25% + busur atas, 1,75 px; Bot 1,5 px) | `--status-success-text` (lencana avatar: `--status-success`, lebih cerah, juga kontras tinggi) | Working | berputar, 12 langkah per detik |
 | Diam | tanpa ikon | — | — | — |
 
 - Lencana di sudut avatar (38.2j, pemilik 2026-12-29): tanpa latar bulat, kotaknya sebesar gambar ikon (Team dan rail 15 px, Bot 13 px), menonjol 3 px (Team dan rail) atau 4 px (Bot) di kanan dan bawah avatar. Tanda tanya dan tanda seru di dalam ikon tetap sewarna latar baris.

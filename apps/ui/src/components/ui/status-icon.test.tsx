@@ -33,6 +33,12 @@ describe("StatusIcon (36.0h)", () => {
     expect(css.match(/\.status-icon__ring \{\s*border-color: currentColor;/g)).toHaveLength(2);
   });
 
+  it("working di lencana avatar memakai --status-success yang lebih cerah", () => {
+    expect(css).toMatch(
+      /\.status-icon--badge-team\.status-icon--working,\s*\.status-icon--badge-bot\.status-icon--working \{\s*color: var\(--status-success\);/,
+    );
+  });
+
   it("unread: titik tanpa svg", () => {
     render(<StatusIcon state="unread" />);
     expect(screen.getByRole("img", { name: "Unread" }).querySelector("svg")).toBeNull();
