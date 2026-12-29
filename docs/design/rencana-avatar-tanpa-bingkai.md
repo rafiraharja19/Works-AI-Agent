@@ -1,6 +1,6 @@
 # Rencana: avatar baru dan avatar tanpa bingkai (35.6g)
 
-Status: aturan bingkai disetujui pemilik 2026-12-30; gambar avatar direvisi dan menunggu persetujuan. Mockup: [mockup-avatar-tanpa-bingkai.html](mockup-avatar-tanpa-bingkai.html). Berkas gambar: [avatar-bot/](avatar-bot/).
+Status: **disetujui pemilik 2026-12-30** (aturan bingkai dan 30 avatar); kode belum dikerjakan. Mockup: [mockup-avatar-tanpa-bingkai.html](mockup-avatar-tanpa-bingkai.html). Berkas gambar: [avatar-bot/](avatar-bot/).
 
 ## 1. Permintaan pemilik (2026-12-29)
 
