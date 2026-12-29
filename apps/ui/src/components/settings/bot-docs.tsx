@@ -42,6 +42,11 @@ type SoulDraft = { text: string; base: number } | null;
 const soulDrafts = new WeakMap<QueryClient, Map<string, SoulDraft>>();
 
 const PREVIEW = 5;
+/** Sama dengan `estimate_tokens` di backend (agent_context/documents.py): perkiraan, bukan tokenizer. */
+const estimateTokens = (text: string) => Math.max(1, Math.floor(([...text].length * 2 + 6) / 7));
+const LONG_SOUL_TOKENS = 1000;
+/** Diumumkan sekali saat batas terlewati; teks tetap, angka hanya di tampilan (tidak berubah tiap ketikan). */
+const LONG_SOUL_ANNOUNCE = "Long Soul: about 1,000 tokens or more. It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.";
 
 /** Tombol lipat/buka; hanya ada bila barisnya lebih dari `PREVIEW`. */
 function ShowAll({ total, open, onToggle }: { total: number; open: boolean; onToggle: () => void }) {
@@ -150,6 +155,10 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
   }
 
   const soulText = draft?.text ?? soul;
+  const soulTokens = estimateTokens(soulText);
+  const longSoul = soulTokens >= LONG_SOUL_TOKENS;
+  const [announce, setAnnounce] = useState("");
+  useEffect(() => setAnnounce(longSoul ? LONG_SOUL_ANNOUNCE : ""), [longSoul]);
   const dirty = draft !== null && draft.text !== soul;
   const lines = entryLines(memory);
   // N-9: Soul atau catatan yang belum disimpan ditanyakan dulu sebelum pindah halaman.
@@ -209,10 +218,18 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
             maxLength={65536}
             onChange={(event) => setDraft(event.target.value === soul ? null : { text: event.target.value, base: draft?.base ?? soulVersion })}
           />
+          <p role="status" className="sr-only">
+            {announce}
+          </p>
+          {longSoul ? (
+            <div className="mt-2 rounded-md border-hairline bg-surface-2 px-2.5 py-2 text-footnote leading-[1.45] text-foreground">
+              <b className="font-semibold text-status-warning-text">Long Soul: about {soulTokens.toLocaleString("en-US")} tokens.</b> It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.
+            </div>
+          ) : null}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-footnote text-muted-foreground">
               {dirty
-                ? "Unsaved changes"
+                ? `Unsaved changes${longSoul ? ` · about ${soulTokens.toLocaleString("en-US")} tokens` : ""}`
                 : !soul
                   ? "Empty · the bot uses its role only"
                   : [`Version ${soulVersion}`, `saved ${soulSaved?.source === "owner" ? "by you, " : ""}${ago(docs?.soul?.updated_at)}`].join(" · ")}
