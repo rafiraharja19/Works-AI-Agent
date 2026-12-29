@@ -12,7 +12,7 @@
 ## Catatan
 
 ### Sisa pekerjaan (tinggal mekanis, tidak perlu mengubah kode)
-1. Gerbang pasca-merge: `permission`, `memory`, `route_inventory`, `repo_hygiene`, `docs_sync`, `import_cycles`. Semua hasil di bawah diambil SEBELUM merge origin/main.
+1. Gerbang pasca-merge: `memory`, `route_inventory`, `repo_hygiene`, `docs_sync`, `import_cycles` (hasil mereka di bawah diambil SEBELUM merge). `permission` sudah diulang pada 3d3b5ab79: 127 tes, 0 failure, 0 error, 1 skip.
 2. PR ke `main` berjudul 🔒, isi dari bagian "Keputusan desain", "Temuan tinjauan", "Batas yang diketahui", "Verifikasi", "Skrip uji"; akhiri dengan baris atribusi Claude Code. Tidak ada templat PR. Kawal `ci-ok` hijau pada SHA terakhir. JANGAN merge.
 3. Laporkan bagian "Untuk pemilik" lalu `worker_done`.
 
