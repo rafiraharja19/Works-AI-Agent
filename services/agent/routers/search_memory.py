@@ -3,12 +3,13 @@
 import asyncio
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import agent_memory
 import bot_lines
+from routers.bot_teams import request_channel
 from store import search as message_search
 
 router = APIRouter()
@@ -31,6 +32,12 @@ class MemoryUpdate(BaseModel):
     state: Optional[Literal["active"]] = None  # pulihkan memori basi/arsip (15.4-c)
 
 
+class MemoryUntil(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expires_at: Optional[str] = Field(max_length=40)  # wajib dikirim; null = tanpa batas
+
+
 @router.get("/api/search")
 async def search_messages(q: str = Query(min_length=1, max_length=200), limit: int = Query(default=20, ge=1, le=100), conversation_id: Optional[str] = Query(default=None)) -> dict:
     """Pencarian teks penuh pada pesan (pengganti RPC search_messages)."""
@@ -40,7 +47,7 @@ async def search_messages(q: str = Query(min_length=1, max_length=200), limit: i
 
 @router.get("/api/memories")
 async def list_memories(limit: int = Query(default=100, ge=1, le=500), offset: int = Query(default=0, ge=0), kind: Optional[str] = Query(default=None)) -> dict:
-    items = await asyncio.to_thread(agent_memory.list_memories, limit, offset, kind)
+    items = await asyncio.to_thread(lambda: agent_memory.owner_view(agent_memory.list_memories(limit, offset, kind)))
     return {"memories": items, "total": await asyncio.to_thread(agent_memory.count)}
 
 
@@ -79,6 +86,34 @@ async def delete_memory(memory_id: str, undo: bool = False) -> dict:
     if not removed:
         raise api_error(404, "memory_not_found", "Memory not found.")
     return {"removed": True}
+
+
+async def _owner_change(request: Request, work, *args) -> dict:
+    """31e.11b1: semat dan Until hanya keputusan pemilik di aplikasi desktop."""
+    if request_channel(request) != "desktop":
+        raise api_error(403, "desktop_only", "This can only be done in the Works desktop app.")
+    try:
+        changed = await asyncio.to_thread(work, *args)
+    except agent_memory.MemoryError_ as exc:
+        raise api_error(400, "memory_invalid", str(exc)) from None
+    if changed is None:
+        raise api_error(404, "memory_not_found", "Memory not found.")
+    return changed
+
+
+@router.put("/api/memories/{memory_id}/pin")
+async def pin_memory(request: Request, memory_id: str) -> dict:
+    return await _owner_change(request, agent_memory.set_pinned, memory_id, True)
+
+
+@router.delete("/api/memories/{memory_id}/pin")
+async def unpin_memory(request: Request, memory_id: str) -> dict:
+    return await _owner_change(request, agent_memory.set_pinned, memory_id, False)
+
+
+@router.put("/api/memories/{memory_id}/until")
+async def set_memory_until(request: Request, memory_id: str, body: MemoryUntil) -> dict:
+    return await _owner_change(request, agent_memory.set_expiry, memory_id, body.expires_at)
 
 
 @router.get("/api/memories/{memory_id}/history")

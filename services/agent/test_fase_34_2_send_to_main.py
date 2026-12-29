@@ -250,7 +250,7 @@ class QueueTests(_Base):
 class HistoryAndToolTests(_Base):
     def test_tool_dispatch_only_in_side_chat_and_only_proposes(self):
         ctx = run_context.RunContext(conversation_id=self.cid)
-        run_context.set_current(ctx)
+        self.addCleanup(run_context._current.reset, run_context.set_current(ctx))  # tanpa ini tab tes ini terbawa ke modul berikutnya
         result, _ = tools_side_chat.dispatch("send_to_main", {"title": "t", "content": "c"})
         self.assertEqual(result["error"], "not_available")
         run_context.set_current(run_context.RunContext(conversation_id=self.cid, side_chat_id=self.tab["id"], is_side_chat=True))

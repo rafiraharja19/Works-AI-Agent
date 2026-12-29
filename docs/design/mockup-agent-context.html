@@ -138,7 +138,7 @@ const mi=(t,cls='',after='')=>`<div class="mi ${cls}" role="menuitem"><span>${t}
 const del=t=>`<div class="mi sep" role="menuitem" style="color:var(--danger-text)">${t}</div>`;
 const MENU={
  general:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+mi(`Until<small>${m.until||'No end date'}</small>`,'',ic('right','sm'))+mi('History (3)…')+del('Delete…'),
- bot:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+mi('History (2)…')+del('Forget'),
+ bot:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+del('Forget'),
  team:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+del('Delete…')};
 const UNTIL=['No end date','1 day','1 week','1 month','Pick a date…'];
 const untilMenu=()=>UNTIL.map((u,i)=>mi(u,i?'':'on',i?'':ic('check','sm'))).join('');
@@ -163,11 +163,10 @@ function memory(){
 
 function bot(){
  const st=S.state, next='Run the unit tests before saying a fix is done.', at=st==='menu'?1:0;
- const extra=st==='history'?dialog('History',ver('Run the tests before saying a fix is done.','You said · 26 Dec',true)+ver('Run tests after a fix.','Added by you · 9 Dec · replaced 26 Dec')):'';
  return shell('Teams & bots',['Settings','Teams & bots','Coding','Forge'],title('Forge','Backend engineer · Coding team')+
   group('Soul','Who this bot is. Added to its instructions in every chat.',row('<span class="old">You are Forge, the backend engineer of the Coding team…</span>',''))+
   group('Memory','Only Forge reads this.',items(BOT,'bot',at,next)+add('Add to Forge memory'))+
-  group('History','Every saved version of Soul and Memory.',row('Memory · version 4','Saved by you · 26 Dec','<button class="btn s">Restore</button>')+row('Soul · version 2','Saved by you · 9 Dec','<button class="btn s">Restore</button>')),extra)}
+  group('History','Every saved version of Soul and Memory.',row('Memory · version 4','Saved by you · 26 Dec','<button class="btn s">Restore</button>')+row('Soul · version 2','Saved by you · 9 Dec','<button class="btn s">Restore</button>')))}
 
 function team(){
  const st=S.state, next='Releases go out on Thursdays.', at=st==='menu'?1:0;
@@ -212,14 +211,14 @@ function dev(){
 
 const V={lang:['1 · Answer language',lang,[['','Setup step'],['open','Setup, menu open'],['settings','Settings'],['settings-open','Settings, menu open']]],
  memory:['2 · Memory page',memory,[['','List'],['menu','Menu open'],['until','Until'],['edit','Edit a pinned memory'],['history','History'],['restored','After Restore']]],
- bot:['2 · Bot page',bot,[['','Page'],['menu','Menu open'],['edit','Edit a pinned line'],['saved','After Save'],['history','History']]],
+ bot:['2 · Bot page',bot,[['','Page'],['menu','Menu open'],['edit','Edit a pinned line'],['saved','After Save']]],
  team:['2 · Team page',team,[['','Page'],['menu','Menu open'],['edit','Edit a pinned note'],['saved','After Save']]],
  learned:['3 · Learned row',learned,[['','Remembered'],['updated','Updated'],['many','Several'],['undone','After Undo']]],
  soul:['4 · Long Soul',soul,[['','1,000 tokens or more'],['short','Under 1,000']]],
  dev:['5 · Developer',dev,[['','List'],['menu','Menu open'],['files','Answer open']]]};
 const NOTE={lang:'§4.8. The choice sits in <b>step 1 “Language and theme” of the approved set-up mockup</b> (no new step; built with 36.6) and in <b>one row</b> in Settings › Personal. Value is a menu.',
  memory:'General memory on the Memory page. ⋯ menu per row: Pin, Edit, Until, History, Delete. <b>Only this list has Until and “In profile”.</b>',
- bot:'Bot memory stays on the <b>Bot page</b>. Same ⋯ menu without Until. No “In profile”. A pinned line keeps its pin after an edit.',
+ bot:'Bot memory stays on the <b>Bot page</b>. Same ⋯ menu without Until and without History per line (the History card stays). No “In profile”. A pinned line keeps its pin after an edit.',
  team:'Team notes stay on the <b>Team page</b>, one row per note instead of the text box. Menu: Pin, Edit, Delete. No Until, no history, no “In profile”.',
  learned:'Extends the existing LearningRows (Remembered / Suggested / Learned N things). New: the row arrives later, per session, and “Updated” when a memory replaced an older one.',
  soul:'Warning starts at 1,000 tokens (estimate). Save stays enabled.',
