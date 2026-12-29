@@ -6,6 +6,7 @@ berjalan di thread latar, tidak pernah melempar, dan tunduk pada invarian yang s
 
 31e.9b: tinjauan belajar per SESI. Giliran yang layak diantrekan di ``app_settings`` (tahan tutup aplikasi) dan ditinjau setelah chat diam 10 menit, saat chat lain
 dibuka, atau sebelum kompaksi. Antrean dihapus setelah model menjawab: mati di tengah panggilan = diulang, sudah dijawab = tidak diulang.
+Chat, side chat, atau pesan yang dihapus langsung keluar dari antrean lewat pemicu (migrasi 0095); belajar yang dimatikan mengosongkannya.
 """
 
 from __future__ import annotations
@@ -118,6 +119,19 @@ def _remove(ids: set[str]) -> None:
         _write([entry for entry in queued() if entry["id"] not in ids])
 
 
+def clear() -> None:
+    db.execute("DELETE FROM app_settings WHERE key = ?", (QUEUE_KEY,))
+
+
+def _gone(entry: dict) -> bool:
+    """Chat, tab side chat, atau jawabannya sudah dihapus."""
+    if entry["c"] and not db.scalar("SELECT 1 FROM conversations WHERE id = ?", (entry["c"],)):
+        return True
+    if entry["tab"] and not db.scalar("SELECT 1 FROM side_chats WHERE id = ?", (entry["tab"],)):
+        return True
+    return bool(entry["message_id"] and not entry["side"] and not db.scalar("SELECT 1 FROM messages WHERE id = ?", (entry["message_id"],)))
+
+
 def _scope(conversation_id: Optional[str]) -> Optional[list[str]]:
     scope = agent_memory.scope_of(conversation_id)
     return list(scope) if scope else None
@@ -134,6 +148,7 @@ def enqueue(
     tainted_by: Optional[str] = None,
     external: bool = False,
     side_chat: bool = False,
+    tab: Optional[str] = None,
 ) -> None:
     """Antrekan satu giliran bila layak ditinjau. Tanda sumber luar dicatat per giliran, sekarang, selagi konteksnya ada."""
     import learning
@@ -143,12 +158,14 @@ def enqueue(
     if trigger is None:
         return
     entry = {
-        "id": db.new_id(), "c": conversation_id, "side": side_chat, "scope": _scope(conversation_id), "at": time.time(), "message_id": message_id, "trigger": trigger,
+        "id": db.new_id(), "c": conversation_id, "side": side_chat, "tab": tab, "scope": _scope(conversation_id), "at": time.time(), "message_id": message_id, "trigger": trigger,
         "message": redact_secrets(message or "")[:MAX_STORED_CHARS], "answer": redact_secrets(answer or "")[:MAX_STORED_CHARS], "trace": [list(step) for step in (trace or [])[:40]],
         "history": [{"role": turn.get("role"), "text": redact_secrets(str(turn.get("text") or ""))[:600]} for turn in (history or [])[-2:] if isinstance(turn, dict)],
         "tainted_by": tainted_by or run_context.tainted_by(), "external": external or bool(run_context.turn_taint()),
     }
     with db.transaction():
+        if _gone(entry):  # dihapus sementara jawabannya selesai: pemicu sudah lewat, jangan dimasukkan lagi
+            return
         _write([*queued(), entry][-MAX_QUEUED:])  # ponytail: antrean penuh membuang yang terlama; naikkan bila terbukti kurang
 
 
@@ -163,10 +180,8 @@ def _due(entries: list[dict], idle_seconds: Optional[float] = IDLE_SECONDS, conv
 
 
 def _stale(entry: dict) -> bool:
-    """Chat dihapus atau pindah Team/Bot, atau jawabannya dihapus: bahan itu tidak dipelajari."""
-    if _scope(entry["c"]) != entry["scope"]:
-        return True
-    return bool(entry["message_id"] and not entry["side"] and not db.scalar("SELECT 1 FROM messages WHERE id = ?", (entry["message_id"],)))
+    """Dihapus, atau chat pindah Team/Bot: bahan itu tidak dipelajari."""
+    return _gone(entry) or _scope(entry["c"]) != entry["scope"]
 
 
 def flush(*, idle_seconds: Optional[float] = IDLE_SECONDS, conversation_id: Optional[str] = None, except_conversation: Optional[str] = None) -> None:
@@ -188,7 +203,10 @@ def flush(*, idle_seconds: Optional[float] = IDLE_SECONDS, conversation_id: Opti
                 groups.setdefault((entry["c"], entry["side"], kind, entry["external"]), []).append(entry)
         for group in groups.values():
             for start in range(0, len(group), TURNS_PER_CALL):
-                chunk = group[start : start + TURNS_PER_CALL]
+                waiting = {e["id"] for e in queued()}  # dihapus selagi sesi lain ditinjau = tidak dikirim
+                chunk = [e for e in group[start : start + TURNS_PER_CALL] if e["id"] in waiting]
+                if not chunk:
+                    continue
                 ids = {e["id"] for e in chunk}
                 after_id = _last_proposal_id()
                 learning.review_turns(chunk, chunk[0]["c"], on_answer=lambda ids=ids: _remove(ids))
@@ -224,6 +242,7 @@ def run(
     tainted_by: Optional[str] = None,
     external: bool = False,
     side_chat: bool = False,
+    tab: Optional[str] = None,
 ) -> None:
     """Antrekan giliran untuk tinjauan sesi, lalu ekstraksi memori (bila dinyalakan). Sinkron; dipakai thread latar dan tes."""
     import learning
@@ -232,7 +251,7 @@ def run(
     after_id = _last_proposal_id() if message_id else 0
     extracted: list[dict] = []
     try:
-        enqueue(message, answer, trace, history, conversation_id, message_id=message_id, tainted_by=tainted_by, external=external, side_chat=side_chat)
+        enqueue(message, answer, trace, history, conversation_id, message_id=message_id, tainted_by=tainted_by, external=external, side_chat=side_chat, tab=tab)
     except Exception as exc:  # noqa: BLE001
         logger.warning("giliran tidak diantrekan untuk belajar: %s", type(exc).__name__)
     try:
@@ -281,6 +300,7 @@ def schedule(
         kwargs["external"] = True  # 31e.9b: dibaca di sini karena thread latar tidak membawa konteks giliran
     if side_chat and work is run:
         kwargs["side_chat"] = True
+        kwargs["tab"] = run_context.current().side_chat_id
     thread = threading.Thread(
         target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **kwargs),
         name=f"learn-{str(conversation_id)[:8]}",

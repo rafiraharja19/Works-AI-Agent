@@ -192,6 +192,10 @@ def set_enabled(value: bool) -> None:
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (SETTING_KEY, json.dumps(bool(value)), db.now_iso()),
     )
+    if not value:
+        import learning_turn
+
+        learning_turn.clear()  # 31e.9b: belajar dimatikan = bahan yang menunggu dibuang, bukan ditahan
 
 
 # --- pemicu -----------------------------------------------------------------------------------------------------------

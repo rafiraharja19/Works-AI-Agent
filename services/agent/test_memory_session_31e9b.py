@@ -11,7 +11,9 @@ import compaction
 import learning
 import learning_turn
 import main
-from store import app_settings, db
+import run_context
+import side_chat
+from store import app_settings, chat_data, db
 from test_memory_replacement_31e9b import Case, PAIRS
 
 # Dua alat aman = pemicu "success" tanpa membuat giliran tidak bersih.
@@ -122,6 +124,96 @@ class CallCountTests(SessionCase):
 
     def test_calls_when_every_other_turn_reads_the_web(self):
         self.assertEqual([self.calls(n, mixed=True) for n in (1, 5, 20)], [1, 2, 4])
+
+
+class DeletionTests(SessionCase):
+    """Yang dihapus pemilik langsung hilang dari antrean, tanpa menunggu tinjauan."""
+
+    def message(self, cid=None):
+        return db.insert("messages", {"conversation_id": cid or self.cid, "role": "assistant", "content": "oke"})["id"]
+
+    def texts(self):
+        return [e["message"] for e in learning_turn.queued()]
+
+    def side_turn(self, text, tab_id):
+        token = run_context.set_current(run_context.RunContext(conversation_id=self.cid, side_chat_id=tab_id, is_side_chat=True))
+        try:
+            learning_turn.schedule(text, "oke", SAFE, [], self.cid, owner_turn=True, incognito=False, save_failed=False, side_chat=True).join(10)
+        finally:
+            run_context._current.reset(token)
+
+    def test_deleting_a_chat_purges_it_even_during_the_emergency_stop(self):
+        self.turn(MRT_SAID)
+        self.turn(WAKE_SAID, cid=self.other)
+        with mock.patch.object(app_settings, "automation_paused", return_value=True):
+            TestClient(main.app).delete(f"/api/conversations/{self.cid}")
+        self.assertEqual(self.texts(), [WAKE_SAID])
+
+    def test_deleting_all_chats_empties_the_queue(self):
+        self.turn(MRT_SAID, message_id=self.message())
+        self.turn(WAKE_SAID, cid=self.other)
+        chat_data.delete_all_conversations()
+        self.assertEqual(learning_turn.queued(), [])
+
+    def test_deleting_messages_purges_only_their_turns(self):
+        self.turn(MRT_SAID, message_id=self.message())
+        later = self.message()
+        self.turn(WAKE_SAID, message_id=later)
+        chat_data.delete_messages_from(self.cid, db.scalar("SELECT created_at FROM messages WHERE id = ?", (later,)))
+        self.assertEqual(self.texts(), [MRT_SAID])
+
+    def test_deleting_a_side_chat_tab_or_its_anchor_purges_only_that_tab(self):
+        anchor, other_anchor = self.message(), self.message()
+        tab = side_chat.create_tab(self.cid, anchor, [])["id"]
+        anchored = side_chat.create_tab(self.cid, other_anchor, [])["id"]
+        self.side_turn("tab pertama", tab)
+        self.side_turn("tab kedua", anchored)
+        self.turn(MRT_SAID)
+        side_chat.delete_tab(self.cid, tab)
+        self.assertEqual(self.texts(), ["tab kedua", MRT_SAID])
+        db.execute("DELETE FROM messages WHERE id = ?", (other_anchor,))
+        self.assertEqual(self.texts(), [MRT_SAID])
+
+    def test_a_turn_finishing_after_its_chat_was_deleted_is_not_queued(self):
+        message = self.message()
+        db.execute("DELETE FROM messages WHERE id = ?", (message,))
+        self.turn(MRT_SAID, message_id=message)
+        chat_data.delete_conversation(self.other)
+        self.turn(WAKE_SAID, cid=self.other)
+        self.side_turn("tab hilang", "tidak-ada")
+        self.assertEqual(learning_turn.queued(), [])
+
+    def test_a_chat_deleted_while_another_is_reviewed_is_not_sent_to_the_model(self):
+        self.turn(MRT_SAID)
+        self.turn(WAKE_SAID, cid=self.other)
+        prompts = []
+
+        def generate(**kwargs):
+            prompts.append(kwargs["messages"][0]["parts"][0]["text"])
+            chat_data.delete_conversation(self.other)
+            return SimpleNamespace(parsed={"memories": [], "skill": None})
+
+        self.flush(generate)
+        self.assertEqual(len(prompts), 1)
+
+    def test_turning_learning_off_empties_the_queue_at_once(self):
+        for off in (
+            lambda: learning.set_enabled(False),
+            lambda: learning.set_mode("off"),
+            lambda: TestClient(main.app).put("/api/learning/settings", json={"enabled": False}),
+        ):
+            learning.set_enabled(True)
+            self.turn(MRT_SAID)
+            self.assertEqual(len(learning_turn.queued()), 1)
+            off()
+            self.assertEqual(learning_turn.queued(), [])
+
+    def test_a_damaged_queue_never_blocks_a_delete(self):
+        for value in ('"teks"', '["teks"]', '{"c": 1}'):
+            cid = db.insert("conversations", {})["id"]
+            self.message(cid)
+            db.execute("INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)", (learning_turn.QUEUE_KEY, value.replace("teks", cid).replace('1}', f'"{cid}"}}'), db.now_iso()))
+            self.assertTrue(chat_data.delete_conversation(cid))
 
 
 class PerTurnOriginTests(SessionCase):
