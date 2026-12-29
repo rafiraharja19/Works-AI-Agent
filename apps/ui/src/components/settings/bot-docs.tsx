@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
+import { TriangleAlert } from "lucide-react";
 import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
 import { Badge, PaneCard, Row } from "@/components/kit";
 import { paneInput, paneTextarea, PANE_SELECT, PaneBlock, PaneNote, PaneQuery, StaleNotice } from "@/components/settings/pane-form";
@@ -222,8 +223,11 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
             {announce}
           </p>
           {longSoul ? (
-            <div className="mt-2 rounded-md border-hairline bg-surface-2 px-2.5 py-2 text-footnote leading-[1.45] text-foreground">
-              <b className="font-semibold text-status-warning-text">Long Soul: about {soulTokens.toLocaleString("en-US")} tokens.</b> It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.
+            <div className="mt-2 flex gap-2 rounded-md border-hairline bg-surface-2 px-2.5 py-2 text-footnote leading-[1.45] text-foreground">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-status-warning-text" />
+              <span>
+                <b className="font-semibold">Long Soul: about {soulTokens.toLocaleString("en-US")} tokens.</b> It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.
+              </span>
             </div>
           ) : null}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
