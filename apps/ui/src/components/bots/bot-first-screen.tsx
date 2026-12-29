@@ -5,9 +5,8 @@ import { ChatComposer } from "@/components/chat-composer";
 import { WorkspaceLandingFrame } from "@/components/chat-landing-state";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { BotAvatarContent } from "@/components/bots/bot-avatar";
+import { BotAvatar } from "@/components/bots/bot-avatar";
 import {
-  avatarStyle,
   formatRoleTag,
   formatStyleLabel,
   formatWorkModeLabel,
@@ -244,7 +243,6 @@ export function BotFirstScreen({
     [displayName, roleTag, teamName],
   );
 
-  const avatarInfo = avatarStyle(resolvedBot?.color_from, resolvedBot?.color_to);
   const initials = getTeamInitials(displayName);
   const effectiveRuntimeKey = runtimeKeyProp ?? (tabId ? draftRuntimeKey(tabId) : undefined);
 
@@ -384,20 +382,15 @@ export function BotFirstScreen({
         ) : (
           <>
             <div className="flex flex-col items-center gap-3">
-              <span
-                aria-hidden="true"
-                style={avatarInfo.hasGradient ? { background: avatarInfo.background } : undefined}
-                className={cn(
-                  "flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full text-title font-semibold select-none",
-                  avatarInfo.hasGradient
-                    ? avatarInfo.isLight
-                      ? "text-foreground"
-                      : "text-white"
-                    : "border-[0.5px] border-border-strong bg-surface-2 text-foreground",
-                )}
-              >
-                <BotAvatarContent avatar={resolvedBot} fallback={initials} />
-              </span>
+              <BotAvatar
+                avatar={resolvedBot}
+                fallback={initials}
+                colorFrom={resolvedBot?.color_from}
+                colorTo={resolvedBot?.color_to}
+                size="size-16"
+                shape="rounded-full text-title"
+                plain="border-[0.5px] border-border-strong bg-surface-2 text-foreground"
+              />
 
               <div className="flex flex-col items-center gap-1.5">
                 <div className="flex flex-wrap items-center justify-center gap-2">

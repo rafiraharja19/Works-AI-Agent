@@ -2,8 +2,9 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AvatarPicker, INITIALS_AVATAR } from "@/components/bots/avatar-picker";
-import { AVATAR_TEMPLATES, BotAvatarContent } from "@/components/bots/bot-avatar";
+import { AVATAR_TEMPLATES, BotAvatar } from "@/components/bots/bot-avatar";
 import { cropRect, sniffAvatar } from "@/lib/avatar-file";
+import { botTeamsApi } from "@/lib/bot-teams-api";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 const bytes = (text: string) => new Uint8Array([...text].map((char) => char.charCodeAt(0)));
@@ -42,10 +43,10 @@ describe("AvatarPicker", () => {
     return onSelect;
   };
 
-  it("offers ten templates and returns the chosen preset", async () => {
+  it("offers thirty templates and returns the chosen preset", async () => {
     const onSelect = open();
     await screen.findByText("Choose photo · Narrator");
-    expect(AVATAR_TEMPLATES).toHaveLength(10);
+    expect(AVATAR_TEMPLATES).toHaveLength(30);
     const use = screen.getByRole("button", { name: "Use photo" }) as HTMLButtonElement;
     expect(use.disabled).toBe(true);
     fireEvent.click(document.querySelector('[data-avatar-template="bot-avatar-02-blue"]')!);
@@ -63,7 +64,34 @@ describe("AvatarPicker", () => {
   });
 
   it("falls back to initials for an unknown preset", async () => {
-    renderWithApp(<BotAvatarContent avatar={{ ...INITIALS_AVATAR, avatar_kind: "preset", avatar_ref: "nope" }} fallback="NA" />, "/chat");
+    renderWithApp(<BotAvatar avatar={{ ...INITIALS_AVATAR, avatar_kind: "preset", avatar_ref: "nope" }} fallback="NA" size="size-8" shape="rounded-full" />, "/chat");
     expect(await screen.findByText("NA")).toBeTruthy();
+  });
+
+  it("marks a transparent crop and drops the mark for a template or initials", async () => {
+    let alpha = 0;
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 10, height: 10 }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      clearRect: () => undefined,
+      drawImage: () => undefined,
+      getImageData: () => ({ data: new Uint8ClampedArray([0, 0, 0, alpha]) }),
+    } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob(["x"], { type: "image/webp" })));
+    const upload = vi
+      .spyOn(botTeamsApi, "uploadAvatar")
+      .mockResolvedValue({ ...INITIALS_AVATAR, avatar_kind: "image", avatar_ref: "a.webp", avatar_meta: { width: 512 } });
+    for (const [value, expected] of [[0, { width: 512, cutout: true }], [255, { width: 512 }]] as const) {
+      alpha = value;
+      const onSelect = open();
+      await screen.findByText("Choose photo · Narrator");
+      const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "a.png", { type: "image/png" });
+      fireEvent.change(document.querySelector("[data-file-pick-input]")!, { target: { files: [file] } });
+      fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onSelect).toHaveBeenCalled());
+      expect(onSelect.mock.calls[0]![0].avatar_meta).toEqual(expected);
+      cleanup();
+    }
+    upload.mockRestore();
+    expect(INITIALS_AVATAR.avatar_meta).toEqual({});
   });
 });

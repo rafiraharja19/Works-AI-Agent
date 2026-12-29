@@ -186,6 +186,7 @@ def _compact_bot(bot: dict[str, Any]) -> dict[str, Any]:
         "avatar_ref": bot["avatar_ref"],
         "avatar_poster_ref": bot["avatar_poster_ref"],
         "avatar_mime": bot["avatar_mime"],
+        "avatar_meta": bot["avatar_meta"],
     }
 
 

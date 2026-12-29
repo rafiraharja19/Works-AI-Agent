@@ -39,6 +39,7 @@ export type BotSummary = {
   avatar_ref: string | null;
   avatar_poster_ref: string | null;
   avatar_mime: string | null;
+  avatar_meta?: Record<string, unknown> | null;
 };
 
 export type BotRecord = BotSummary & {
@@ -87,6 +88,7 @@ export type BotTeamSummary = {
   avatar_ref: string | null;
   avatar_poster_ref: string | null;
   avatar_mime: string | null;
+  avatar_meta?: Record<string, unknown> | null;
   pinned: boolean;
   sidebar_order: number;
   is_default: boolean;
@@ -697,6 +699,7 @@ export function useBotTeams() {
         avatar_ref: created.bot.avatar_ref,
         avatar_poster_ref: created.bot.avatar_poster_ref,
         avatar_mime: created.bot.avatar_mime,
+        avatar_meta: created.bot.avatar_meta,
       };
       queryClient.setQueryData<BotTeamSummary[]>(BOT_TEAMS_QUERY_KEY, (current) => {
         if (!current) return current;

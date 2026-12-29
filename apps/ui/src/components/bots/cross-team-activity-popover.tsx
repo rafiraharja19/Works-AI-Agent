@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Activity, BellOff, ChevronDown, ChevronRight, Square, X } from "lucide-react";
 import { ItemDetail } from "@/components/bots/activity-item-detail";
-import { BotAvatarContent } from "@/components/bots/bot-avatar";
+import { BotAvatar } from "@/components/bots/bot-avatar";
 import { botItemsKey } from "@/components/bots/bot-items-board";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
@@ -225,7 +225,6 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
     const expanded = openKey === row.key;
     const team = teams.find((entry) => entry.id === row.teamId);
     const bot = team?.bots.find((entry) => entry.id === row.botId);
-    const avatar = avatarStyle(bot?.color_from, bot?.color_to);
     const snapshot = byTeam.get(row.teamId);
     const silence = snapshot?.silenced ? (snapshot.silenceReason === "quiet_hours" ? "Quiet hours active" : "Muted") : null;
     return (
@@ -240,16 +239,14 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
           <span data-activity-title="" className={cn("min-w-0 flex-1", expanded ? "break-words" : "truncate")}>{row.title}</span>
           <span data-activity-origin="" className="shrink-0 rounded-full border-[0.5px] border-border-strong px-1.5 text-caption text-muted-foreground">{row.origin}</span>
           {bot ? (
-            <span
-              aria-hidden="true"
-              className={cn(
-                "flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-full text-caption",
-                avatar.hasGradient ? (avatar.isLight ? "text-foreground" : "text-white") : "bg-surface-2 text-foreground",
-              )}
-              style={{ background: avatar.background }}
-            >
-              <BotAvatarContent avatar={bot} fallback={getTeamInitials(bot.name)} />
-            </span>
+            <BotAvatar
+              avatar={bot}
+              fallback={getTeamInitials(bot.name)}
+              colorFrom={bot.color_from}
+              colorTo={bot.color_to}
+              size="size-[18px]"
+              shape="rounded-full text-caption"
+            />
           ) : null}
           {silence ? (
             <span data-activity-silenced="" title={silence} className="shrink-0 text-muted-foreground">

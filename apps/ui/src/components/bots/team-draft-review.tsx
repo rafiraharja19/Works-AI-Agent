@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { Info, Plus, TriangleAlert, X } from "lucide-react";
-import { AVATAR_TEMPLATES, BotAvatarContent } from "@/components/bots/bot-avatar";
+import { AVATAR_TEMPLATES, BotAvatar } from "@/components/bots/bot-avatar";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -63,21 +63,15 @@ function Field({ label, children }: { label: string; children: (id: string) => R
 }
 
 export function Initials({ name, colorFrom, colorTo, avatarRef }: { name: string; colorFrom: string; colorTo: string; avatarRef?: string | null }) {
-  const style = avatarStyle(colorFrom, colorTo);
   return (
-    <span
-      aria-hidden="true"
-      style={style.hasGradient ? { background: style.background } : undefined}
-      className={cn(
-        "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-callout font-semibold select-none",
-        style.isLight ? "text-foreground" : "text-white",
-      )}
-    >
-      <BotAvatarContent
-        avatar={{ avatar_kind: avatarRef ? "preset" : "initials", avatar_ref: avatarRef ?? null, avatar_poster_ref: null, avatar_mime: null }}
-        fallback={getTeamInitials(name || "?")}
-      />
-    </span>
+    <BotAvatar
+      avatar={{ avatar_kind: avatarRef ? "preset" : "initials", avatar_ref: avatarRef ?? null, avatar_poster_ref: null, avatar_mime: null }}
+      fallback={getTeamInitials(name || "?")}
+      colorFrom={colorFrom}
+      colorTo={colorTo}
+      size="size-10"
+      shape="rounded-xl text-callout"
+    />
   );
 }
 

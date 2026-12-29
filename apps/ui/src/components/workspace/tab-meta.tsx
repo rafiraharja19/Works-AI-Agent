@@ -1,3 +1,4 @@
+import { AVATAR_TEMPLATES } from "@/components/bots/bot-avatar";
 import { StatusIcon } from "@/components/ui/status-icon";
 import { statusLabel, type StatusState } from "@/lib/conversation-status";
 import { useEffect, useState } from "react";
@@ -117,6 +118,7 @@ export function WorkspaceTabIcon({
     kind === "bot-chat" || kind === "bot-settings"
       ? sanitizeBotAvatarUrl(botAvatarUrl)
       : undefined;
+  const avatarShape = AVATAR_TEMPLATES.some((item) => item.url === safeAvatarUrl) ? "object-contain" : "rounded-full object-cover";
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const isDormantBrowser = kind !== "browser" || dormant !== false;
@@ -160,7 +162,7 @@ export function WorkspaceTabIcon({
         alt=""
         draggable={false}
         onError={() => setAvatarFailed(true)}
-        className={cn("shrink-0 rounded-full object-cover", className ?? "size-4")}
+        className={cn("shrink-0", avatarShape, className ?? "size-4")}
       />
     );
   }
@@ -178,7 +180,7 @@ export function WorkspaceTabIcon({
             alt=""
             draggable={false}
             onError={() => setAvatarFailed(true)}
-            className="size-full rounded-full object-cover"
+            className={cn("size-full", avatarShape)}
           />
           <span
             data-tab-settings-badge=""

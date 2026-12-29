@@ -3,11 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plug } from "lucide-react";
 import { BrandLogo } from "@/components/provider-logo";
-import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
+import { BotAvatar, type AvatarFields } from "@/components/bots/bot-avatar";
 import { PANE_SELECT } from "@/components/settings/pane-form";
 import { Select } from "@/components/ui/select";
 import { apiJson } from "@/lib/api";
-import { avatarStyle, formatStyleLabel, formatWorkModeLabel, getTeamInitials, WORK_MODE_RANK, type BotStyle, type BotWorkMode } from "@/lib/bot-teams-api";
+import { formatStyleLabel, formatWorkModeLabel, getTeamInitials, WORK_MODE_RANK, type BotStyle, type BotWorkMode } from "@/lib/bot-teams-api";
 import type { SelectableModel } from "@/lib/model-command";
 import { cn } from "@/lib/utils";
 
@@ -59,18 +59,8 @@ export function ModelSelect({ value, emptyLabel, onChange }: { value: string; em
 }
 
 export function EntityAvatar({ entity, name }: { entity: AvatarFields & { color_from: string; color_to: string }; name: string }) {
-  const style = avatarStyle(entity.color_from, entity.color_to);
   return (
-    <span
-      aria-hidden="true"
-      style={style.hasGradient ? { background: style.background } : undefined}
-      className={cn(
-        "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-footnote font-semibold select-none",
-        !style.hasGradient ? "bg-surface-2 text-foreground" : style.isLight ? "text-foreground" : "text-white",
-      )}
-    >
-      <BotAvatarContent avatar={entity} fallback={getTeamInitials(name)} />
-    </span>
+    <BotAvatar avatar={entity} fallback={getTeamInitials(name)} colorFrom={entity.color_from} colorTo={entity.color_to} size="size-9" shape="rounded-full text-footnote" />
   );
 }
 

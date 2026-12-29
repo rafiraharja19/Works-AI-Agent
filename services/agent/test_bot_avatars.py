@@ -252,6 +252,16 @@ class AvatarApiTests(unittest.TestCase):
         self.client.delete(f"/api/bots/{copy['id']}?hard=true", headers=self.headers)
         self.assertEqual(self._files(), [second["avatar_ref"]])
 
+    def test_team_list_keeps_the_cutout_mark(self) -> None:
+        avatar = _refs(self._upload(webp()).json())
+        avatar["avatar_meta"] = {**avatar["avatar_meta"], "cutout": True}
+        created = self.client.post(
+            "/api/bots", headers=self.headers, json={"team_id": self.team["id"], "slug": "c", "name": "C", **avatar}
+        ).json()["bot"]
+        teams = self.client.get("/api/bot-teams", headers=self.headers).json()["teams"]
+        row = next(b for t in teams for b in t["bots"] if b["id"] == created["id"])
+        self.assertTrue(row["avatar_meta"]["cutout"])
+
 
 def _refs(avatar: dict) -> dict:
     return {key: value for key, value in avatar.items() if key.startswith("avatar_")}
