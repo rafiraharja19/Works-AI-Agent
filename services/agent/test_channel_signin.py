@@ -90,7 +90,7 @@ class ChannelSignInTests(unittest.TestCase):
         self.addCleanup(db.close)
         self.backend = secret_store.MemoryBackend()
         secret_store.set_backend(self.backend)
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         secret_store._cache.clear()
         self.addCleanup(secret_store._cache.clear)
         self.manager = mcp_manager.McpManager()

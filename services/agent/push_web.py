@@ -94,8 +94,8 @@ def validate_keys(p256dh: Any, auth: Any) -> tuple[str, str]:
 
 
 def _vapid() -> Vapid01:
-    """Muat kunci dari ``secret_store``; bila belum ada atau tidak terbaca (kunci induk hilang) buat baru dan hapus semua langganan lama
-    (RFC 8292 4: ganti kunci mematikan langganan). HP mendaftar ulang."""
+    """Muat kunci dari ``secret_store``; bila belum ada (atau nilainya rusak) buat baru dan hapus semua langganan lama
+    (RFC 8292 4: ganti kunci mematikan langganan). HP mendaftar ulang. Bila tersimpan tetapi tidak terdekripsi: ``PushError``."""
     with _key_lock:
         stored = secret_store.get(SECRET_NAME)
         if stored:
@@ -103,6 +103,8 @@ def _vapid() -> Vapid01:
                 return Vapid01.from_string(private_key=stored)
             except Exception:  # noqa: BLE001 - nilai rusak diperlakukan seperti hilang
                 logger.warning("kunci VAPID tidak terbaca; dibuat ulang")
+        elif secret_store.is_stored(SECRET_NAME):  # ada tetapi kunci utama tidak membukanya: jangan diganti dan jangan hapus langganan
+            raise PushError("Phone notifications are paused because their key cannot be opened. Reset them in Settings › Models & keys.")
         vapid = Vapid01()
         vapid.generate_keys()
         raw = vapid.private_key.private_numbers().private_value.to_bytes(32, "big")

@@ -94,7 +94,12 @@ def seal_session() -> bool:
         leftover = folder / (PLAIN_NAME + suffix)
         if leftover.exists() and leftover.stat().st_size > 0:
             return False
-    sealed.write_text(secret_store.encrypt_text(base64.b64encode(plain.read_bytes()).decode("ascii")), encoding="ascii")
+    try:
+        token = secret_store.encrypt_text(base64.b64encode(plain.read_bytes()).decode("ascii"))
+    except secret_store.SecretError:
+        logger.warning("sesi WhatsApp tidak bisa disegel: kunci utama tidak tersedia")
+        return False
+    sealed.write_text(token, encoding="ascii")
     for suffix in ("", "-wal", "-shm", "-journal"):
         (folder / (PLAIN_NAME + suffix)).unlink(missing_ok=True)
     return True

@@ -568,6 +568,8 @@ def _auto_save_memory(
     expires_at = _expiry(idea.expires_at)
     # Fakta sementara tidak pernah menggantikan yang tetap.
     replaced = old if old is not None and operation == "update" and not (expires_at and not old["expires_at"]) else None
+    if replaced is not None and agent_memory.only_adds(content, replaced["content"]):
+        replaced = None  # sebenarnya extend: keduanya tetap benar
     same = agent_memory.find_duplicate(key, conversation_id)[0]
     if same is not None:
         if replaced is None or same["id"] == replaced["id"] or source_kind or agent_memory.replaceable(same["id"], conversation_id) is None:
@@ -617,6 +619,8 @@ def _update_bot_line(
     if content.casefold() == agent_memory.normalize(old).casefold() or _is_pending("memory", content, conversation_id):
         _reject(idea, "duplicate", trigger, conversation_id)
         return True, None
+    if agent_memory.only_adds(content, old):
+        return False, None  # extend: baris tetap, faktanya disimpan seperti ``add``
     payload = {"content": content, "kind": kind, "importance": idea.importance}
     said_it = _said(content, said, old) and not external
     if not said_it or bot_lines.locked(bot_id, line):

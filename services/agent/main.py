@@ -81,7 +81,7 @@ from routers.conversation_tree import router as conversation_tree_router
 from routers.conversations import router as conversations_router
 from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
-from api_errors import normalize_http_exception
+from api_errors import api_error, normalize_http_exception
 from routers.inbox import router as inbox_router
 from routers.approvals import router as approvals_router
 from routers.work_mode import router as work_mode_router
@@ -507,6 +507,12 @@ app = FastAPI(
     openapi_url="/openapi.json" if api_docs_enabled() else None,
 )
 app.add_exception_handler(StarletteHTTPException, normalize_http_exception)  # galat API selalu {code, message}
+
+
+@app.exception_handler(secret_store.SecretError)
+async def secret_unavailable(request, exc):  # rute yang menyimpan rahasia tanpa menangkapnya tetap memberi pesan jelas, bukan 500
+    return await normalize_http_exception(request, api_error(409, "secret_unavailable", str(exc)))
+
 app.include_router(memory_router)
 app.include_router(chat_resume_router)
 app.include_router(chat_steer_router)

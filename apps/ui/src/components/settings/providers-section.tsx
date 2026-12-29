@@ -23,6 +23,7 @@ import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { PANE_SELECT } from "@/components/settings/pane-form";
+import { SecretKeyWarning } from "@/components/secret-key-warning";
 import { KeysSection, ProviderKeysRow, isLocalWithoutKeys, ownedSecretNames } from "@/components/settings/keys-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
@@ -1015,11 +1016,17 @@ export function ProvidersSection({ at, openAdd = false, providerId, onProviderCh
   }} />;
 
   if (providerId) {
-    return <ProviderPage key={providerId} id={providerId} ui={ui} onRemoved={() => onProviderChange?.()} catalog={providerId === "ollama" ? ollamaCatalog : null} />;
+    return (
+      <div className="flex flex-col gap-3">
+        <SecretKeyWarning />
+        <ProviderPage key={providerId} id={providerId} ui={ui} onRemoved={() => onProviderChange?.()} catalog={providerId === "ollama" ? ollamaCatalog : null} />
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col gap-3">
+      <SecretKeyWarning />
       <RolesCard onSetPrice={showModel} />
       <ProvidersCard autoOpen={openAdd} onOpen={(id) => onProviderChange?.(id)} />
       <ModelsCard ui={ui} />

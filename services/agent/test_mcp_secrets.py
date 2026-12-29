@@ -32,7 +32,7 @@ class Case(unittest.TestCase):
         db.reset(":memory:")
         self.addCleanup(db.close)
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         secret_store._cache.clear()
         self.addCleanup(secret_store._cache.clear)
         self.manager = McpManager()

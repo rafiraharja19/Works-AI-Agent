@@ -18,7 +18,7 @@ di-quote sehingga operator FTS (`NEAR`, `OR`, `col:`) tidak dapat disuntikkan.
 
 ## Penggantian, riwayat, kedaluwarsa (31e.9b)
 - Fakta yang berubah tidak dihapus: baris lama diberi `superseded_by`. Hanya versi berlaku yang dikirim, masuk profil, dan dihitung. `memory_search(history=true)` menampilkan riwayat.
-- Panggilan belajar menerima paling banyak 8 ingatan berlaku dari scope yang sama sebagai data dan menjawab `add`/`update`/`extend`/`skip`. Tanpa panggilan model tambahan. Operasi yang tidak sah turun menjadi `add`.
+- Panggilan belajar menerima paling banyak 8 ingatan berlaku dari scope yang sama sebagai data dan menjawab `add`/`update`/`extend`/`skip`. Tanpa panggilan model tambahan. Operasi yang tidak sah turun menjadi `add`. `update` yang tidak menghilangkan kata bermakna dan tidak membalik arti atau menyatakan perpindahan/pergantian (`agent_memory.only_adds`) diperlakukan sebagai `extend`, juga untuk baris MEMORY Bot; `replaces` pada `memory_save` tidak terkena.
 - Penggantian otomatis hanya bila giliran bersih, pemilik mengucapkannya, dan setiap kata baru dibanding ingatan lama ada di pesannya (`agent_memory.change_said`); selain itu usulan. Ingatan yang ditulis atau disemat pemilik selalu usulan. Fakta sementara tidak pernah mengganti yang tetap, dan penggantian tidak menyeberang scope.
 - `memory_save` menerima `replaces` (hanya id hasil `memory_search` di tugas yang sama) dan `expires_at`. Yang lewat `expires_at` tidak dikirim.
 - Asal (`origin`) dicatat saat disimpan. `owner_said` hanya bila giliran bersih dan isinya ada di pesan pemilik (pemeriksaan kata, `agent_memory.grounded`); `owner_said` dan `owner_approved` boleh masuk profil.
