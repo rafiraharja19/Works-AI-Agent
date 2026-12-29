@@ -117,8 +117,54 @@ def grounded(content: str, message: str) -> bool:
 
 def change_said(content: str, old: str, message: str) -> bool:
     """Ganti otomatis: kata yang baru dibanding ``old`` ada, dan semuanya diucapkan pemilik (``grounded`` saja meloloskan hari atau nama karangan). Gagal tertutup."""
-    added = _words(content) - _words(old) - _BOILERPLATE
-    return bool(added) and added <= _words(message)
+    before, after = _words(old), _words(content)
+    if any(w in _REVERSALS or w.endswith("n't") for w in before - after):  # model menghilangkan "tidak": artinya berubah tanpa kata baru
+        return False
+    added = after - before - _BOILERPLATE
+    return bool(added) and added <= _asserted(message, before | after)
+
+
+def replacement_said(content: str, old: str, message: str) -> bool:
+    """``change_said``, dan isinya diucapkan: utuh di pesan, atau dibantu kata ingatan lama bila pesannya menyebut salah satunya.
+
+    Syarat menyebut itu menahan target yang salah ("mobilku sekarang Avanza" atas ingatan motor) dan kabar orang bernama ("Budi pindah").
+    """
+    if not change_said(content, old, message):
+        return False
+    if grounded(content, message):
+        return True
+    said = _words(message)
+    anchors = {w for w in _words(old) - _BOILERPLATE if len(w) >= 4}
+    return any(word.startswith(anchor) for anchor in anchors for word in said) and grounded(content, f"{message} {old}")
+
+
+# Kalimat yang bertanya, berandai, mengutip, atau melarang mengubah ingatan: bukan pernyataan. Sangkalan lain hanya membatalkan klausanya.
+_KEEP = re.compile(r"\b(jangan|don't|do not) (di)?(ganti|ubah|simpan|catat|change|update|replace|save)")
+_UNASSERTED = frozenset("apakah apa bagaimana gimana kalau kalo jika andai andaikan seandainya misal misalnya mungkin kata katanya if whether maybe might would could should suppose what how said says".split())
+_DENIALS = _NEGATIONS | {"ngga", "ga", "kagak", "ndak", "cannot"}
+# Orang lain: kalimatnya kabar tentang mereka, kecuali ingatannya memang tentang mereka.
+_OTHERS = frozenset("teman sahabat pacar istri suami anak kakak adik ibu ayah mama papa bos atasan rekan tetangga saudara dia mereka friend boss colleague coworker neighbor brother sister mom dad wife husband partner son daughter he she they".split())
+
+
+def _asserted(message: str, known: set[str]) -> set[str]:
+    """Kata dari bagian pesan yang menyatakan sesuatu; ``known`` = kata di isi baru dan lama.
+
+    shortcut: daftar kata, bukan tata bahasa (orang bernama atau andaian tanpa kata penanda lolos); ganti bila soal uji ingatan menunjukkannya.
+    """
+    def stem(word: str) -> str:
+        return re.sub(r"(ku|mu|nya)$", "", word)
+
+    safe: set[str] = set()
+    topics = {stem(word) for word in known}
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", (message or "").casefold().replace("\u2019", "'")):
+        words = set(re.findall(r"[\w']+", sentence))
+        if "?" in sentence or words & _UNASSERTED or _KEEP.search(sentence) or ({stem(w) for w in words} & _OTHERS) - topics:
+            continue
+        for clause in re.split(r",\s+", sentence):  # "Bean, not Peanut": sangkalan hanya membatalkan klausanya
+            found = set(re.findall(r"[\w']+", clause))
+            if not {w for w in found if w in _DENIALS or w.endswith("n't")} - known:
+                safe |= found
+    return safe
 
 
 # Kata tambahan yang membalik atau mengakhiri arti lama ("no longer" tertangkap lewat "no").
