@@ -403,11 +403,13 @@ def main(argv: list[str] | None = None) -> int:
                 inner = unittest.TestSuite([import_error_test(path.stem, error)])
             suite.addTest(TimedSuite(path.name, inner, timings))
         result: unittest.TestResult = runner_class(
-            stream=sys.stdout, verbosity=1
+            stream=sys.stdout, verbosity=1, durations=25  # 25 tes terlambat di akhir log CI
         ).run(suite)
     # Format tetap untuk diambil dari log CI: MODUL_DURASI <detik> <modul>.
     for name, seconds in sorted(timings.items()):
         print(f"MODUL_DURASI {seconds:.2f} {name}")
+    for name, seconds in sorted(timings.items(), key=lambda item: -item[1])[:25]:
+        print(f"MODUL_TERLAMBAT {seconds:.2f} {name}")
 
     print(
         f"Ringkasan: modul={len(paths)}, test={result.testsRun}, "
