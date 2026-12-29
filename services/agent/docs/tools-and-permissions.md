@@ -301,6 +301,14 @@ subagen, selalu boleh untuk Bot. Fitur yang tersedia diikat per giliran dari daf
 incognito); panduan artifact tidak ada di Telegram, WhatsApp, dan email. Nama tak dikenal dan fitur yang tidak tersedia dijawab sama
 (`unknown_feature`). Semua tool lain tetap dikirim seperti biasa sampai `use_tool` ada (31e.8).
 
+## Pencarian katalog: `find` (31e.8b, `agent_context/lookup.py`)
+Hanya pada profil `lean`. `find(query, limit)` mencari tool sesuai kebutuhan, tool MCP, skill, dan panduan di katalog `agent_context/registry.py`,
+yang diturunkan dari daftar tool giliran itu (sudah disaring Bot, mode Plan, incognito, dan kanal). Hasil paling banyak 10 (bawaan 8): nama,
+jenis, asal, satu kalimat. Entri terlarang dijawab persis seperti yang tidak ada. Deskripsi pihak ketiga dibersihkan dan hasilnya diberi
+penanda data tidak tepercaya. Hanya mencari: tidak menjalankan, memuat, atau mengubah apa pun, dan tidak menghubungi server MCP. Tidak untuk
+subagen, selalu boleh untuk Bot. Peringkatnya kata dan padanan Indonesia-Inggris, tanpa kemiripan makna. `find_skill` dan `tool_search`
+tetap berjalan sampai 31e.15. `main` menyuntikkan `registry.build` ke `lookup.catalog` supaya `lookup` tidak ikut lingkaran impor.
+
 ## Katalog tool malas (15.8-b)
 Bila tool MCP yang tersedia melebihi 40 (`WORKS_LAZY_TOOLS_THRESHOLD`), model tidak menerima puluhan deklarasi MCP; ia melihat tiga tool: `tool_search(query)` (nama dan deskripsi singkat),
 `tool_describe(name)` (skema dan apakah butuh persetujuan), dan `dispatch_action(name, arguments)`. Hasil pencarian/deskripsi ditandai tidak tepercaya (deskripsi berasal dari server pihak ketiga).

@@ -128,6 +128,7 @@ _ROWS: tuple[Tool, ...] = (
     Tool("coding_agent", LOCKED, "coding", "coding_agent", "exec", card=True, plan=False, keywords="coding agent, agen koding",
          marks="approval no_session hide_session taint side_write", reason="External coding agents are started only by the main model, after your approval."),
     Tool("open", LOCKED, "catalog", "open", core=True, marks="bot_always", reason="Features are only opened by the main model."),
+    Tool("find", LOCKED, "catalog", "find", core=True, marks="bot_always", reason="The catalog is only searched by the main model."),
     Tool("tool_search", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("tool_describe", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("dispatch_action", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
@@ -152,7 +153,7 @@ _ROWS: tuple[Tool, ...] = (
     # --- pengingat ---
     Tool("list_personal_reminders", UNLISTED, "reminders", "reminders", keywords="reminder, pengingat", marks="bot_global"),
     Tool("get_personal_reminder", UNLISTED, "reminders", "reminders", keywords="reminder, pengingat", marks="bot_global"),
-    Tool("create_personal_reminder", UNLISTED, "reminders", "reminders", plan=False, keywords="remind me, ingatkan", marks="bot_global"),
+    Tool("create_personal_reminder", UNLISTED, "reminders", "reminders", plan=False, keywords="remind me, ingatkan, reminder, pengingat", marks="bot_global"),
     Tool("update_personal_reminder", UNLISTED, "reminders", "reminders", plan=False, keywords="reminder, pengingat", marks="bot_global"),
     Tool("complete_personal_reminder", UNLISTED, "reminders", "reminders", plan=False, keywords="reminder done, selesai", marks="bot_global"),
     Tool("delete_personal_reminder", UNLISTED, "reminders", "reminders", plan=False, keywords="reminder, pengingat", marks="bot_global"),

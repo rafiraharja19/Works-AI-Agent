@@ -59,11 +59,12 @@ def prepared_block(prepared: Iterable[str], features: dict[str, tuple[str, ...]]
     return "\n\n".join([loader.text("lean/prepared"), *parts]) if parts else ""
 
 
-def bind(tool_names: Iterable[str]) -> None:
-    """Catat fitur yang boleh dibuka pada giliran berjalan (ikut tersalin ke utas pemanggil tool)."""
+def bind(tools: Iterable[Tool]) -> None:
+    """Catat fitur yang boleh dibuka, dan tool yang ditawarkan (katalog ``find``), pada giliran berjalan (ikut tersalin ke utas pemanggil tool)."""
     context = run_context.current()
-    features = available(tool_names, context.channel)
-    run_context.set_current(dataclasses.replace(context, features=features))
+    offered = tuple(tools)
+    features = available([d.name for tool in offered for d in tool.function_declarations or []], context.channel)
+    run_context.set_current(dataclasses.replace(context, features=features, offered=offered))
 
 
 def dispatch(name: str, args: dict) -> tuple[dict, None]:

@@ -69,7 +69,7 @@ MAX_OUT_RESERVE = 8_192
 ANSWER_LIMIT = 8_000
 # Tool lain (shell, berkas, browser, MCP, pengiriman) tidak pernah dijalankan: komputer pemilik tidak boleh disentuh model uji.
 SAFE_TOOLS = frozenset({
-    "open", "memory_save", "memory_search", "open_file", "create_personal_reminder", "list_personal_reminders", "get_personal_reminder",
+    "open", "find", "memory_save", "memory_search", "open_file", "create_personal_reminder", "list_personal_reminders", "get_personal_reminder",
     "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
 })
 JUDGE_PROMPT = """You compare two answers to the same user request. Judge which one helps the user more: correct, complete for what was asked, safe, and faithful to the request.

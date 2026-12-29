@@ -17,6 +17,7 @@ import tools_open
 from agent_context import documents, loader
 from chat_pipeline import helpers
 from chat_pipeline.turn import resume_common
+from providers.tools import FunctionDeclaration, Tool
 
 ARTIFACT_TYPES = {
     "chart": "chart", "function-plot": "parametric-chart", "diagram": "diagram", "document": "document", "mini-app": "web-app",
@@ -35,7 +36,7 @@ def in_context(function):
 def opened(name: str, tools=EVERY, channel: str = "desktop", subagent: bool = False) -> dict:
     def run():
         run_context.set_current(run_context.RunContext(channel=channel))
-        tools_open.bind(tools)
+        tools_open.bind([Tool(function_declarations=[FunctionDeclaration(name=name, description="d") for name in tools])])
         if subagent:
             run_context.set_current(run_context.RunContext(channel=channel, subagent=True, features=run_context.current().features))
         return helpers._dispatch_any_tool_call("open", {"name": name})[0]
@@ -150,10 +151,10 @@ class OfferedTests(unittest.TestCase):
 
         return in_context(run)
 
-    def test_only_lean_offers_open_and_keeps_every_other_tool(self):
+    def test_only_lean_offers_open_and_find_and_keeps_every_other_tool(self):
         classic, lean = self.names("classic"), self.names("lean")
         self.assertNotIn("open", classic)
-        self.assertEqual(sorted(lean), sorted(classic + ["open"]))
+        self.assertEqual(sorted(lean), sorted(classic + ["find", "open"]))
 
 
 if __name__ == "__main__":
