@@ -2,7 +2,9 @@
 
 import asyncio
 import dataclasses
+import json
 import logging
+from contextlib import aclosing
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -27,6 +29,8 @@ from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_a
 from chat_pipeline.finalize import ResponseFinalizer, deserialize_earlier_artifacts, merge_earlier_segments, persist_response, terminal_frame
 from response_segments import validate_persistable
 from chat_pipeline.sse import _sse
+from chat_pipeline.turn import resume_loop
+from chat_pipeline.turn.state import ResumeDeps, ResumeState
 from providers.errors import error_frame_code, upstream_diagnostic, with_reason
 from chat_pipeline.stream_response import _maybe_schedule_auto_continue, _schedule_stream_idle
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
@@ -848,350 +852,114 @@ def _prepare_ask_user_response(
     return {**claimed, "state": claimed_state}
 
 
+def _resume_deps() -> ResumeDeps:
+    """Nama dibaca dari modul ini saat giliran dimulai, jadi tambalan test di sini tetap berlaku."""
+    return ResumeDeps(
+        PATIENT_RETRY_WINDOW_SECONDS=PATIENT_RETRY_WINDOW_SECONDS,
+        _make_agentic_dispatcher=_make_agentic_dispatcher,
+        _local_approval_result=_local_approval_result,
+        advance_active_leaf=advance_active_leaf,
+        begin_rollout_request=begin_rollout_request,
+        continue_agentic_loop=continue_agentic_loop,
+        finalize_pending_tool_call=finalize_pending_tool_call,
+        gated_agentic_stream=gated_agentic_stream,
+        goals=goals,
+        insert_message=insert_message,
+        learning_turn=learning_turn,
+        release_pending_tool_call=release_pending_tool_call,
+        resume_agentic_stream=resume_agentic_stream,
+        save_pending_tool_call=save_pending_tool_call,
+        set_ai_status=set_ai_status,
+        touch_conversation=touch_conversation,
+    )
+
+
+async def _auto_continue_failure_frames(st: ResumeState, exc: Exception):
+    """Jadwalkan percobaan berikutnya bila bisa, lalu kirim bingkai galat."""
+    resumable_state = st.resumable_state
+    task = st.task
+    ac_frame = None
+    if resumable_state is not None:
+        ac_frame = await asyncio.to_thread(
+            _maybe_schedule_auto_continue,
+            conversation={"id": st.conversation_id},
+            incognito=False,
+            side_chat_mode=False,
+            checkpoint_sink=st.checkpoint_sink,
+            user_message_id=task.get("user_message_id"),
+            expected_leaf_id=task.get("expected_leaf_id"),
+            attempt=int(task.get("attempt") or 1),
+            finalizer=st.finalizer,
+            response_outline=st.response_outline,
+            calc_tool_mode=bool(resumable_state.get("calc_tool_mode")),
+            tree_parent_id=resumable_state.get("tree_parent_id"),
+            tree_expected_leaf_id=task.get("expected_leaf_id") or resumable_state.get("tree_expected_leaf_id"),
+            earlier_partial=resumable_state.get("partial_text"),
+            earlier_activity=resumable_state.get("tool_activity"),
+            earlier_artifacts=resumable_state.get("earlier_artifacts"),
+            earlier_switches=st.earlier_switches,
+            current_task_id=task.get("id"),
+        )
+    if st.finalizer is not None:
+        for event in st.finalizer.close_diagram():
+            yield _sse(event)
+    if ac_frame is not None:
+        yield _sse(ac_frame)
+    yield _sse({
+        "type": st.error_type,
+        "message": with_reason("Sorry, auto-continue failed while resuming your message.", exc),
+        "code": await asyncio.to_thread(error_frame_code, exc),
+    })
+
+
 async def _stream_auto_continue_loop(task: dict, protocol_version: int = 2):
     """Lanjutkan checkpoint ``auto_continue`` (``mode == 'resume_loop'``, K31b-1 = Opsi A).
 
     Tidak pernah menjalankan ulang tool berefek samping yang sudah selesai karena seluruh ``tool_result`` telah tersimpan
     di ``resume_state['contents']``. Selalu tunduk pada ``work_mode`` dan ``approval_policy`` asli percakapan.
     """
-    import json
-    from contextlib import aclosing
-    from stream_runtime import aiter_in_thread
-    from tree_mode import enabled as tree_mode_enabled
-    import bot_policy as bot_policy_mod
-    import work_mode as work_mode_mod
-
-    conversation_id = task["conversation_id"]
-    telemetry = ResponseTelemetry()
-    status_settled = False
-    error_type = "response_error" if protocol_version >= 2 else "error"
-    checkpoint_sink: dict[str, Any] = {}
-    policy_ctx_token = None
-    run_ctx_token = None
+    deps = _resume_deps()
+    st = ResumeState(
+        task=task,
+        conversation_id=task["conversation_id"],
+        protocol_version=protocol_version,
+        telemetry=ResponseTelemetry(),
+        error_type="response_error" if protocol_version >= 2 else "error",
+        checkpoint_sink={},
+    )
 
     try:
-        raw_state = json.loads(task.get("resume_state_json") or "{}")
-        resumable_state = validate_auto_continue_state(raw_state)
-        rollout_cohort = begin_rollout_request()
-        if rollout_cohort == COHORT_LEGACY:
-            protocol_version = 1
-            error_type = "error"
-        earlier_switches = [
-            clean for entry in (resumable_state.get("model_switches") or [])
-            if (clean := sanitize_model_switch(entry)) is not None
-        ][:MAX_MODEL_SWITCHES]
-        if earlier_switches:
-            telemetry.model_switches = list(earlier_switches)
-
-        conv_row = await asyncio.to_thread(db.row, "SELECT team_id, bot_id, work_mode FROM conversations WHERE id = ?", (conversation_id,))
-        policy = None
-        if conv_row and conv_row.get("bot_id") is not None:
-            policy = await asyncio.to_thread(bot_policy_mod.resolve_for_conversation, conv_row, run_context.current().channel)
-            policy_ctx_token = run_context.set_current(dataclasses.replace(
-                run_context.current(),
-                conversation_id=conversation_id,
-                team_id=policy.team_id,
-                bot_id=policy.bot_id,
-                bot_policy=policy,
-            ))
-
-        # Selalu ikuti work_mode aktual percakapan (tidak pernah menaikkan hak izin).
-        raw_tainted = resumable_state.get("tainted_by")
-        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None
-        actual_mode = await asyncio.to_thread(work_mode_mod.get, conversation_id)
-        if not work_mode_mod.allowed_for_channel(actual_mode, run_context.current().channel):
-            actual_mode = work_mode_mod.DEFAULT_MODE
-        ctx_now = run_context.current()
-        if tainted_by and ctx_now.task_id:
-            run_context.mark_tainted(tainted_by)
-        merged_outcome = ctx_now.outcome if ctx_now.task_id else (
-            {**ctx_now.outcome, run_context.TAINT_KEY: tainted_by}
-            if tainted_by and not ctx_now.outcome.get(run_context.TAINT_KEY)
-            else ctx_now.outcome
-        )
-        run_ctx_token = run_context.set_current(dataclasses.replace(
-            ctx_now,
-            conversation_id=conversation_id,
-            work_mode=actual_mode,
-            outcome=merged_outcome,
-        ))
-
-        begin_provider_call_count()
-        begin_usage_context("chat", conversation_id)
-        telemetry.record_route_values(
-            route="auto_continue_resume",
-            model=resumable_state.get("model"),
-            task_kind="TEXT",
-        )
-        telemetry.record_rollout(rollout_cohort, protocol_version)
-        telemetry.record_prompt(
-            resumable_state.get("system_instruction"),
-            resumable_state.get("contents", []),
-        )
-
-        await asyncio.to_thread(set_ai_status, conversation_id, STATUS_GENERATING, unread=False)
-        yield _sse({"type": "status", "stage": "generating", "conversation_id": conversation_id})
-
-        v2 = protocol_version >= 2
-        stages = ["generating"]
-        finalizer = ResponseFinalizer(
-            stage_log=stages,
-            protocol_version=protocol_version,
-            telemetry=telemetry,
-            grounding_prefix=_grounding_texts(resumable_state.get("contents")),
-            web_search_tool_names=WEB_SEARCH_TOOL_NAMES,
-            dedupe=_dedupe_by_key,
-        )
-        earlier_partial = resumable_state.get("partial_text")
-        if isinstance(earlier_partial, str) and earlier_partial.strip():
-            finalizer.text_base = len(earlier_partial.strip()) + 2
-
-        agentic_tools = [
-            PERSONAL_REMINDERS_TOOL,
-            WEB_SEARCH_TOOL,
-            CALCULATOR_TOOL,
-            ASK_USER_QUESTION_TOOL,
-        ]
-        agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True, bot_policy=policy)).tools())
-        if await asyncio.to_thread(list_conversation_files, conversation_id):
-            agentic_tools.append(OPEN_FILE_TOOL)
-        if resumable_state.get("calc_tool_mode") is True:
-            agentic_tools.append(calc_tool.CALC_TOOL)
-        agentic_tools = plan_mode.filter_tools(agentic_tools, conversation_id)
-        if plan_mode.is_active(conversation_id):
-            agentic_tools.append(tools_plan.PLAN_TOOL)
-        if policy is not None:
-            agentic_tools = bot_policy_mod.filter_tool_objects(agentic_tools, policy)
-        plan_summary = resumable_state.get("plan_summary")
-        if artifact_tools_enabled() and isinstance(plan_summary, dict):
-            render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
-            if render_tool is not None:
-                agentic_tools.append(render_tool)
-
-        saved_gate = resumable_state.get("quality_gate") or {}
-        resume_gate = GateDecision(
-            str(saved_gate.get("level") or "direct"), tuple(saved_gate.get("reasons") or ())
-        )
-        response_outline = (
-            validate_outline(resumable_state.get("response_outline"))
-            if outline_enabled() and rollout_cohort != COHORT_LEGACY else None
-        )
-
-        retry_pending = False
-        async with aclosing(aiter_in_thread(lambda: gated_agentic_stream(
-            start=lambda: continue_agentic_loop(
-                resumable_state=resumable_state,
-                tool_dispatcher=_make_agentic_dispatcher(risk=str(saved_gate.get("risk") or "low")),
-                tools=agentic_tools,
-                telemetry=telemetry,
-                transient_retries=1,
-                patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
-                checkpoint_sink=checkpoint_sink,
-            ),
-            repair=None,
-            gate=resume_gate,
-            task_class=str(saved_gate.get("task_class") or ""),
-            risk=str(saved_gate.get("risk") or "low"),
-            calculation=bool(saved_gate.get("calculation")),
-            plan=SimpleNamespace(**plan_summary) if isinstance(plan_summary, dict) else None,
-            currentness=str(saved_gate.get("currentness") or ""),
-            web_expected=bool(saved_gate.get("web_expected")),
-            file_info=saved_gate.get("file_info"),
-        ))) as agentic_items:
-            async for item in agentic_items:
-                if isinstance(item, tuple) and item[0] == "__retry_wait__":
-                    retry_pending = True
-                    yield _sse({"type": "status", "stage": "retrying", "attempt": item[2]})
-                    await asyncio.sleep(item[1])
-                    continue
-                if retry_pending:
-                    retry_pending = False
-                    yield _sse({"type": "status", "stage": "generating"})
-                if isinstance(item, tuple) and item[0] == "__gate__":
-                    telemetry.record_quality_gate(item[1])
-                    continue
-                if isinstance(item, tuple) and item[0] == "__paused__":
-                    _, paused_tool_name, paused_args, new_resumable_state = item
-                    for tree_key in ("tree_parent_id", "tree_expected_leaf_id", "tainted_by"):
-                        if resumable_state.get(tree_key) is not None and tree_key not in new_resumable_state:
-                            new_resumable_state[tree_key] = resumable_state[tree_key]
-                    new_resumable_state["work_mode"] = actual_mode
-                    if saved_gate:
-                        new_resumable_state["quality_gate"] = saved_gate
-                    if resumable_state.get("plan_summary"):
-                        new_resumable_state["plan_summary"] = resumable_state["plan_summary"]
-                    if response_outline is not None:
-                        new_resumable_state["response_outline"] = response_outline
-                    earlier_activity = [
-                        entry for entry in (resumable_state.get("tool_activity") or [])
-                        if isinstance(entry, dict) and entry.get("status") not in ("running", "waiting_approval")
-                    ]
-                    if earlier_activity or finalizer.activity.items:
-                        new_resumable_state["tool_activity"] = (earlier_activity + list(finalizer.activity.items))[:100]
-                    combined_partial = "\n\n".join(
-                        p for p in ((earlier_partial or "").strip(), finalizer.accumulated.strip()) if p
-                    )
-                    if combined_partial:
-                        new_resumable_state["partial_text"] = combined_partial[:20000]
-                    carried_artifacts = [
-                        entry for entry in (resumable_state.get("earlier_artifacts") or []) if isinstance(entry, dict)
-                    ] + finalizer.serialized_artifacts()
-                    if carried_artifacts:
-                        new_resumable_state["earlier_artifacts"] = carried_artifacts[:50]
-                    carried_switches = (earlier_switches + list(finalizer.model_switches))[:MAX_MODEL_SWITCHES]
-                    if carried_switches:
-                        new_resumable_state["model_switches"] = carried_switches
-                    for segment_event in finalizer.iter_end_text():
-                        yield _sse(segment_event)
-                    if v2:
-                        for segment_event in finalizer.streamer.finish():
-                            yield _sse(segment_event)
-                    for event in finalizer.close_diagram():
-                        yield _sse(event)
-                    new_pending_id = await asyncio.to_thread(
-                        save_pending_tool_call,
-                        conversation_id=conversation_id,
-                        tool_name=paused_tool_name,
-                        state=new_resumable_state,
-                        questions=paused_args.get("questions"),
-                    )
-                    telemetry.mark_paused()
-                    await asyncio.to_thread(set_ai_status, conversation_id, STATUS_AWAITING_INPUT)
-                    await asyncio.to_thread(goals.mark_waiting, conversation_id)
-                    status_settled = True
-                    yield _sse({
-                        "type": "ask_user_question",
-                        "pending_id": new_pending_id,
-                        "conversation_id": conversation_id,
-                        "questions": paused_args.get("questions", []),
-                    })
-                    return
-
-                for event in finalizer.iter_accept_item(item):
-                    yield _sse(event)
-                if isinstance(item, tuple) and item[0] == "__tool_call__" and item[1] in WEB_SEARCH_TOOL_NAMES:
-                    stages.append("tool_web_search")
-                if isinstance(item, tuple) and item[0] == "__tool_result__" and isinstance(item[2], dict) and item[2].get("auto_source") and "auto_run" not in stages:
-                    stages.append("auto_run")
-                if finalizer.halted:
-                    telemetry.mark_application_stop()
-                    break
-
-        for event in finalizer.iter_end_text():
-            yield _sse(event)
-        for event in finalizer.iter_empty_notice():
-            yield _sse(event)
-        final_events, finalized = finalizer.finalize()
-        earlier_models = deserialize_earlier_artifacts(resumable_state.get("earlier_artifacts"))
-        clean_message = finalized.content
-        artifacts_list = [*earlier_models, *list(finalized.artifacts or [])] if earlier_models else finalized.artifacts
-        persist_segments = merge_earlier_segments(earlier_models, finalized.segments) if (v2 and earlier_models) else finalized.segments
-        for event in final_events:
-            yield _sse(event)
-        if isinstance(earlier_partial, str) and earlier_partial.strip():
-            clean_message = "\n\n".join(part for part in (earlier_partial.strip(), clean_message) if part)
-            if v2:
-                persist_segments = validate_persistable([{"id": "s0", "type": "markdown", "status": "complete", "warnings": [], "text": earlier_partial.strip()}]) + list(persist_segments or [])
-        earlier_activity = [item for item in (resumable_state.get("tool_activity") or []) if isinstance(item, dict) and item.get("status") not in ("running", "waiting_approval")]
-        finalizer.activity.items[:0] = earlier_activity
-        usage_summary = telemetry.message_usage()
-        actual_model = usage_summary.get("actual_model") or resumable_state.get("model")
-        turn_duration = _turn_duration_ms(telemetry)
-        assistant_message = await persist_response(
-            insert_message,
-            conversation_id=conversation_id,
-            role="assistant",
-            content=clean_message,
-            model=actual_model,
-            route="auto_continue_resume",
-            stages=stages + ["saving"],
-            artifacts=[item.model_dump() for item in artifacts_list] if artifacts_list else None,
-            web_sources=finalized.web_sources,
-            images=finalized.images,
-            segments=persist_segments,
-            response_protocol_version=2 if v2 else None,
-            parent_id=resumable_state.get("tree_parent_id") if tree_mode_enabled() else None,
-            usage={**usage_summary, "final_status": "done"},
-            tool_activity=finalizer.activity.items or None,
-            reasoning=finalizer.reasoning or None,
-            reasoning_duration_ms=finalizer.reasoning_duration_ms,
-            reasoning_text_offset=finalizer.reasoning_offset,
-        )
-        if tree_mode_enabled():
-            await asyncio.to_thread(
-                advance_active_leaf,
-                conversation_id,
-                task.get("expected_leaf_id") or resumable_state.get("tree_expected_leaf_id"),
-                assistant_message["id"],
-            )
-        await asyncio.to_thread(touch_conversation, conversation_id)
-        await asyncio.to_thread(set_ai_status, conversation_id, STATUS_IDLE, unread=True)
-        status_settled = True
-        yield _sse(terminal_frame(protocol_version, {
-            "segments": persist_segments,
-            "artifacts": [item.model_dump(mode="json") for item in artifacts_list] if v2 and artifacts_list else None,
-            "conversation_id": conversation_id,
-            "message_id": assistant_message["id"],
-            "created_at": assistant_message.get("created_at"),
-            "model": actual_model,
-            "route": "auto_continue_resume",
-            "sources": None,
-            "web_sources": finalized.web_sources,
-            "images": finalized.images,
-            "message": clean_message,
-            "file_uris": [],
-            "save_failed": False,
-            **({"duration_ms": turn_duration} if turn_duration is not None else {}),
-        }, include_v1_protocol_fields=True))
-        telemetry.mark_final(clean_message)
+        st.resumable_state = validate_auto_continue_state(json.loads(task.get("resume_state_json") or "{}"))
+        async with aclosing(resume_loop.context(st, deps)) as frames:
+            async for frame in frames:
+                yield frame
+        async with aclosing(resume_loop.run(st, deps)) as frames:
+            async for frame in frames:
+                yield frame
+        if st.stopped:
+            return
+        async with aclosing(resume_loop.save(st, deps, _turn_duration_ms)) as frames:
+            async for frame in frames:
+                yield frame
 
     except asyncio.CancelledError:
-        telemetry.mark_cancelled()
+        st.telemetry.mark_cancelled()
         raise
     except Exception as exc:
-        telemetry.mark_error(exc)
+        st.telemetry.mark_error(exc)
         diag = upstream_diagnostic(exc)
         logger.error("AUTO-CONTINUE RESUME ERROR: %s%s", type(exc).__name__, f" ({diag})" if diag else "")
         _log_exception_frames()
-        ac_frame = None
-        if "resumable_state" in locals():
-            ac_frame = await asyncio.to_thread(
-                _maybe_schedule_auto_continue,
-                conversation={"id": conversation_id},
-                incognito=False,
-                side_chat_mode=False,
-                checkpoint_sink=checkpoint_sink,
-                user_message_id=task.get("user_message_id"),
-                expected_leaf_id=task.get("expected_leaf_id"),
-                attempt=int(task.get("attempt") or 1),
-                finalizer=locals().get("finalizer"),
-                response_outline=locals().get("response_outline"),
-                calc_tool_mode=bool(resumable_state.get("calc_tool_mode")),
-                tree_parent_id=resumable_state.get("tree_parent_id"),
-                tree_expected_leaf_id=task.get("expected_leaf_id") or resumable_state.get("tree_expected_leaf_id"),
-                earlier_partial=resumable_state.get("partial_text"),
-                earlier_activity=resumable_state.get("tool_activity"),
-                earlier_artifacts=resumable_state.get("earlier_artifacts"),
-                earlier_switches=locals().get("earlier_switches"),
-                current_task_id=task.get("id"),
-            )
-        if "finalizer" in locals():
-            for event in finalizer.close_diagram():
-                yield _sse(event)
-        if ac_frame is not None:
-            yield _sse(ac_frame)
-        yield _sse({
-            "type": error_type,
-            "message": with_reason("Sorry, auto-continue failed while resuming your message.", exc),
-            "code": await asyncio.to_thread(error_frame_code, exc),
-        })
+        async with aclosing(_auto_continue_failure_frames(st, exc)) as frames:
+            async for frame in frames:
+                yield frame
     finally:
-        if run_ctx_token is not None:
-            run_context._current.reset(run_ctx_token)
-        if policy_ctx_token is not None:
-            run_context._current.reset(policy_ctx_token)
-        if "finalizer" in locals():
-            finalizer.close_diagram()
-        if not status_settled:
-            _schedule_stream_idle(conversation_id)
-        telemetry.emit()
+        if st.run_ctx_token is not None:
+            run_context._current.reset(st.run_ctx_token)
+        if st.policy_ctx_token is not None:
+            run_context._current.reset(st.policy_ctx_token)
+        if st.finalizer is not None:
+            st.finalizer.close_diagram()
+        if not st.status_settled:
+            _schedule_stream_idle(st.conversation_id)
+        st.telemetry.emit()
