@@ -127,6 +127,7 @@ _ROWS: tuple[Tool, ...] = (
          marks="approval no_session hide_session taint", reason="The Works browser is configured only by the main model, with your approval."),
     Tool("coding_agent", LOCKED, "coding", "coding_agent", "exec", card=True, plan=False, keywords="coding agent, agen koding",
          marks="approval no_session hide_session taint side_write", reason="External coding agents are started only by the main model, after your approval."),
+    Tool("open", LOCKED, "catalog", "open", core=True, marks="bot_always", reason="Features are only opened by the main model."),
     Tool("tool_search", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("tool_describe", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("dispatch_action", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
@@ -171,6 +172,24 @@ _ROWS: tuple[Tool, ...] = (
 )
 
 TOOLS: dict[str, Tool] = {tool.name: tool for tool in _ROWS}
+
+# Fitur berupa kelompok tool yang bisa dibuka dengan ``open`` (31e.7a, §4.5); panduannya ``agent_context/rules/guides/<nama>.md``.
+FEATURE_TOOLS: dict[str, tuple[str, ...]] = {
+    "reminder": tuple(tool.name for tool in _ROWS if tool.group == "reminders"),
+    "schedule": ("schedule_manage",),
+    "send_message": ("send_message",),
+    "vault": ("vault_list", "vault_fill"),
+    "text_to_speech": ("text_to_speech",),
+    "browser": ("browser_manage",),
+    "execute_code": ("execute_code",),
+    "process": ("process_manage",),
+    "view_image": ("view_image",),
+    "coding_agent": ("coding_agent",),
+    "session_search": ("session_search",),
+    "skill": tuple(tool.name for tool in _ROWS if tool.group == "skills"),
+    "connection": ("request_connection", "request_secret"),
+    "delegate": ("delegate",),
+}
 
 
 def marked(mark: str) -> tuple[str, ...]:

@@ -26,11 +26,12 @@ from schemas import ContextResult, FileContext, RouteResult
 HERE = Path(__file__).resolve().parent
 RECORDING = HERE / "evaluation" / "prompt_recording_lean_31e6.json.gz"
 LEAN = {"AI_CONTEXT_PROFILE": "lean"}
-LIMITS = {"roles/": 150, "styles/": 80, "modes/": 80, "language/": 80}
+LIMITS = {"roles/": 150, "styles/": 80, "modes/": 80, "language/": 80, "guides/": 500}
 RULE_FILES = (
     "core/entry", "core/answer", "core/act", "core/find",
     "styles/short", "styles/balanced", "styles/detailed",
     "modes/plan", "modes/side-chat", "modes/first-chat",
+    "guides/artifact",
     "language/fixed", "roles/bot",
 )
 BOT = {
@@ -90,13 +91,19 @@ class ProfileTests(unittest.TestCase):
 
 
 class AssemblyTests(unittest.TestCase):
-    def test_core_opens_every_prompt_and_find_waits_for_open(self):
+    def test_core_opens_every_prompt_and_the_feature_list_waits_for_open(self):
         for message in ("halo", "dosis obat ini untuk anak berapa?", "hitung 12% dari 850000"):
             result = build(message)
             self.assertTrue(result.system_instruction.startswith(assembler.core_text()), message)
             self.assertIn("health, safety, law, or money", stable(result))
             self.assertNotIn("`open`", result.system_instruction)
             self.assertEqual(result.prompt_version, "lean-1")
+
+    def test_the_feature_list_is_in_the_fixed_part_when_open_is_offered(self):
+        result = build("halo", tool_names=["open", "create_personal_reminder"])
+        self.assertIn(loader.text("core/find") + "\n- reminder: ", stable(result))
+        self.assertIn("\n- chart: ", stable(result))
+        self.assertNotIn("\n- send_message: ", stable(result))
 
     def test_nothing_before_the_cache_boundary_changes_with_the_message(self):
         preferences = account_memory.render_preferences_block({"response_length": "short", "response_language": "en"})
@@ -222,6 +229,18 @@ class LeanRecordingTests(unittest.TestCase):
         for prefix in ("bot/", "bos/", "bot-jadwal/"):
             names = [name for name in self.sent if name.startswith(prefix)]
             self.assertEqual([name for name in names if "a Bot in Works. Team: Tim Uji." not in self.sent[name]], [], prefix)
+
+    def test_the_feature_list_follows_the_turn(self):
+        find = loader.text("core/find")
+        for name, text in self.sent.items():
+            group = name.split("/")[0]
+            if group in ("subagen", "build"):
+                self.assertNotIn(find, text, name)
+            else:
+                self.assertIn(find, text, name)
+                self.assertEqual("\n- chart: " in text, group not in ("telegram", "whatsapp"), name)
+                if group == "plan":
+                    self.assertNotIn("\n- send_message: ", text, name)
 
     def test_prefix_of_plain_chats_is_the_same_for_every_message(self):
         prefixes = {text.split(CACHE_BOUNDARY)[0] for name, text in self.sent.items() if name.startswith("chat/")}

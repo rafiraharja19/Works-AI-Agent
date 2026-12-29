@@ -20,7 +20,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 1 | Rule text for an agent lives only in `agent_context/rules/*.md`. No new prompt text in Python. Internal task prompts (summaries, judges, learning) are exempt | test | partial (31e.4), see below |
 | 2 | Rule files are English, one topic each, with no conditions or loops. Placeholders come from the loader's allowlist | test, review for wording | partial (31e.4), see below |
 | 3 | One rule has one home. Link or select it; never copy it | review | now (`rules/classic/` exempt until 31e.15) |
-| 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 (`lean` only; `core/find.md` is sent from 31e.7) |
+| 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 (`lean` only; `core/find.md` is sent together with `open`, from 31e.7a) |
 | 5 | Token limits are fixed per file kind. Raising the `core/` (600, owner 2026-12-29) or core-tool limit needs the owner's approval | test | 31e.6 (`lean` rule files; the core-tool limit is not tested yet) |
 | 6 | Permission is enforced in Python, never by rule text | test | now |
 | 7 | Every tool has one row in `tool_registry.py`. No other module keeps its own list of tool names for permission decisions | test | partial (31e.3), see below |
