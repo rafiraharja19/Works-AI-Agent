@@ -685,7 +685,7 @@ def run_subagent(
         bot_policy=parent.bot_policy,
         route=parent.route,
         # Full access anak mengikuti giliran induk: mode awal dan taint induk ikut turun (31d.1).
-        outcome={key: parent.outcome[key] for key in (work_mode.TURN_MODE_KEY, run_context.TAINT_KEY) if key in parent.outcome},
+        outcome={key: parent.outcome[key] for key in (work_mode.TURN_MODE_KEY, run_context.TAINT_KEY, assembler.PROFILE_KEY) if key in parent.outcome},
     )
     policy = parent.bot_policy
     if policy is not None:  # subagen tidak boleh lebih luas daripada Bot induknya (31d.1); folder dan mode ikut lewat context

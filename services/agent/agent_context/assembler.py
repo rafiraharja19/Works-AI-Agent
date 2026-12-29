@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from typing import Callable, Iterable, Mapping, Optional
 
+import run_context
 from agent_context.loader import text as rule_text
 
 CORE_MAX_TOKENS = 600  # seluruh core/, termasuk find.md; dinaikkan dari 400 oleh pemilik (2026-12-29)
@@ -52,9 +53,26 @@ def env_profile() -> Optional[str]:
 saved_profile: Callable[[], str] = lambda: "classic"
 
 
+PROFILE_KEY = "context_profile"
+
+
 def context_profile() -> str:
-    """``lean`` atau ``classic`` (bawaan). Env menang; selain itu pilihan di Settings › Developer (31e.11c2)."""
-    return env_profile() or saved_profile()
+    """``lean`` atau ``classic`` (bawaan). Env menang; selain itu pilihan di Settings › Developer (31e.11c2).
+
+    Dalam satu giliran nilainya beku sejak pertama dibaca; di luar giliran dibaca langsung.
+    """
+    context = run_context.current()
+    value = context.outcome.get(PROFILE_KEY) or env_profile() or saved_profile()
+    if context.task_id:  # konteks bawaan (tanpa giliran) dipakai bersama: jangan ditulis
+        return context.outcome.setdefault(PROFILE_KEY, value)
+    return value
+
+
+def pin_profile(value: object) -> None:
+    """Lanjutan kartu memakai profil saat giliran dimulai; kartu tanpa catatan memakai pilihan sekarang."""
+    context = run_context.current()
+    if context.task_id and value in ("lean", "classic"):
+        context.outcome[PROFILE_KEY] = value
 
 
 def is_lean() -> bool:

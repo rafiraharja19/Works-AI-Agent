@@ -5,6 +5,7 @@ import dataclasses
 from contextlib import aclosing
 
 import bot_policy as bot_policy_mod
+from agent_context import assembler
 import run_context
 import work_mode as work_mode_mod
 from chat_pipeline.finalize import persist_response, terminal_frame
@@ -71,6 +72,7 @@ async def context(st: ResumeState, deps: ResumeDeps):
         task_kind="TEXT",
     )
     telemetry.record_rollout(st.rollout_cohort, st.protocol_version)
+    assembler.pin_profile(resumable_state.get(assembler.PROFILE_KEY))
     telemetry.record_prompt(
         resumable_state.get("system_instruction"),
         resumable_state.get("contents", []),

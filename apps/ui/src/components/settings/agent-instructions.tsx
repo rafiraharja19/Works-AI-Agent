@@ -80,7 +80,7 @@ function Answer({ answer }: { answer: InstructionsAnswer }) {
     <PaneBlock>
       <UnstyledButton className="flex w-full items-center gap-2 rounded-md text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-medium break-words">{head}</span>
+          <span className="text-callout font-medium break-words">{head}</span>
           <span className="text-footnote text-muted-foreground">{summary}</span>
         </span>
         <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden />

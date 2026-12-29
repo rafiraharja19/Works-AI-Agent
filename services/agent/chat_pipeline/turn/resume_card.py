@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from typing import Any, Optional
 
 import bot_policy as bot_policy_mod
+from agent_context import assembler
 import run_context
 import steer_inbox
 import tools_connect
@@ -94,6 +95,7 @@ async def context(st: ResumeState, deps: ResumeDeps):
         task_kind="TEXT",
     )
     telemetry.record_rollout(st.rollout_cohort, st.protocol_version)
+    assembler.pin_profile(resumable_state.get(assembler.PROFILE_KEY))
     telemetry.record_prompt(
         resumable_state.get("system_instruction"),
         resumable_state.get("contents", []),
