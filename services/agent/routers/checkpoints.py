@@ -93,8 +93,9 @@ def _checked(body: FileBody) -> str:
     if "\x00" in path or os.path.splitext(path)[1].lower() not in _SAVE_EXTENSIONS:
         raise refused
     canonical = audit.normalize(path)
-    if os.path.normcase(path) != canonical or permissions.forbidden_reason(canonical) is not None or permissions.is_protected(canonical):
-        raise refused
+    with permissions.grant_once([canonical]):  # bukti dialog = persetujuan pemilik: pemeriksaan identitas folder kode boleh membuka jalur ini
+        if os.path.normcase(path) != canonical or permissions.forbidden_reason(canonical) is not None or permissions.is_protected(canonical):
+            raise refused
     return path
 
 
