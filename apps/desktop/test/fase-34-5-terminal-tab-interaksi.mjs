@@ -15,7 +15,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { freePort, killProcessTree, waitForPage, waitForStableBox } from "./cdp.mjs";
+import { descendants, freePort, killProcessTree, waitForPage, waitForStableBox } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -41,7 +41,11 @@ delete env.ELECTRON_RUN_AS_NODE;
 
 const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
 let page;
-const ev = (expr) => page.evaluate(expr);
+const ev = (expr) =>
+  page.evaluate(expr).catch((error) => {
+    // "timeout CDP" saja tidak menunjuk langkah mana yang macet.
+    throw /timeout CDP/.test(error.message) ? new Error(`${error.message}: ${expr.slice(0, 160)}`) : error;
+  });
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push({ name, ok: Boolean(ok) });
@@ -141,18 +145,14 @@ async function typeLine(text) {
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
 }
 const screenText = () => ev(`document.querySelector(".xterm-rows")?.innerText ?? ""`);
+// "running" hanya berarti PTY dibuka. Dengan -NoLogo keluaran pertama adalah prompt (bentuknya ikut profil pengguna).
+const promptShown = () => waitFor(async () => /\S/.test(await screenText()), 30_000);
 const paneStatus = () => ev(`document.querySelector("[data-terminal-pane]")?.getAttribute("data-terminal-status")`);
 
 /** Semua keturunan proses Electron utama yang berupa shell/console (untuk bukti 0 proses yatim). */
 function shellDescendants() {
-  const json = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name | ConvertTo-Json -Compress"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  const all = JSON.parse(json);
-  const kids = new Map();
-  for (const p of all) (kids.get(p.ParentProcessId) ?? kids.set(p.ParentProcessId, []).get(p.ParentProcessId)).push(p);
-  const out = [];
-  const walk = (pid) => { for (const p of kids.get(pid) ?? []) { out.push(p); walk(p.ProcessId); } };
-  walk(electron.pid);
-  return out.filter((p) => /^(powershell|pwsh|cmd|bash|wsl|OpenConsole)\.exe$/i.test(p.Name));
+  const json = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,@{n='Born';e={[long]$_.CreationDate.Ticks}} | ConvertTo-Json -Compress"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return descendants(JSON.parse(json), electron.pid).filter((p) => /^(powershell|pwsh|cmd|bash|wsl|OpenConsole)\.exe$/i.test(p.Name));
 }
 
 async function startTerminalTab(tabId) {
@@ -199,9 +199,10 @@ try {
 
     // (a) klik memulai PowerShell asli, ketik perintah, baca keluaran
     check(`[${theme}] klik memulai sesi`, await startTerminalTab("tab-term"));
-    await sleep(1_500);
+    check(`[${theme}] prompt shell tampil`, await promptShown());
     await typeLine("Write-Output ('works-' + (30+4) + '-ok')");
-    check(`[${theme}] keluaran perintah terbaca di xterm`, await waitFor(async () => /works-34-ok/.test(await screenText()), 15_000));
+    const echoed = await waitFor(async () => /works-34-ok/.test(await screenText()), 15_000);
+    check(`[${theme}] keluaran perintah terbaca di xterm`, echoed, echoed ? "" : JSON.stringify({ status: await paneStatus(), fokus: await ev(`document.activeElement?.className ?? ""`), layar: (await screenText()).slice(-600) }));
     const termBg = await ev(`getComputedStyle(document.querySelector(".xterm-scrollable-element") ?? document.body).backgroundColor`);
     const tokenBg = await ev(`(() => { const d = document.createElement("div"); d.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; })()`);
     termBgs[theme] = termBg;
@@ -222,7 +223,11 @@ try {
     const t0 = Date.now();
     let worstGap = 0;
     let last = Date.now();
-    const ok = await waitFor(async () => { const now = Date.now(); worstGap = Math.max(worstGap, now - last); last = now; return /selesai-banjir/.test(await screenText()); }, 90_000);
+    const ok = await waitFor(async () => {
+      const now = Date.now(); worstGap = Math.max(worstGap, now - last); last = now;
+      // Baris utuh: gema perintah yang diketik juga memuat "selesai-banjir".
+      return /^selesai-banjir\s*$/m.test(await screenText());
+    }, 90_000);
     check(`[${theme}] keluaran besar selesai tanpa membekukan renderer (jeda terburuk ${worstGap} ms, ${Date.now() - t0} ms)`, ok && worstGap < 3_000);
 
     // (b) menu + dengan daftar shell terpasang
@@ -243,7 +248,7 @@ try {
     // (d) split 2 pane: chat + terminal
     await open({ theme, layout: layoutModel({ convId, split: true, terminals: tabs }) });
     check(`[${theme}] terminal di split 2 pane`, await startTerminalTab("tab-term") && (await has("[data-terminal-pane]")));
-    await sleep(1_200);
+    await promptShown();
     await typeLine("Write-Output 'split-ok'");
     await waitFor(async () => /split-ok/.test(await screenText()), 10_000);
     await shot(`d-split-2-pane-${theme}`);

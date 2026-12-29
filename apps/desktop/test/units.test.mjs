@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { descendants } from "./cdp.mjs";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { allowUnload, confirmUnsaved, quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
@@ -1228,4 +1229,11 @@ test("34.19f S2: muat ulang dengan suntingan bertanya, yang sudah disetujui dilo
   assert.equal(yes.allowed, true);
   assert.equal(yes.asked[0].message, "There are unsaved file changes. Reload without saving?");
   assert.deepEqual(yes.asked[0].buttons, ["Reload without saving", "Cancel"]);
+});
+
+test("descendants: PID induk yang dipakai ulang tidak membuat siklus atau keturunan palsu", () => {
+  const p = (ProcessId, ParentProcessId, Born) => ({ ProcessId, ParentProcessId, Born });
+  // 10 (app) -> 11 -> 12. Induk asli 10 sudah mati dan PID-nya (12) dipakai ulang oleh cucunya; 13 yatim lama yang induknya dulu ber-PID 11.
+  const all = [p(10, 12, 100), p(11, 10, 200), p(12, 11, 300), p(13, 11, 50)];
+  assert.deepEqual(descendants(all, 10).map((x) => x.ProcessId), [11, 12]);
 });

@@ -213,3 +213,22 @@ export function killProcessTree(child) {
     // abaikan
   }
 }
+
+/**
+ * Keturunan `rootPid` dari daftar `{ ProcessId, ParentProcessId, Born }`. Windows tidak membersihkan `ParentProcessId` saat
+ * induk mati dan PID dipakai ulang, jadi: anak tidak mungkin lebih tua dari induknya, dan tiap proses dihitung sekali.
+ */
+export function descendants(all, rootPid) {
+  const seen = new Set([rootPid]);
+  const queue = all.filter((p) => p.ProcessId === rootPid);
+  const out = [];
+  for (const parent of queue) {
+    for (const p of all) {
+      if (p.ParentProcessId !== parent.ProcessId || seen.has(p.ProcessId) || p.Born < parent.Born) continue;
+      seen.add(p.ProcessId);
+      queue.push(p);
+      out.push(p);
+    }
+  }
+  return out;
+}
