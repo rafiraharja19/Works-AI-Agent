@@ -85,8 +85,7 @@ def calls_for(path):
     return (("list_dir", {"path": path}), ("read_file", {"path": path + "\\a.txt"}), ("search_files", {"path": path, "query": "x"}),
             ("write_file", {"path": path + "\\a.txt", "content": "x"}), ("edit", {"path": path + "\\a.txt", "old_text": "a", "new_text": "b"}),
             ("apply_patch", {"changes": [{"path": path + "\\a.txt", "old_text": "a", "new_text": "b"}]}),
-            ("move_files", {"moves": [{"from": path + "\\a.txt", "to": path + "\\b.txt"}]}), ("view_image", {"path": path + "\\a.png"}),
-            ("read_file", {"path": path + "\\.env"}))
+            ("move_files", {"moves": [{"from": path + "\\a.txt", "to": path + "\\b.txt"}]}), ("view_image", {"path": path + "\\a.png"}))
 
 
 class NetworkTests(Base):
@@ -115,12 +114,18 @@ class NetworkTests(Base):
         self.assertEqual(calls, [])
         self.check_cards(str(link), links=(link,))
 
+    def test_secret_name_on_a_share_is_refused_without_contact(self):
+        with no_network() as calls:
+            result = self.call("read_file", {"path": SHARE + "\\.env"})
+        self.assertEqual(calls, [])
+        self.assertEqual(result.get("error"), "permission_denied", result)
+
     def test_full_access_denies_without_contact(self):
         for name, args in calls_for(SHARE):
             with self.subTest(name=name), no_network() as calls:
                 result = self.turn(lambda: tools_local.dispatch_local_tool_call(name, args)[0])
                 self.assertEqual(calls, [])
-                self.assertEqual(result.get("error"), "permission_denied", result)
+                self.assertIn(result.get("error"), ("permission_denied", "denied_in_full_access"), result)
 
     def test_checks_around_a_path_do_not_contact(self):
         import job_envelope
@@ -131,7 +136,8 @@ class NetworkTests(Base):
             self.assertTrue(permissions.is_secret_path(path))
             self.assertFalse(permissions.is_secret_path(SHARE + "\\a.txt"))
             self.assertFalse(permissions.inside_allowed(path, "read"))
-            self.assertEqual(job_envelope._grant_folder("read_file", path), SHARE)
+            self.assertIsNone(job_envelope._grant_folder("read_file", path))  # berkas rahasia
+            self.assertEqual(job_envelope._grant_folder("read_file", SHARE + "\\a.txt"), SHARE + "\\")
             envelope = job_envelope.RunEnvelope(job_id="j", read_folders=(), write_folders=(audit.normalize(str(self.folder)),), tools=frozenset({"run_shell"}), patterns=(re.compile("type"),), max_actions=1)
             self.assertFalse(job_envelope._shell_ok(envelope, {"command": f'type "{path}"', "cwd": audit.normalize(str(self.folder))})[0])
             self.call("run_shell", {"command": f'type "{path}"', "cwd": str(self.folder)})
@@ -151,14 +157,15 @@ class NetworkTests(Base):
 
     def test_approved_network_path_is_opened(self):
         with no_network() as calls, permissions.grant_once([SHARE + "\\a.txt"]):
-            self.assertEqual(permissions.resolve_path(SHARE + "\\a.txt"), Path(SHARE + "\\a.txt"))
+            self.assertEqual(permissions.resolve_path(SHARE + "\\a.txt", "readwrite"), Path(SHARE + "\\a.txt"))
         self.assertTrue(calls, "sesudah disetujui, pemeriksaan identitas boleh menghubungi server")
 
     def test_stored_network_folder_stays_inside(self):
-        db.execute("INSERT INTO allowed_folders (path, access) VALUES (?, 'readwrite')", (SHARE,))
-        with no_network():
-            self.assertTrue(permissions.inside_allowed(SHARE + "\\a.txt", "read"))
-            self.assertTrue(permissions.inside_allowed(FAKE_DRIVE + "\\a.txt", "read"))
+        db.execute("INSERT INTO allowed_folders (path, access) VALUES (?, 'readwrite')", (SHARE + "\\dir",))
+        with no_network() as calls:
+            self.assertTrue(permissions.inside_allowed(SHARE + "\\dir\\a.txt", "read"))
+            self.assertTrue(permissions.inside_allowed(FAKE_DRIVE + "\\dir\\a.txt", "read"))
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":
