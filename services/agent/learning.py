@@ -370,14 +370,26 @@ def learned_for_messages(message_ids: list[str]) -> dict[str, list[dict[str, Any
             result = json.loads(row["result"]) if isinstance(row.get("result"), str) and row["result"] else (row.get("result") or {})
         except ValueError:
             continue
-        if row["status"] == "rejected":
+        if row["status"] == "rejected" or (row["kind"] == "memory" and not payload.get("content")):  # kosong = sudah dilupakan
             continue
         summary = str(payload.get("content") if row["kind"] == "memory" else payload.get("name") or "")[:160]
         item = {"proposal_id": row["id"], "kind": row["kind"], "summary": summary, "status": row["status"]}
         if isinstance(result, dict) and result.get("memory_id"):
             item["memory_id"] = result["memory_id"]
+        if row["status"] == "approved" and payload.get("replaces_text"):
+            item["replaced"] = str(payload["replaces_text"])[:160]
+        if isinstance(result, dict) and result.get("undone"):
+            item["undone"] = True
         grouped.setdefault(row["message_id"], []).append(item)
     return grouped
+
+
+def learned_for_conversation(conversation_id: str) -> dict[str, list[dict[str, Any]]]:
+    """31e.11b4: hasil belajar terbaru percakapan ini, ikut baris percakapan yang dipoll (belajar per sesi selesai sesudah stream ditutup)."""
+    rows = db.rows("SELECT message_id FROM learning_proposals WHERE conversation_id = ? AND message_id IS NOT NULL ORDER BY id DESC LIMIT 20", (conversation_id,))
+    ids = sorted({row["message_id"] for row in rows})
+    grouped = learned_for_messages(ids)
+    return {message_id: grouped.get(message_id, []) for message_id in ids}  # kosong = klien menghapus barisnya
 
 
 def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
@@ -591,7 +603,10 @@ def _auto_save_memory(
             agent_memory.reinforce(similar["id"], idea.importance)
             _reject(idea, "paraphrase_merged", trigger, conversation_id)
             return None
-    proposal = _store("memory", {"content": content, "kind": kind, "importance": idea.importance}, trigger, conversation_id)
+    payload = {"content": content, "kind": kind, "importance": idea.importance}
+    if replaced is not None:
+        payload["replaces_text"] = redact_secrets(replaced["content"])
+    proposal = _store("memory", payload, trigger, conversation_id)
     memory = agent_memory.add(content, kind, importance=idea.importance, source="extraction", conversation_id=conversation_id, origin=origin, expires_at=expires_at)
     result = {"memory_id": memory["id"], "duplicate": memory["duplicate"], "auto": True}
     if replaced is not None:
@@ -631,7 +646,7 @@ def _update_bot_line(
         if version is None:
             return False, None
         # Id semu: tombol Undo kartu belajar (``DELETE /api/memories/{id}?undo=true``) mengembalikan revisi ini.
-        proposal = _store("memory", payload, trigger, conversation_id)
+        proposal = _store("memory", payload | {"replaces_text": redact_secrets(old)}, trigger, conversation_id)
         decided = _decide(proposal["id"], "approved", {"memory_id": f"bot_line:{bot_id}:{version}", "auto": True})
     try:
         from store import audit

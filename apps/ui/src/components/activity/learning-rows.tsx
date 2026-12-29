@@ -51,12 +51,12 @@ function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
   const item = items[0]!;
   if (item.kind === "skill") return <Row icon={Sparkles} text={`Suggested a skill: ${item.summary}`} action={{ label: "Review", onClick: review }} />;
   if (item.status === "approved" && item.memoryId) {
-    if (undo === "done") return <Row icon={Brain} text={`Forgot: ${item.summary}`} />;
+    if (undo === "done" || item.undone) return <Row icon={Brain} text={item.replaced ? `Restored: ${item.replaced}` : `Forgot: ${item.summary}`} />;
     const memoryId = item.memoryId;
     return (
       <Row
         icon={Brain}
-        text={`Remembered: ${item.summary}`}
+        text={`${item.replaced ? "Updated" : "Remembered"}: ${item.summary}`}
         action={{
           label: "Undo",
           disabled: undo === "busy",

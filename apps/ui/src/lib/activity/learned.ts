@@ -7,6 +7,10 @@ export type LearnedItem = {
   summary: string;
   status: "pending" | "approved";
   memoryId?: string;
+  /** Teks ingatan lama yang digantikan. */
+  replaced?: string;
+  /** Sudah di-Undo (dicatat server), jadi tidak ditawarkan lagi. */
+  undone?: boolean;
 };
 
 export function parseLearned(raw: unknown): LearnedItem[] | undefined {
@@ -23,6 +27,8 @@ export function parseLearned(raw: unknown): LearnedItem[] | undefined {
       summary: typeof item.summary === "string" ? item.summary : "",
       status: item.status,
       ...(typeof item.memory_id === "string" && item.memory_id ? { memoryId: item.memory_id } : {}),
+      ...(item.undone === true ? { undone: true } : {}),
+      ...(typeof item.replaced === "string" && item.replaced ? { replaced: item.replaced } : {}),
     });
   }
   return items.length > 0 ? items : undefined;

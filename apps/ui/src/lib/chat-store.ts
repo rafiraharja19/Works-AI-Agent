@@ -1270,6 +1270,14 @@ const STATUS_POLL_MS = 4000;
 let statusSyncRefs = 0;
 let statusSyncTeardown: (() => void) | null = null;
 
+function applyLearned(conversationId: string, byMessage: Record<string, unknown> | undefined) {
+  for (const [messageId, raw] of Object.entries(byMessage ?? {})) {
+    const learned = parseLearned(raw);
+    const message = state.messages.find((item) => item.id === messageId);
+    if (message && JSON.stringify(message.learned) !== JSON.stringify(learned)) patchMessage(messageId, { learned }, conversationId);
+  }
+}
+
 /**
  * Polling ringan backend lokal agar lampu status sidebar berubah tanpa muat ulang. Dihitung referensi: banyak pemanggil
  * berbagi satu timer; tab tersembunyi tidak melakukan polling.
@@ -1286,6 +1294,8 @@ export function startConversationStatusSync(): () => void {
       try {
         const row = await getConversation(activeId);
         const current = state.activeConversation;
+        // 31e.11b4: belajar per sesi selesai sesudah stream ditutup; barisnya datang lewat polling ini.
+        if (row && state.conversationId === activeId) applyLearned(activeId, row.learned);
         if (
           row &&
           !deletedConversationIds.has(row.id) &&

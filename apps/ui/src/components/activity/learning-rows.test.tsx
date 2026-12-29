@@ -51,6 +51,15 @@ describe("LearningRows (14b.9f)", () => {
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/api/memories/m1?undo=true"))).toBe(true); // bukan lupakan seluruh riwayat
   });
 
+  it("ingatan yang menggantikan yang lama: 'Updated: …', dan Undo menampilkan 'Restored: <yang lama>'", async () => {
+    stubBackend({ "DELETE /api/memories/m2": { removed: true } });
+    const learned = parseLearned([{ proposal_id: 4, kind: "memory", summary: "You now use pnpm, not npm.", status: "approved", memory_id: "m2", replaced: "You use npm for every project." }]);
+    renderWithApp(<LearningRows learned={learned} />);
+    expect(await screen.findByText("Updated: You now use pnpm, not npm.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(screen.getByText("Restored: You use npm for every project.")).toBeTruthy());
+  });
+
   it.each([
     ["usulan memori ke halaman Memory bagian usulan", [{ proposalId: 3, kind: "memory", summary: "Rapat Senin", status: "pending" }], "#/memory?section=suggested"],
     ["usulan skill yang belum diajukan ke antrean Skills & tools (Inbox tidak memuatnya)", [{ proposalId: 2, kind: "skill", summary: "deploy", status: "pending" }], "#/skills-tools?section=waiting"],
@@ -73,6 +82,16 @@ describe("LearningRows (14b.9f)", () => {
       />,
     );
     expect(await screen.findByText("Learned 2 things")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("yang sudah di-Undo (catatan server) tampil Restored atau Forgot tanpa tombol Undo", async () => {
+    const base = { proposal_id: 1, kind: "memory", status: "approved", memory_id: "m", undone: true };
+    renderWithApp(<LearningRows learned={parseLearned([{ ...base, summary: "Uses pnpm", replaced: "Uses npm" }])} />);
+    expect(await screen.findByText("Restored: Uses npm")).toBeTruthy();
+    cleanup();
+    renderWithApp(<LearningRows learned={parseLearned([{ ...base, summary: "Likes tea" }])} />);
+    expect(await screen.findByText("Forgot: Likes tea")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 

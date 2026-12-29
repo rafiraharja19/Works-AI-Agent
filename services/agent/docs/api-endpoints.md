@@ -120,7 +120,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/conversations/archive-all` | Bearer | Arsip/pulihkan semua (`archived`); `pinned` tidak berubah; mengembalikan jumlah yang diubah | 401, 422 |
 | `DELETE /api/conversations` | Bearer | Hapus SEMUA percakapan; wajib `?confirm=all` | 400 (`confirm_required`), 401 |
 | `POST /api/conversations` | Bearer | Buat percakapan kosong | 401 |
-| `GET /api/conversations/{conversation_id}` | Bearer | Satu percakapan (semua kolom) | 401, 404 |
+| `GET /api/conversations/{conversation_id}` | Bearer | Satu percakapan (semua kolom) + `learned` per id pesan asisten (20 usulan belajar terbaru, 31e.11b4) | 401, 404 |
 | `PATCH /api/conversations/{conversation_id}` | Bearer | Ubah `title` (dipangkas 300 karakter, `null` mengosongkan), `pinned`, `unread`; kunci lain ditolak | 401, 404, 422 |
 | `POST /api/conversations/{conversation_id}/archive` | Bearer | Arsip/pulihkan; `expected_updated_at` + `expected_archived` opsional = compare-and-set (undo tidak menimpa perubahan baru) | 401, 404, 409 (`archive_conflict`), 422 |
 | `POST /api/conversations/{conversation_id}/compact` | Bearer | Body `{focus?}` (maks 200 karakter, disamarkan): `/compact` (15.3-c). Simpan fakta penting ke memori (bila `AGENT_MEMORY_EXTRACT=on`), ringkas semua pesan kecuali 4 terakhir (aturan retensi keputusan/unknown tetap berlaku), lalu geser `compact_upto`. Hasil `{compacted, reason?, messages_summarized, memories_saved, summary_chars}`; `reason` = `nothing_to_compact`/`busy` (ringkasan latar sedang berjalan; 21.9-2)/`summary_rejected`/`summary_disabled`; dicatat di audit tanpa fokus | 404, 422 |

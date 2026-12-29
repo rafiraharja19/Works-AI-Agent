@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -586,7 +587,9 @@ def delete(memory_id: str, *, undo: bool = False) -> bool:
         if row is None:
             return False
         if not undo:
-            for version in history(memory_id):
+            versions = history(memory_id)
+            forget_learned({v["id"] for v in versions}, [v["content"] for v in versions])
+            for version in versions:
                 _erase(version["id"])
             return True
         following = row["superseded_by"]
@@ -599,7 +602,43 @@ def delete(memory_id: str, *, undo: bool = False) -> bool:
             (following, following, memory_id),
         )
         _erase(memory_id)
+        mark_undone(memory_id)
     return True
+
+
+def mark_undone(memory_id: str) -> None:
+    """31e.11b4: kartu belajar mengingat Undo sesudah muat ulang."""
+    db.execute("UPDATE learning_proposals SET result = json_set(result, '$.undone', json('true')) WHERE json_extract(result, '$.memory_id') = ?", (memory_id,))
+
+
+def _learned_key(text: Any) -> str:
+    return normalize(re.sub(r"^\s*[-*•]\s+", "", redact_secrets(str(text or ""))))[:400].casefold()
+
+
+def forget_learned(ids: set[str], texts: list[str]) -> None:
+    """31e.11b4: kosongkan teks yang dilupakan dari ``learning_proposals``. Barisnya tetap (hitungan belajar); usulan tanpa isi ditolak."""
+    gone = {_learned_key(text) for text in texts} - {""}
+    # Terbaru dulu: teks lama sebuah baris Bot (``replaces_text``) ikut dilupakan sebelum usulan yang lebih lama diperiksa.
+    for row in db.rows("SELECT id, payload, result FROM learning_proposals WHERE kind = 'memory' ORDER BY id DESC"):
+        payload, result = (json.loads(v) if isinstance(v, str) and v else (v or {}) for v in (row["payload"], row["result"]))
+        saved = result.get("memory_id")
+        linked = saved in ids or result.get("replaced") in ids
+        live = not linked and saved and get(saved) is not None  # teks sama, ingatan lain yang masih ada
+        old_gone = payload.get("replaces") in ids
+        content_gone = linked or (not live and _learned_key(payload.get("content")) in gone)
+        if content_gone:
+            gone |= {_learned_key(payload.get("replaces_text"))} - {""}
+        elif not old_gone and (live or _learned_key(payload.get("replaces_text")) not in gone):
+            continue
+        payload.pop("replaces_text", None)
+        if old_gone:
+            del payload["replaces"]
+        if content_gone:
+            payload["content"] = ""
+        db.execute(
+            "UPDATE learning_proposals SET payload = ?, status = CASE WHEN ? AND status = 'pending' THEN 'rejected' ELSE status END WHERE id = ?",
+            (json.dumps(payload, ensure_ascii=False), content_gone, row["id"]),
+        )
 
 
 def _erase(memory_id: str) -> None:

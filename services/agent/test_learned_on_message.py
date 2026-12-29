@@ -5,9 +5,12 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+import agent_memory
+import bot_lines
+import learning
 import learning_turn
 import main
-from store import db
+from store import bot_teams, bots, db
 
 
 class LearnedFixture(unittest.TestCase):
@@ -48,6 +51,124 @@ class LearnedOnMessageTests(LearnedFixture):
             learning_turn.flush(idle_seconds=0)
         self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals"), 2)
         self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals WHERE message_id IS NOT NULL"), 0)
+
+
+class ConversationRowLearnedTests(LearnedFixture):
+    """31e.11b4: hasil belajar sesi ikut baris percakapan yang dipoll, sehingga barisnya muncul tanpa muat ulang."""
+
+    def read(self, cid):
+        return TestClient(main.app).get(f"/api/conversations/{cid}").json()["conversation"]["learned"]
+
+    def test_only_this_conversation_gets_its_learned_rows(self):
+        other = db.insert("conversations", {})["id"]
+        self.assertEqual(self.read(self.cid), {})
+        self.fake_review()
+        learning_turn._link_to_message(self.answer, self.cid, 0, [])
+        self.assertEqual([item["kind"] for item in self.read(self.cid)[self.answer]], ["memory", "skill"])
+        self.assertEqual(self.read(other), {})
+
+    def test_a_memory_that_replaced_an_older_one_carries_the_old_text(self):
+        embed = mock.patch.object(agent_memory, "_embed_and_store")
+        embed.start()
+        self.addCleanup(embed.stop)
+        old = agent_memory.add("User uses npm for every project", "preference", source="extraction", conversation_id=self.cid)
+        idea = learning.MemoryIdea(content="User now uses pnpm, not npm", kind="preference", operation="update", target="m1")
+        said = ("I now use pnpm, not npm, for every project",)
+        learning._auto_save_memory(idea, "correction", self.cid, labels={"m1": old["id"]}, said=said)
+        learning_turn._link_to_message(self.answer, self.cid, 0, [])
+        item = self.read(self.cid)[self.answer][0]
+        self.assertEqual((item["status"], item["summary"], item["replaced"]), ("approved", "User now uses pnpm, not npm", "User uses npm for every project"))
+
+
+class ForgottenLearnedTests(LearnedFixture):
+    """31e.11b4: ingatan yang dilupakan tidak tersisa di usulan belajar; Undo bertahan sesudah muat ulang."""
+
+    def setUp(self):
+        super().setUp()
+        embed = mock.patch.object(agent_memory, "_embed_and_store")
+        embed.start()
+        self.addCleanup(embed.stop)
+        self.client = TestClient(main.app)
+
+    def learn(self, content, label=None, said=None, cid=None):
+        """Satu fakta dipelajari lewat jalur asli, tertaut ke pesan jawaban; ``label`` = id ingatan yang digantikan."""
+        idea = learning.MemoryIdea(content=content, kind="preference", operation="update" if label else "add", target="m1" if label else None)
+        saved = learning._auto_save_memory(idea, "correction", cid or self.cid, labels={"m1": label} if label else {}, said=(said or content,))
+        learning_turn._link_to_message(self.answer, cid or self.cid, 0, [])
+        return saved["result"]["memory_id"]
+
+    def chain(self):
+        first = self.learn("I use npm for every project")
+        second = self.learn("I now use pnpm for every project", first)
+        third = self.learn("I now use yarn for every project", second)
+        return first, second, third
+
+    def stored(self):
+        return " ".join(f"{row['payload']}" for row in db.rows("SELECT payload FROM learning_proposals"))
+
+    def shown(self):
+        return self.client.get(f"/api/conversations/{self.cid}").json()["conversation"]["learned"][self.answer]
+
+    def test_forgetting_blanks_every_version_in_the_proposals_and_the_chat(self):
+        for index in (2, 1, 0):  # versi terbaru, tengah, dan terlama
+            with self.subTest(version=index):
+                db.execute("DELETE FROM learning_proposals")
+                db.execute("DELETE FROM agent_memories")
+                ids = self.chain()
+                self.learn("I prefer tea over coffee")
+                self.assertEqual(self.client.delete(f"/api/memories/{ids[index]}").status_code, 200)
+                for gone in ("npm", "pnpm", "yarn"):
+                    self.assertNotIn(gone, self.stored())
+                    self.assertNotIn(gone, str(self.shown()))
+                self.assertEqual([item["summary"] for item in self.shown()], ["I prefer tea over coffee"])
+                self.assertEqual(db.scalar("SELECT COUNT(*) FROM learning_proposals"), 4)  # hitungan tetap
+
+    def test_forgetting_everything_learned_leaves_an_empty_list_for_the_message(self):
+        self.client.delete(f"/api/memories/{self.learn('I use npm for every project')}")
+        self.assertEqual(self.shown(), [])
+
+    def test_a_suggestion_to_replace_a_forgotten_memory_drops_the_old_text_only(self):
+        old = agent_memory.add("I use npm for every project", "preference", source="user", conversation_id=self.cid)
+        learning.propose_replacement("I use pnpm now", "preference", 3, "correction", self.cid, old, None)
+        self.client.delete(f"/api/memories/{old['id']}")
+        self.assertNotIn("I use npm", self.stored())
+        self.assertIn("I use pnpm now", self.stored())
+
+    def test_undo_is_remembered_after_reload_and_a_second_undo_changes_nothing(self):
+        first = agent_memory.add("I use npm for every project", "preference", source="extraction", conversation_id=self.cid)["id"]
+        new = self.learn("I now use pnpm for every project", first)
+        added = self.learn("I prefer tea over coffee")
+        for memory_id in (new, added):
+            self.assertEqual(self.client.delete(f"/api/memories/{memory_id}?undo=true").status_code, 200)
+        self.assertEqual([(item.get("undone"), item.get("replaced")) for item in self.shown()], [(True, "I use npm for every project"), (True, None)])
+        before = db.rows("SELECT payload, result FROM learning_proposals ORDER BY id")
+        self.assertEqual(self.client.delete(f"/api/memories/{new}?undo=true").status_code, 404)
+        self.assertEqual(db.rows("SELECT payload, result FROM learning_proposals ORDER BY id"), before)
+        self.client.delete(f"/api/memories/{first}")  # lupakan yang dipulihkan: baris "Restored" ikut hilang
+        self.assertNotIn("npm", self.stored())
+        self.assertEqual([item["summary"] for item in self.shown()], ["I prefer tea over coffee"])
+
+    def bot_chat(self):
+        bot_teams.create_team("tim", "Tim", team_id="tim")
+        bots.create_bot("tim", "satu", "Satu", bot_id="bot-a", role_tag="umum")
+        cid = db.insert("conversations", {"team_id": "tim", "bot_id": "bot-a"})["id"]
+        bots.set_bot_doc("bot-a", "memory", "- I use npm for every project", source="bot_chat")
+        idea = learning.MemoryIdea(content="I now use pnpm for every project", kind="preference", operation="update", target="m1")
+        saved = learning._auto_save_memory(idea, "correction", cid, bot_labels={"m1": "- I use npm for every project"}, said=(idea.content,))
+        learning_turn._link_to_message(self.answer, cid, 0, [])
+        return cid, saved["result"]["memory_id"]
+
+    def test_bot_line_undo_is_remembered(self):
+        cid, memory_id = self.bot_chat()
+        self.assertEqual(self.client.delete(f"/api/memories/{memory_id}?undo=true").status_code, 200)
+        self.assertTrue(learning.learned_for_conversation(cid)[self.answer][0]["undone"])
+
+    def test_forgetting_a_bot_line_blanks_it_and_its_older_text(self):
+        cid, _ = self.bot_chat()
+        line = bot_lines.owner_lines("bot", "bot-a")
+        bot_lines.owner_change("bot", "bot-a", line["lines"][0]["key"], None, line["version"])
+        self.assertNotIn("npm", self.stored())
+        self.assertEqual(learning.learned_for_conversation(cid)[self.answer], [])
 
 
 class LearningUpdateFrameTests(LearnedFixture):
