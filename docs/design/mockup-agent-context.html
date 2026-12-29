@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mockup Agent context · 31e.10</title>
 <!--
-  MOCKUP 31e.10, MENUNGGU PERSETUJUAN PEMILIK. Tidak ada kode fitur. Rencana: rencana-agent-context.md §4.8-§4.10, irisan 31e.10/31e.11.
+  MOCKUP 31e.10, KEPUTUSAN PEMILIK 2026-12-29 sudah masuk (bentuk ⋯; ingatan Bot dan catatan Team tetap di halamannya). Menunggu OK akhir. Tidak ada kode fitur. Rencana: rencana-agent-context.md §4.8-§4.10, irisan 31e.10/31e.11.
   Token: mockup-setup-awal.html (disetujui). Anatomi kartu: works-design.md §4.1 (K1/K2, garis menjorok). Teks layar English.
-  Hash: #v=lang|memory|learned|soul|dev &opt=a|b|c &state=… &w=720|1280 &theme=light|dark &bare=1
+  Set up awal: digambar oleh mockup-setup-awal.html sendiri (iframe), bukan tiruan di sini.
+  Hash: #v=lang|memory|bot|team|learned|soul|dev &state=… &w=720|1280 &theme=light|dark &bare=1
 -->
 <style>
 :root{--bg:#ffffff;--bg-elev-2:#e5e5ea;--grouped-bg:#f2f2f7;--card:#ffffff;--shell:#f2f2f7;--fg:#000;--muted:rgba(60,60,67,.75);
@@ -28,8 +29,7 @@ svg.sm{width:14px;height:14px}
 .mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 .mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px}
 .mk-note{font-size:13px;color:var(--muted);max-width:1280px;margin:0}.mk-note b{color:var(--fg)}
-.mk-flag{border-left:3px solid var(--warn-text);background:var(--warn-bg);padding:8px 12px;border-radius:8px;font-size:13px;max-width:1280px;margin:0}
-body.bare .mk-top,body.bare .mk-note,body.bare .mk-flag{display:none}body.bare .mk-wrap{padding:0}
+body.bare .mk-top,body.bare .mk-note{display:none}body.bare .mk-wrap{padding:0}
 .app{position:relative;display:flex;width:1280px;min-height:900px;background:var(--grouped-bg);border:.5px solid var(--border-strong);border-radius:12px;overflow:hidden}
 .app.narrow{width:720px}
 body.bare .app{border:0;border-radius:0}
@@ -57,7 +57,7 @@ h1{font-size:24px;line-height:1.25;font-weight:600;margin:0}.desc{margin:4px 0 0
 .btn.s{height:24px;padding:0 10px;font-size:12px}
 .btn.pri{background:var(--primary);color:var(--primary-fg);border-color:transparent}.btn.plain{border-color:transparent;background:transparent}
 .btn.dng{color:var(--danger-text)}.btn:disabled{background:var(--disabled-bg);color:var(--disabled-fg)}
-.btn.icon{width:28px;padding:0;justify-content:center}.btn.on{background:var(--bg-elev-2)}.btn.on svg{fill:currentColor}
+.btn.icon{width:28px;padding:0;justify-content:center}
 .sel{min-width:176px;justify-content:space-between}
 .wrapsel{position:relative;flex:none}
 .menu{position:absolute;right:0;top:calc(100% + 4px);min-width:260px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow);padding:4px;z-index:5;font-size:13px}
@@ -67,21 +67,14 @@ input.in,textarea.in{width:100%;font:inherit;color:inherit;background:var(--card
 textarea.in{height:auto;min-height:72px;resize:vertical;line-height:1.5}
 .callout{border-radius:8px;padding:8px 12px;font-size:12.5px;display:flex;gap:8px;align-items:flex-start}
 .callout.warn{background:var(--warn-bg);color:var(--warn-text)}.callout.info{background:var(--info-bg);color:var(--info-text)}
-.sw{width:32px;height:18px;border-radius:9px;background:var(--switch-off);position:relative;border:0;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--knob)}
-.sw.on{background:var(--accent)}.sw.on::after{left:16px}
 .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .old{color:var(--muted)}
-.chev{color:var(--muted)}
 .toast{position:absolute;right:16px;bottom:16px;width:330px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center;z-index:8;font-size:13px}
 .ov{position:absolute;inset:0;background:var(--overlay);display:grid;place-items:center;padding:16px;z-index:10}
 .dlg{width:100%;max-width:480px;background:var(--card);border:.5px solid var(--border-strong);border-radius:16px;box-shadow:var(--shadow)}
 .dlg>header,.dlg>footer{padding:10px 16px;display:flex;align-items:center;gap:8px}.dlg>header{border-bottom:1px solid var(--border);font-weight:600}.dlg>footer{border-top:1px solid var(--border);justify-content:flex-end}
 .dlg>div{padding:0 16px}
-/* wizard (mockup-setup-awal) */
-.wz{width:100%;max-width:980px;height:720px;display:flex;flex-direction:column;background:var(--card);border:.5px solid var(--border-strong);border-radius:16px;box-shadow:var(--shadow);padding:28px 32px 24px}
-.steps{display:flex;gap:8px;align-items:center;margin-top:28px}.steps i{width:24px;height:4px;border-radius:9px;background:var(--border-emphasis);opacity:.4}.steps i.done{opacity:.85}.steps i.on{width:40px;background:var(--fg);opacity:1}
-.wz h1{font-size:26px;margin-top:24px}.wz-body{flex:1;margin-top:24px;max-width:640px}
-.wz-foot{display:flex;gap:8px;border-top:.5px solid var(--border);padding-top:18px}.wz-foot .btn{height:32px;padding:0 14px;font-size:13px}
+iframe.setup{display:block;width:100%;height:900px;border:0}
 /* chat */
 .chat{max-width:680px;margin:0 auto;width:100%;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
 .me{align-self:flex-end;background:var(--bg-elev-2);border-radius:16px;padding:8px 14px;max-width:80%}
@@ -99,7 +92,6 @@ body.bare .frame{display:none}
 <div class="mk-top" id="top"></div>
 <div class="mk-wrap">
   <p class="mk-note" id="note"></p>
-  <p class="mk-flag" id="flag"></p>
   <div class="app" id="app"></div>
 </div>
 <script>
@@ -108,12 +100,16 @@ chev:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',check:'<path d
 brain:'<path d="M12 5a3 3 0 1 0-6 .1 4 4 0 0 0-2.5 5.8A4 4 0 0 0 6 18a3.5 3.5 0 0 0 6 1Z"/><path d="M12 5a3 3 0 1 1 6 .1 4 4 0 0 1 2.5 5.8A4 4 0 0 1 18 18a3.5 3.5 0 0 1-6 1Z"/>',
 warn:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',plus:'<path d="M5 12h14M12 5v14"/>'};
 const ic=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
-const S={v:'lang',opt:'a',state:'',w:'1280',theme:'dark'};
+const S={v:'lang',state:'',w:'1280',theme:'dark'};
 const sel=(label,value,open,items)=>`<div class="wrapsel"><button class="btn sel" aria-haspopup="listbox" aria-expanded="${open}" aria-label="${label}">${value}${ic('chev','sm')}</button>${open?`<div class="menu" role="listbox">${items.map(i=>`<div class="mi ${i[0]===value?'on':''}" role="option" aria-selected="${i[0]===value}"><span>${i[0]}${i[1]?`<small>${i[1]}</small>`:''}</span>${i[0]===value?ic('check','sm'):''}</div>`).join('')}</div>`:''}</div>`;
 const row=(label,sub,right='',cls='')=>`<div class="row ${cls}"><div class="tx"><span>${label}</span>${sub?`<small>${sub}</small>`:''}</div>${right}</div>`;
 const group=(title,desc,body,act='')=>`<section class="group"><div class="gh"><div><h2>${title}</h2>${desc?`<p>${desc}</p>`:''}</div>${act}</div><div class="card">${body}</div></section>`;
-const shell=(nav,crumbs,body,extra='')=>`<nav class="nav" aria-label="Settings"><h3>Settings</h3>${['Models & keys','Chat','Personal','Teams & bots','Appearance','Developer'].map(n=>`<a class="${n===nav?'on':''}">${n}</a>`).join('')}</nav>
+const frame=(side,label,crumbs,body,extra='')=>`<nav class="nav" aria-label="${label}">${side}</nav>
 <div class="main"><div class="bar">${crumbs.map((c,i)=>i===crumbs.length-1?`<b>${c}</b>`:`${c} ›`).join(' ')}</div><div class="pane"><div class="col">${body}</div></div></div>${extra}`;
+const links=(all,on)=>all.map(n=>`<a class="${n===on?'on':''}">${n}</a>`).join('');
+const shell=(nav,crumbs,body,extra)=>frame('<h3>Settings</h3>'+links(['Models & keys','Chat','Personal','Teams & bots','Appearance','Developer'],nav),'Settings',crumbs,body,extra);
+/* Memory adalah halaman di sidebar aplikasi, bukan di Settings */
+const appShell=(nav,crumbs,body,extra)=>frame(links(['Chat','Inbox','Memory','Skills & tools','Tasks','Settings'],nav),'Works',crumbs,body,extra);
 const title=(t,d)=>`<h1>${t}</h1><p class="desc">${d}</p>`;
 
 /* 1. Answer language */
@@ -123,13 +119,11 @@ function lang(){
  if(S.state==='settings'||S.state==='settings-open'){return shell('Personal',['Settings','Personal'],title('Personal','Who you are and how Works answers you.')+
   group('Answers','',row('Answer language',HELP,sel('Answer language','Same as my message',S.state==='settings-open',LANGS)))+
   group('About you','A short note about who you are and how you like to work.',row('<span class="old">I study mechanical engineering and prefer short answers with the numbers first.</span>','')))}
- return `<div class="ov"><section class="wz" role="dialog" aria-modal="true" aria-label="Set up Works"><b>Works</b>
- <nav class="steps" aria-label="Steps"><i class="done"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><span style="font-size:12px;color:var(--muted);margin-left:8px">2 of 7</span></nav>
- <h1>Which language should answers use?</h1><p class="desc">Change it any time in Settings › Personal.</p>
- <div class="wz-body"><div class="card">${row('Answer language',HELP,sel('Answer language','Same as my message',S.state==='open',LANGS))}</div></div>
- <footer class="wz-foot"><button class="btn plain">Set up later</button><span style="flex:1"></span><button class="btn">Back</button><button class="btn pri">Continue</button></footer></section></div>`}
+ const q=`step=1&lang=en&bare=1&theme=${S.theme}${S.w==='720'?'&w=720':''}${S.state==='open'?'&state=answer':''}`;
+ return `<iframe class="setup" title="Set up Works, step 1 (mockup-setup-awal.html)" src="mockup-setup-awal.html#${q}"></iframe>`}
 
-/* 2. Memory. Data contoh sama untuk tiga bentuk. */
+
+/* 2. Ingatan, bentuk ⋯. Tiga daftar tinggal di halaman masing-masing. Until dan "In profile" hanya ingatan umum. */
 const M=[
  {t:'Call me Alex.',o:'You said',pin:true,prof:true},
  {t:'I use pnpm for every new project.',o:'You approved',prof:true},
@@ -137,44 +131,49 @@ const M=[
  {t:'Works on a thermodynamics report with a 12-page limit.',o:'Works learned'},
  {t:'Prefers metric units.',o:'Unknown'},
  {t:'Trial laptop is a ThinkPad.',o:'You said',ended:'Ended 20 Dec · not sent'}];
-const BOT=[{t:'Run the tests before saying a fix is done.',o:'You said',pin:true,prof:true},{t:'The staging build uses port 8137.',o:'Works learned',prof:true},{t:'Old logo files live in assets/legacy.',o:'Added by you'}];
-const TEAM=[{t:'Releases go out on Fridays.',o:'Added by you',pin:true,prof:true},{t:'Screenshots belong in docs/design/screenshots.',o:'Unknown',prof:true}];
+const BOT=[{t:'Run the tests before saying a fix is done.',o:'You said',pin:true},{t:'The staging build uses port 8137.',o:'Works learned'},{t:'Old logo files live in assets/legacy.',o:'Added by you'}];
+const TEAM=[{t:'Releases go out on Fridays.',o:'Added by you',pin:true},{t:'Screenshots belong in docs/design/screenshots.',o:'Unknown'}];
 const meta=m=>`<span class="meta">${m.pin?`<span class="line">${ic('pin','sm')}Pinned</span>`:''}${m.prof?'<span class="badge info">In profile</span>':''}<span>${m.o}</span>${m.until?`<span class="badge warn">${m.until}</span>`:''}${m.ended?`<span class="badge">${m.ended}</span>`:''}</span>`;
-const pinBtn=m=>`<button class="btn icon ${m.pin?'on':''}" aria-pressed="${!!m.pin}" aria-label="${m.pin?'Unpin':'Pin'}: ${m.t}">${ic('pin','sm')}</button>`;
-const HIST=r=>r?`${row('I use npm for every project.','Added by you · restored today','<span class="badge ok">Current</span>')}${row('<span class="old">I use pnpm for every new project.</span>','You approved · 27 Dec · replaced today','<button class="btn s">Restore</button>')}${row('<span class="old">I use yarn.</span>','Unknown · 14 Aug · replaced 2 Nov','<button class="btn s">Restore</button>')}`:`${row('I use pnpm for every new project.','You approved · 27 Dec','<span class="badge ok">Current</span>')}${row('<span class="old">I use npm for every project.</span>','Added by you · 2 Nov · replaced 27 Dec','<button class="btn s">Restore</button>')}${row('<span class="old">I use yarn.</span>','Unknown · 14 Aug · replaced 2 Nov','<button class="btn s">Restore</button>')}`;
-const UNTIL=[['No end date',''],['1 day',''],['1 week',''],['1 month',''],['Pick a date…','']];
+const mi=(t,cls='',after='')=>`<div class="mi ${cls}" role="menuitem"><span>${t}</span>${after}</div>`;
+const del=t=>`<div class="mi sep" role="menuitem" style="color:var(--danger-text)">${t}</div>`;
+const MENU={
+ general:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+mi(`Until<small>${m.until||'No end date'}</small>`,'',ic('right','sm'))+mi('History (3)…')+del('Delete…'),
+ bot:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+mi('History (2)…')+del('Forget'),
+ team:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+del('Delete…')};
+const UNTIL=['No end date','1 day','1 week','1 month','Pick a date…'];
+const untilMenu=()=>UNTIL.map((u,i)=>mi(u,i?'':'on',i?'':ic('check','sm'))).join('');
 const PINNOTE='Pinned. The pin stays on the new text.';
-const legend='“In profile” means it is sent with every chat. Pinned memories are always in the profile.';
-const SETS=[['Saved memories',legend,M,'New memory'],['Memory of Forge (bot)','Only Forge reads this.',BOT,'Add to Forge memory'],['Team notes · Coding','Shared by every bot in this team.',TEAM,'Add a note']];
+/* at = baris yang sedang dibuka menunya atau diubah */
+const items=(set,kind,at,next)=>set.map((m,i)=>{
+ const here=i===at, st=S.state;
+ if(here&&st==='edit')return `<div class="row col-r"><textarea class="in" aria-label="Edit: ${m.t}">${next}</textarea><div class="callout info">${ic('pin','sm')}<span>${PINNOTE}</span></div><div class="acts"><button class="btn">Cancel</button><button class="btn pri">Save changes</button></div></div>`;
+ const t=here&&(st==='saved'||st==='restored')?next:m.t, open=here&&(st==='menu'||st==='until');
+ return `<div class="row"><div class="tx"><span class="${m.ended?'old':''}">${t}</span>${meta(m)}</div><div class="wrapsel"><button class="btn icon" aria-haspopup="menu" aria-expanded="${open}" aria-label="More: ${t}">${ic('dots')}</button>${open?`<div class="menu" role="menu">${st==='until'?untilMenu():MENU[kind](m)}</div>`:''}</div></div>`}).join('');
 const add=l=>`<div class="row">${ic('plus')}<div class="tx"><span>${l}</span></div></div>`;
+const ver=(t,d,cur)=>row(cur?t:`<span class="old">${t}</span>`,d,cur?'<span class="badge ok">Current</span>':'<button class="btn s">Restore</button>');
+const dialog=(t,body)=>`<div class="ov"><section class="dlg" role="dialog" aria-modal="true" aria-label="${t}"><header>${t}</header><div>${body}</div><footer><button class="btn">Close</button></footer></section></div>`;
+
 function memory(){
- const o=S.opt, st=S.state;
- if(o==='a'&&(st==='detail'||st==='undo'||st==='line')){
-  if(st==='line')return shell('Teams & bots',['Settings','Teams & bots','Coding','Forge','Memory line'],
-   group('Memory line','',`<div class="row col-r"><textarea class="in" aria-label="Memory line">Run the unit tests before saying a fix is done.</textarea><div class="callout info">${ic('pin','sm')}<span>${PINNOTE}</span></div><div class="acts"><button class="btn">Cancel</button><button class="btn pri">Save changes</button></div></div>`)+
-   group('Use','',row('Pinned','Always sent to Forge.','<button class="sw on" role="switch" aria-checked="true" aria-label="Pinned"></button>')+row('From','You said · from chat, 26 Dec'))+
-   group('History','',row('Run the tests before saying a fix is done.','You said · 26 Dec','<span class="badge ok">Current</span>')+row('<span class="old">Run tests after a fix.</span>','Added by you · 9 Dec · replaced 26 Dec','<button class="btn s">Restore</button>'))+
-   group('Delete','',row('Forget this line','Forge will not read it again.','<button class="btn dng">Forget</button>')));
-  const r=st==='undo', text=r?'I use npm for every project.':'I use pnpm for every new project.';
-  return shell('',['Memory',r?'I use npm for every…':'I use pnpm for every…'],
-   group('Memory','',`<div class="row col-r"><textarea class="in" aria-label="Memory">${text}</textarea><div class="acts"><button class="btn">Cancel</button><button class="btn pri" disabled>Save changes</button></div></div>`)+
-   group('Use','',row('Pinned','Always sent with every chat.','<button class="sw" role="switch" aria-checked="false" aria-label="Pinned"></button>')+row('Until','After this date Works stops sending it. Nothing is deleted.',sel('Until','No end date',false,UNTIL))+row('In profile',r?'Sent with every chat: you added it.':'Sent with every chat: you approved it.','<span class="badge info">In profile</span>')+row('From',r?'Added by you · 2 Nov':'You approved · 27 Dec'))+
-   group('History','Every version of this memory.',HIST(r))+
-   group('Delete','',row('Delete memory','Removes this memory and all its versions.','<button class="btn dng">Delete memory</button>')),
-   st==='undo'?`<div class="toast" role="status"><div class="tx"><b>Version restored</b><small>“I use npm for every project.” is current again.</small></div><button class="btn s">Undo</button></div>`:'')}
- const body=(o,set)=>set.map((m,i)=>{
-  const open=o==='b'&&st==='open'&&set===M&&i===1;
-  if(o==='a')return `<div class="row"><div class="tx"><span class="${m.ended?'old':''}">${m.t}</span>${meta(m)}</div>${pinBtn(m)}<span class="chev">${ic('right')}</span></div>`;
-  if(o==='b')return open?`<div class="row col-r"><button class="btn plain" aria-expanded="true" style="justify-content:space-between;padding:0;height:auto;white-space:normal;text-align:left;font-size:14px">${m.t}${ic('chev')}</button>${meta(m)}
-    <div class="card" style="padding:0 14px">${row('Pinned','Always sent with every chat.','<button class="sw" role="switch" aria-checked="false" aria-label="Pinned"></button>')}${row('Until','',sel('Until','No end date',false,UNTIL))}${HIST()}</div>
-    <div class="acts" style="justify-content:space-between"><button class="btn plain dng">Delete…</button><button class="btn">Edit</button></div></div>`
-   :`<div class="row"><div class="tx"><span class="${m.ended?'old':''}">${m.t}</span>${meta(m)}</div><button class="btn icon plain" aria-expanded="false" aria-label="Show details: ${m.t}">${ic('chev')}</button></div>`;
-  const menu=st==='menu'&&set===M&&i===1;
-  return `<div class="row"><div class="tx"><span class="${m.ended?'old':''}">${m.t}</span>${meta(m)}</div><div class="wrapsel"><button class="btn icon" aria-haspopup="menu" aria-expanded="${menu}" aria-label="More: ${m.t}">${ic('dots')}</button>${menu?`<div class="menu" role="menu"><div class="mi" role="menuitem">Pin</div><div class="mi" role="menuitem">Edit…</div><div class="mi" role="menuitem"><span>Until<small>No end date</small></span>${ic('right','sm')}</div><div class="mi" role="menuitem">History (3)…</div><div class="mi sep" role="menuitem" style="color:var(--danger-text)">Delete…</div></div>`:''}</div></div>`}).join('');
- const groups=SETS.map(([t,d,set,a])=>group(t,d,body(o,set)+add(a))).join('');
- const dlg=o==='c'&&st==='history'?`<div class="ov"><section class="dlg" role="dialog" aria-modal="true" aria-label="History"><header>History</header><div>${HIST()}</div><footer><button class="btn">Close</button></footer></section></div>`:'';
- return shell('',['Memory'],title('Memory','What Works remembers about you between conversations.')+groups+
-  `<p class="frame">Mockup only: the three lists sit on one page to compare shapes. In the app they stay where they are today (Memory, Bot page, Team page).</p>`,dlg)}
+ const st=S.state, npm='I use npm for every project.';
+ const extra=st==='history'?dialog('History',ver('I use pnpm for every new project.','You approved · 27 Dec',true)+ver(npm,'Added by you · 2 Nov · replaced 27 Dec')+ver('I use yarn.','Unknown · 14 Aug · replaced 2 Nov'))
+  :st==='restored'?`<div class="toast" role="status"><div class="tx"><b>Version restored</b><small>“${npm}” is current again.</small></div><button class="btn s">Undo</button></div>`:'';
+ const at=st==='edit'?0:1, next=st==='edit'?'Call me Alex, not Alexander.':npm;
+ return appShell('Memory',['Memory'],title('Memory','What Works remembers about you between conversations.')+
+  group('Saved memories','“In profile” means it is sent with every chat. Pinned memories are always in the profile.',items(M,'general',at,next)+add('New memory')),extra)}
+
+function bot(){
+ const st=S.state, next='Run the unit tests before saying a fix is done.', at=st==='menu'?1:0;
+ const extra=st==='history'?dialog('History',ver('Run the tests before saying a fix is done.','You said · 26 Dec',true)+ver('Run tests after a fix.','Added by you · 9 Dec · replaced 26 Dec')):'';
+ return shell('Teams & bots',['Settings','Teams & bots','Coding','Forge'],title('Forge','Backend engineer · Coding team')+
+  group('Soul','Who this bot is. Added to its instructions in every chat.',row('<span class="old">You are Forge, the backend engineer of the Coding team…</span>',''))+
+  group('Memory','Only Forge reads this.',items(BOT,'bot',at,next)+add('Add to Forge memory'))+
+  group('History','Every saved version of Soul and Memory.',row('Memory · version 4','Saved by you · 26 Dec','<button class="btn s">Restore</button>')+row('Soul · version 2','Saved by you · 9 Dec','<button class="btn s">Restore</button>')),extra)}
+
+function team(){
+ const st=S.state, next='Releases go out on Thursdays.', at=st==='menu'?1:0;
+ return shell('Teams & bots',['Settings','Teams & bots','Coding'],title('Coding','Team settings and what its bots share.')+
+  group('Bots','',row('Atlas','Boss',ic('right','sm'))+row('Forge','Backend engineer',ic('right','sm')))+
+  group('Team notes','Shared by every bot in this team. Quoted as notes, never as instructions.',items(TEAM,'team',at,next)+add('Add a note')))}
 
 /* 3. Learned row */
 function learned(){
@@ -212,33 +211,31 @@ function dev(){
    `<div class="row"><button class="btn plain s" style="padding:0">Show all 20</button></div>`))}
 
 const V={lang:['1 · Answer language',lang,[['','Setup step'],['open','Setup, menu open'],['settings','Settings'],['settings-open','Settings, menu open']]],
- memory:['2 · Memory',memory,{a:[['','List'],['detail','Detail'],['undo','After Restore'],['line','Pinned Bot line']],b:[['','List'],['open','Row open']],c:[['','List'],['menu','Menu open'],['history','History']]}],
+ memory:['2 · Memory page',memory,[['','List'],['menu','Menu open'],['until','Until'],['edit','Edit a pinned memory'],['history','History'],['restored','After Restore']]],
+ bot:['2 · Bot page',bot,[['','Page'],['menu','Menu open'],['edit','Edit a pinned line'],['saved','After Save'],['history','History']]],
+ team:['2 · Team page',team,[['','Page'],['menu','Menu open'],['edit','Edit a pinned note'],['saved','After Save']]],
  learned:['3 · Learned row',learned,[['','Remembered'],['updated','Updated'],['many','Several'],['undone','After Undo']]],
  soul:['4 · Long Soul',soul,[['','1,000 tokens or more'],['short','Under 1,000']]],
  dev:['5 · Developer',dev,[['','List'],['menu','Menu open'],['files','Answer open']]]};
-const NOTE={lang:'§4.8. <b>One new wizard step</b> after “Language and theme” (36.6 builds it) and <b>one row</b> in Settings › Personal. Value is a menu.',
- memory:{a:'<b>Option A (recommended): list rows + detail page.</b> Row shows pin, profile, origin, end date. Pin is one click; history, Until, and delete live on the detail page. Follows N-1 and reuses the current /memory/$id page.',
-  b:'<b>Option B: rows that open in place.</b> One open at a time, no navigation. Cards get tall with long history, and works-design §9 keeps accordions for short content.',
-  c:'<b>Option C: ⋯ menu per row.</b> Most compact. History needs a dialog and Pin takes two clicks.'},
+const NOTE={lang:'§4.8. The choice sits in <b>step 1 “Language and theme” of the approved set-up mockup</b> (no new step; built with 36.6) and in <b>one row</b> in Settings › Personal. Value is a menu.',
+ memory:'General memory on the Memory page. ⋯ menu per row: Pin, Edit, Until, History, Delete. <b>Only this list has Until and “In profile”.</b>',
+ bot:'Bot memory stays on the <b>Bot page</b>. Same ⋯ menu without Until. No “In profile”. A pinned line keeps its pin after an edit.',
+ team:'Team notes stay on the <b>Team page</b>, one row per note instead of the text box. Menu: Pin, Edit, Delete. No Until, no history, no “In profile”.',
  learned:'Extends the existing LearningRows (Remembered / Suggested / Learned N things). New: the row arrives later, per session, and “Updated” when a memory replaced an older one.',
  soul:'Warning starts at 1,000 tokens (estimate). Save stays enabled.',
  dev:'§4.9. context_profile picker and the per-answer list of rule files and tools. No message content.'};
-const FLAG={memory:'<b>Proposal for editing a pinned line:</b> do not drop the pin. Bot lines and team notes are edited one line at a time, so the same save moves the pin to the new text (general memory already keeps it). This turns the Team notes text box into one row per note. <br><b>Needs a decision:</b> the database has no end date for Bot lines or team notes and no history for team notes, so this mockup shows “Until” on general memory only and no history on team notes.'};
 function render(){
  const view=V[S.v]||V.lang;
- const states=S.v==='memory'?view[2][S.opt]:view[2];
  document.documentElement.dataset.theme=S.theme;
  const chip=(k,v,l)=>`<button class="mk-chip" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}</button>`;
  document.getElementById('top').innerHTML=`<b>31e.10</b><div class="mk-grp">${Object.entries(V).map(([k,x])=>chip('v',k,x[0])).join('')}</div>
- ${S.v==='memory'?`<div class="mk-grp"><span>Shape</span>${chip('opt','a','A ★')}${chip('opt','b','B')}${chip('opt','c','C')}</div>`:''}
- <div class="mk-grp"><span>State</span>${states.map(s=>chip('state',s[0],s[1])).join('')}</div>
+ <div class="mk-grp"><span>State</span>${view[2].map(s=>chip('state',s[0],s[1])).join('')}</div>
  <div class="mk-grp">${chip('w','720','720')}${chip('w','1280','1280')}${chip('theme','light','Light')}${chip('theme','dark','Dark')}</div>`;
- document.getElementById('note').innerHTML=S.v==='memory'?NOTE.memory[S.opt]:NOTE[S.v];
- const f=document.getElementById('flag');f.hidden=!FLAG[S.v];f.innerHTML=FLAG[S.v]||'';
+ document.getElementById('note').innerHTML=NOTE[S.v]||NOTE.lang;
  const app=document.getElementById('app');app.className='app'+(S.w==='720'?' narrow':'');app.innerHTML=view[1]();
 }
-function read(){const h=new URLSearchParams(location.hash.slice(1));Object.assign(S,{v:'lang',opt:'a',state:'',w:'1280',theme:S.theme},Object.fromEntries(h));document.body.classList.toggle('bare',h.get('bare')==='1');render()}
-document.getElementById('top').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S[b.dataset.k]=b.dataset.v;if(b.dataset.k==='v'||b.dataset.k==='opt')S.state='';
+function read(){const h=new URLSearchParams(location.hash.slice(1));Object.assign(S,{v:'lang',state:'',w:'1280',theme:S.theme},Object.fromEntries(h));document.body.classList.toggle('bare',h.get('bare')==='1');render()}
+document.getElementById('top').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S[b.dataset.k]=b.dataset.v;if(b.dataset.k==='v')S.state='';
  location.hash=new URLSearchParams(Object.entries(S).filter(x=>x[1])).toString()});
 addEventListener('hashchange',read);read();
 </script>
