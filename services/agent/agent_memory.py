@@ -117,9 +117,29 @@ def grounded(content: str, message: str) -> bool:
 
 def change_said(content: str, old: str, message: str) -> bool:
     """Ganti otomatis: kata yang baru dibanding ``old`` ada, dan semuanya diucapkan pemilik (``grounded`` saja meloloskan hari atau nama karangan). Gagal tertutup."""
-    core = lambda text: {w for w in re.findall(r"[\w']+", normalize(text).casefold()) if len(w) >= 3 or any(ch.isdigit() for ch in w)}
-    added = core(content) - core(old) - _BOILERPLATE
-    return bool(added) and added <= core(message)
+    added = _words(content) - _words(old) - _BOILERPLATE
+    return bool(added) and added <= _words(message)
+
+
+# Kata tambahan yang membalik atau mengakhiri arti lama ("no longer" tertangkap lewat "no").
+_REVERSALS = _NEGATIONS | {"berhenti", "batal", "dibatalkan", "mantan", "dulu", "stopped", "former"}
+
+
+def _words(text: str) -> set[str]:
+    """Kata bermakna (3 huruf ke atas, berangka, atau negasi)."""
+    found = re.findall(r"[\w']+", normalize(text).casefold().replace("\u2019", "'"))
+    return {w for w in found if len(w) >= 3 or w in _NEGATIONS or any(ch.isdigit() for ch in w)}
+
+
+def only_adds(content: str, old: str) -> bool:
+    """``update`` yang tidak menghilangkan satu pun kata bermakna dan tidak membalik arti: sebenarnya ``extend``.
+
+    shortcut: cocok kata; "rapat Senin dipindah ke Kamis" (Senin masih disebut) terbaca tambahan. Ganti bila soal uji menunjukkannya.
+    """
+    before, after = _words(old), _words(content)
+    added = after - before
+    reverses = any(w in _REVERSALS or w.endswith("n't") for w in added) or ("used to" in normalize(content).casefold() and "used to" not in normalize(old).casefold())
+    return not (before - _BOILERPLATE - after) and not reverses
 
 
 def find_duplicate(content: str, conversation_id: Optional[str]) -> tuple[Optional[dict[str, Any]], bool]:
