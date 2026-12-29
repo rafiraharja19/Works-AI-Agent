@@ -14,6 +14,7 @@ from unittest import mock
 import agent_import
 import agent_memory
 import bot_memory
+import bot_lines
 import bot_policy
 import bot_upkeep
 import capabilities
@@ -153,9 +154,9 @@ class LimitTests(Base):
     def test_automatic_tidy_does_not_rewrite_a_pinned_line(self):
         entries = ["- satu", "- dua"]
         bots.set_bot_doc("bot-a", "memory", "\n".join(entries), source="bot_chat")
-        self.assertEqual(bot_upkeep._locked_numbers("bot-a", entries), set())
+        self.assertEqual(bot_lines.locked_numbers("bot-a", entries), set())
         agent_memory.pin("bot", "bot-a", documents.line_key("- dua"))
-        self.assertEqual(bot_upkeep._locked_numbers("bot-a", entries), {2})
+        self.assertEqual(bot_lines.locked_numbers("bot-a", entries), {2})
 
     def test_soul_is_whole_and_only_flagged(self):
         soul = "Peranmu teliti.\n" + "Jaga gaya bahasa yang sopan dan jelas.\n" * 200 + "AKHIR-SOUL"

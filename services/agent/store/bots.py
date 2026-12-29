@@ -743,7 +743,7 @@ def memory_line_origins(bot_id: str) -> tuple[set[str], set[str]]:
     previous: set[str] = set()
     for row in db.rows("SELECT content, source FROM bot_doc_revisions WHERE bot_id = ? AND doc_kind = 'memory' ORDER BY version", (bot_id,)):
         current = {line.strip() for line in row["content"].split("\n") if line.strip()}
-        if row["source"] == "owner":
+        if row["source"] in ("owner", "import"):
             owned |= current - previous
         known |= current
         previous = current

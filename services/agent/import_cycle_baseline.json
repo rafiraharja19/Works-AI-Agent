@@ -8,6 +8,7 @@
   "automation_pause",
   "background",
   "bot_kickoff",
+  "bot_lines",
   "bot_look_around",
   "bot_memory",
   "bot_policy",
