@@ -167,6 +167,12 @@ class ContextCompareTests(unittest.TestCase):
         self.assertIn("US$", text)
         self.assertNotIn("GD-S", text)
 
+    def test_keyword_selector_holds_on_tune_messages(self):
+        # Hanya `tune`: `score` dibekukan sebagai ukuran, bukan sasaran. Sebelum 31e.7c: 8 terlewat, 1 salah siap.
+        result = cc.measure_guides([c for c in cc.load_cases([]) if c["group"] == "guide" and c["split"] == "tune"])
+        self.assertLessEqual(result["missed"], 2, result["wrong"])
+        self.assertLessEqual(result["false_messages"], 1, result["wrong"])
+
     def test_shipped_cases_load(self):
         cases = cc.load_cases([])
         ids = [case["id"] for case in cases]
