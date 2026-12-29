@@ -152,6 +152,58 @@ def refused_spelling(path: str) -> bool:
     return not host or _this_computer(host)  # host kosong (tiga garis miring) bukan jalur jaringan yang sah
 
 
+# Komputer lain di jaringan tidak boleh dihubungi sebelum kartu disetujui: ``realpath``/``stat`` pada UNC membuka SMB atau WebDAV.
+def is_network(canonical: str) -> bool:
+    """True bila hasil ``real_path`` menunjuk komputer lain."""
+    return os.name == "nt" and canonical.startswith("\\\\") and not refused_spelling(canonical)
+
+
+def _drive_target(drive: str) -> str:
+    """Tujuan huruf drive (``Z:``) menurut tabel perangkat lokal; tidak menghubungi server."""
+    import ctypes
+
+    buffer = ctypes.create_unicode_buffer(1024)
+    return buffer.value if ctypes.windll.kernel32.QueryDosDeviceW(drive, buffer, 1024) else ""
+
+
+def _unmapped(path: str) -> str:
+    """Drive terpetakan ke jaringan menjadi UNC, drive ``subst`` menjadi tujuannya; drive lain tetap."""
+    if not re.match(r"[A-Za-z]:(\\|$)", path):
+        return path
+    target = _drive_target(path[:2].upper())
+    share = re.match(r"\\Device\\.+?\\;[A-Za-z]:[0-9a-fA-F]*(\\.+)", target)  # LanmanRedirector, WebDavRedirector, Mup
+    if share:
+        target = "\\" + share[1]
+    elif not target.startswith("\\??\\"):
+        return path
+    return _plain(_plain(target).rstrip("\\") + path[2:])
+
+
+def _network_path(path: str) -> Optional[str]:
+    """Bila membuka ``path`` (absolut) akan sampai ke jaringan: ejaan UNC-nya; selain itu None. Hanya olah teks, tabel drive, dan tautan di disk lokal,
+    diperiksa dari akar supaya tidak ada panggilan yang melewati tautan yang belum dibaca."""
+    if os.name != "nt":
+        return None
+    for _ in range(40):
+        path = _unmapped(path)
+        if path.startswith("\\\\"):
+            return path
+        parts = path.split("\\")
+        current = parts[0] + "\\"
+        for index, part in enumerate(parts[1:], 1):
+            current = os.path.join(current, part)
+            if not part or not (os.path.islink(current) or os.path.isjunction(current)):
+                continue
+            target = _plain(os.readlink(current))
+            if target.startswith("\\\\?\\Volume{"):  # volume lokal yang dipasang di folder
+                continue
+            path = os.path.normpath(os.path.join(os.path.dirname(current), target, *parts[index + 1:]))
+            break
+        else:
+            return None
+    raise OSError("too many links")
+
+
 def real_path(path: str) -> str:
     """Path absolut dengan symlink diselesaikan dan ejaan disamakan, huruf asli dipertahankan. Tidak melempar ``OSError``."""
     text = _plain(os.path.expanduser(path))
@@ -161,7 +213,10 @@ def real_path(path: str) -> str:
         text = _plain(os.path.abspath(text))
         if refused_spelling(text):
             return text  # ``realpath`` di sini membuka perangkat atau SMB
-        return _plain(os.path.realpath(text))  # sekali lagi: drive terpetakan jadi UNC
+        remote = _network_path(text)
+        if remote is not None:
+            return remote  # disamakan dengan olah teks saja
+        return _plain(os.path.realpath(text))
     except (OSError, ValueError):
         return _UNRESOLVED + text
 

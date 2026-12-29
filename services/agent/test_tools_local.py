@@ -231,7 +231,7 @@ class SearchToolTests(LocalToolCase):
         def fake_normalize(path):
             return real_normalize(outside_target) if str(path).endswith("keluar.txt") else real_normalize(path)
 
-        with mock.patch.object(tl.os.path, "islink", side_effect=lambda path: str(path).endswith(("keluar.txt", "dalam.txt"))), mock.patch.object(tl.audit, "normalize", side_effect=fake_normalize):
+        with mock.patch.object(tl.os.path, "islink", side_effect=lambda path: str(path).endswith(("keluar.txt", "dalam.txt"))), mock.patch.object(tl.os, "readlink", return_value="asli.txt"), mock.patch.object(tl.audit, "normalize", side_effect=fake_normalize):
             result = self.search(query="tagihan", **{"in": "content"})
         self.assertEqual([Path(hit["path"]).name for hit in result["results"]], ["dalam.txt"])
 

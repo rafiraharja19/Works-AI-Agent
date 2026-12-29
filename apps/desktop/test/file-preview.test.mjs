@@ -278,6 +278,17 @@ test("file-preview: dialog dibatalkan tidak memberi izin; argumen UI tidak bisa 
   }
 });
 
+test("file-preview: drive jaringan ditolak sebelum jalurnya disentuh", async () => {
+  const t = setup({ onNetwork: async () => true });
+  try {
+    // berkas yang tidak ada: tanpa penolakan dini, jawabannya "not_found" sesudah lstat/realpath
+    assert.deepEqual(await t.read(join(t.dirs.allowed, "tidak-ada.txt")), { ok: false, code: "invalid_path" });
+    assert.deepEqual(t.asked, []);
+  } finally {
+    t.done();
+  }
+});
+
 test("file-preview: backend diam atau jawaban tak lengkap berarti tolak", async () => {
   for (const authorize of [async () => Promise.reject(new Error("mati")), async () => null, async () => ({}), async () => ({ inside: true }), async () => ({ inside: true, forbidden: false, canonical: false })]) {
     const t = setup({ authorize });

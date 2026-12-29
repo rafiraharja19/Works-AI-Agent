@@ -1060,6 +1060,7 @@ function createFilePreviewIpc() {
     getMain: () => state.window,
     isTrustedUrl,
     authorize: (path, conversationId) => decide(path, conversationId, "read"),
+    onNetwork: async (path) => (await decide(path, null, "read"))?.network === true, // backend mati: jangan menghalangi Save As
     authorizeWrite: (path, conversationId) => decide(path, conversationId, "readwrite"),
     confirmEdit: async (path) => (await ask(editOptions(path), "WORKS_TEST_FILE_EDIT_CONFIRM")) === 1,
     showSaveDialog: async (options) => {

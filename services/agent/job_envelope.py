@@ -62,7 +62,7 @@ def _folder(value: Any, label: str) -> str:
     if not isinstance(value, str) or not value.strip() or "\x00" in value:
         raise EnvelopeError(f"{label}: each folder must be a path.")
     canonical = audit.normalize(value)
-    if not os.path.isdir(canonical):
+    if not audit.is_network(canonical) and not os.path.isdir(canonical):  # komputer lain tidak dihubungi saat memeriksa amplop
         raise EnvelopeError(f"{label}: {value} is not an existing folder.")
     if Path(canonical).parent == Path(canonical):
         raise EnvelopeError(f"{label}: a whole drive cannot be approved; choose a specific folder.")
@@ -255,7 +255,7 @@ def _grant_folder(tool: str, target: str) -> Optional[str]:
     canonical = audit.normalize(target)
     if permissions.is_protected(canonical) or permissions.forbidden_reason(canonical):
         return None
-    if tool in _FOLDER_TARGET_TOOLS or os.path.isdir(canonical):
+    if tool in _FOLDER_TARGET_TOOLS or (not audit.is_network(canonical) and os.path.isdir(canonical)):
         return canonical
     return str(Path(canonical).parent)
 

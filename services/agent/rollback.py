@@ -216,7 +216,8 @@ def list_turns(conversation_id: str, limit: int = DEFAULT_TURNS) -> list[dict[st
     for turn in ordered:
         files = []
         for row in turn["files"].values():
-            status, reason = _status(row)
+            # komputer lain: daftar ini dimuat otomatis, jadi tidak dilihat; pulihkan/diff (tindakan pengguna) yang membukanya
+            status, reason = ("changed", None) if permissions_module.uncontacted(row["path"]) else _status(row)
             files.append(
                 {"id": row["id"], "path": row["path"], "existed": bool(row["existed"]), "tool": row["tool"], "size": row["size"], "status": status, **({"reason": reason} if reason else {})}
             )
