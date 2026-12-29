@@ -57,34 +57,44 @@ Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`sc
 
 ## Bagian B (31e.5b): serah terima
 
-**Keadaan (2026-12-26): rekaman jalur lanjutan selesai dan di-push (`3369ef992`). Kode produksi belum diubah. Berhenti karena sesi sudah 2 kali compact.**
+**Keadaan (2026-12-29): pemecahan `resume_response.py`, `assembler.py`, dan pemeriksaan temuan bagian A selesai dan di-push. Berhenti karena sesi sudah 2 kali compact. Sisa: bukti Electron, dokumen status, PR.**
 
-Cabang `fase-31e-5b-lanjutan` (dari `origin/main` f257ea175). Dispatch `task_2265baa2ae32`. PR belum dibuka.
+Cabang `fase-31e-5b-lanjutan`. Dispatch terakhir `task_63e15c9bb740`. PR belum dibuka.
 
 ### Selesai
 
-- `test_chat_turn_recording.py` dan `evaluation/turn_recording_31e5.json.gz`: 70 kasus (33 bagian A tidak berubah, 37 lanjutan kartu dan lanjut otomatis). Uji terakhir: 2 tes lulus. **Jangan rekam ulang.**
-- Jalan (sekitar 45 detik), dari `services/agent`: `WORKS_DATA_DIR=<temp>/fase-31e-5b-lanjutan/data NO_PROXY=127.0.0.1,localhost .venv/Scripts/python.exe test_chat_turn_recording.py`. Baris `ProviderError (http=500)` di stderr memang dari skenario galat.
-- Mesin CLI tidak lewat `resume_response.py` (kartunya `cli_engine/live_cards`, giliran tetap hidup), jadi tidak direkam di sini.
+- Merge `origin/main` dengan #1186 (`c7be0d696`): 70 rekaman lulus tanpa direkam ulang. **Jangan rekam ulang.**
+- `3d2f81b51` lanjut otomatis ke `turn/resume_loop.py`; `d970e4d7c` kartu dijawab ke `turn/resume_card.py`; bersama di `turn/resume_common.py` dan `turn/stream_items.py`.
+- Penyimpangan dari tugas: jalur lanjutan memakai `ResumeDeps` sendiri di `turn/state.py`, bukan `TurnDeps` (39 medan wajibnya khusus jalur utama).
+- Panjang fungsi: `_stream_ask_user_response` 516 jadi 97; `_stream_auto_continue_loop` 347 jadi di bawah 60; terpanjang di hasil pecahan `resume_card.save` 121, `resume_card.context` 73, `resume_loop.save` 69. `_prepare_ask_user_response` tetap 112.
+- Modul baru di lingkaran impor (hasil pecahan): `chat_pipeline.turn.resume_card`, `resume_common`, `resume_loop`, `stream_items`.
+- Dua tes pembaca teks sumber disesuaikan: `test_giliran_sisa_21_7_10.py`, `test_model_provider_21_7_3.py`.
+- `8a3c83b10` `agent_context/assembler.py`: `classic` sama byte demi byte. Aturan 15 BELUM dipenuhi `classic`; barisnya di `docs/contracts/agent-context.md` kini berlaku di 31e.6. `stable_first` belum dipakai. Tidak dipindah: tambahan perbaikan diagram di `turn/run.py` `_main_stream` dan tempelan lanjutan di `gemini_client.py`.
+- `services/agent/docs/code-map.md` sudah memuat modul baru.
+
+### Temuan bagian A: mengetik saat kartu izin menunggu
+
+Bawaan lama, bukan akibat #1187, tidak diperbaiki. Dibandingkan lewat kode, tidak dijalankan di `c5118f3cf`.
+
+- UI mengirim teks ketikan sebagai jawaban `deny` dengan catatan `other_text` (`apps/ui/src/components/chat-pane-content.tsx`, `answerTarget`). Berkas UI tidak berubah sejak `c5118f3cf`.
+- `_local_approval_result` (identik dengan `c5118f3cf`) menyelesaikan `deny` tanpa memanggil model (11.2zb), jadi memang tidak ada jawaban lanjutan.
+- Untuk pemilik: placeholder kartu berbunyi "Tell Works what to do instead", tetapi model tidak dipanggil sehingga instruksinya tidak dijalankan saat itu.
+
+### Hasil uji (lewat `run_offline_tests.py -k <modul>`)
+
+Jalankan tes hanya lewat runner; `-m unittest` langsung memberi 403 dan WinError 32 palsu.
+
+- Pada `d970e4d7c`, lulus: `test_chat_turn_recording`, `test_resume_parity`, `test_resume_double_execution`, `test_steer`, `test_conversation_status`, `test_import_cycles`, `test_giliran_sisa_21_7_10`, `test_model_provider_21_7_3`, `test_data_sisa_21_7_9`, `test_auto_continue`, `test_auto_compaction`, `test_tool_table`, `test_tool_permission_matrix` (721 detik).
+- Pada pohon `8a3c83b10`, lulus: `test_agent_context_assembler`, `test_agent_context_prompts`, `test_chat_turn_recording`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`.
 
 ### Sisa, berurutan
 
-1. Pecah `_stream_ask_user_response` (`resume_response.py:131-646`, sekitar 516 baris) dan `_stream_auto_continue_loop` (`:851-1197`, sekitar 347 baris) memakai langkah `turn/` lewat `TurnDeps` sendiri; tidak ada fungsi di atas 200 baris.
-2. Pindahkan tempelan `system_instruction` di `turn/compose.py` (`run`) ke `agent_context/assembler.py` (berkas baru): kerangka tetap lalu berubah (§4.3), `classic` sama byte demi byte, aturan 15 ditandai jujur.
-3. Periksa temuan bagian A (mengetik saat kartu izin menunggu) terhadap `c5118f3cf`.
-4. Bukti: rekaman peka (mutasi), tabel panjang fungsi, baseline lingkaran impor hanya untuk modul pecahan, `test_agent_context_prompts`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`, `test_tool_permission_matrix`, tes yang menyentuh `resume_response`; uji Electron (izinkan, tolak, kartu tanya, lanjut sesudah muat ulang) dengan screenshot di `docs/design/screenshots/fase-31e-5b-lanjutan/`.
-5. `code-map.md`, `docs/PLAN.md`, `docs/status/agent-context.md`; merge `origin/main` (sudah bergerak: #1186 `33052590f` dan `4e7b52baa`); buka PR, kawal `ci-ok`, jangan merge.
+1. Merge `origin/main` (sudah bergerak: `37ffa4612`, perbaikan izin path), jalankan ulang rekaman.
+2. Buktikan rekaman peka pada kode hasil pecahan (satu mutasi di `turn/resume_card.py` atau `resume_loop.py` harus menggagalkannya, lalu kembalikan).
+3. Uji Electron singkat (izinkan, tolak, kartu tanya, lanjut sesudah muat ulang), screenshot di `docs/design/screenshots/fase-31e-5b-lanjutan/`.
+4. `docs/PLAN.md`, `docs/status/agent-context.md`; buka PR, kawal `ci-ok`, jangan merge.
 
-### Yang harus tetap utuh saat memecah
-
-- Nama yang diganti tes pada `resume_response` dan harus dibaca dari modul itu saat dipanggil: `_make_agentic_dispatcher`, `resume_agentic_stream`, `begin_rollout_request`, `PATIENT_RETRY_WINDOW_SECONDS`, `learning_turn`, `ResponseFinalizer`, `_local_approval_result`, `finalize_pending_tool_call`, `_schedule_checkpoint_release`, `_schedule_stream_idle`, `goals`, `lease_heartbeat`, `load_pending_tool_call`, `load_pending_receipt`, `claim_pending_tool_call`, `release_pending_tool_call`, `get_or_create_conversation`, `set_ai_status`, `save_pending_tool_call`. Cari lagi dengan grep sebelum mulai.
-- Tes yang membaca teks sumber `resume_response.py`: `test_data_sisa_21_7_9.py:212` (`lease_heartbeat(conversation_id, pending_id, attempt_id)`, `heartbeat.cancel()`); `test_giliran_sisa_21_7_10.py:32` (`agentic_tools.append(OPEN_FILE_TOOL)`, `resumable_state.get("calc_tool_mode") is True`, `grounding_prefix=_grounding_texts(`) dan `:42` (AST: `_stream_ask_user_response` berakhir dengan `try`; `begin_rollout_request` dan `function_response` tidak di luarnya); `test_model_provider_21_7_3.py:43` (tidak ada `run_in_executor(None`); `test_tool_table.py:61` (`_local_approval_result` di berkas ini); `test_auto_compaction.py:268` (tidak ada `auto_compact`).
-- Kedua jalur lanjutan tidak sama dengan `turn/run.py`; jangan disatukan diam-diam:
-  - Jeda ulang lewat kartu: tidak memanggil `set_ai_status`/`goals.mark_waiting`, menyimpan dengan `expected_pending_id` dan `attempt_id`, dan tidak menambahkan `partial_text`/`tool_activity` di berkas ini (apakah `gemini_client` sudah membawanya belum diperiksa).
-  - Jeda ulang lewat lanjut otomatis: memanggil keduanya dan menggabungkan `partial_text` serta `tool_activity`.
-  - Hanya jalur kartu yang mengenal `__action_done__`, hasil Deny/kedaluwarsa tanpa model, side chat, finalisasi transaksional, dan Stop (`_schedule_stopped_finalize`).
-
-### Temuan (bawaan kode lama, tidak diubah)
+### Temuan lain (bawaan kode lama, tidak diubah)
 
 - Sesudah lanjutan gagal atau dihentikan, pelepasan checkpoint (`awaiting_input`) dan status `idle` berjalan di dua thread executor. `ai_status` akhir bisa `idle` walau kartu masih menunggu. Pembanding rekaman menyamarkannya.
 - Di tes, `write_file` dengan path relatif mengarah ke cwd proses backend, bukan folder kerja percakapan. Belum diperiksa di aplikasi.
