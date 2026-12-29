@@ -84,7 +84,7 @@ class QuickAddTests(ApiCase):  # 22.2-c
 
         self.secrets = secret_store
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
 
     def add(self, **extra):
         body = {"preset_id": "groq", "api_key": self.KEY, "models": [{"model_id": "llama-3.1-8b-instant", "input_usd_per_mtok": 0.05, "output_usd_per_mtok": 0.08}], **extra}

@@ -169,7 +169,7 @@ class ToolListingAndEnvTests(WaitingTool):
     def test_an_orphan_env_secret_can_be_cleared_and_changes_are_audited(self):
         """H-38: nilai env tool yang sudah tidak dideklarasikan tetap bisa dihapus; set dan hapus tercatat tanpa nilai."""
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         name = tool_runtime.env_secret_name("tool-yatim", "API_TOKEN")
         secret_store.put(name, "nilai-rahasia-0123456789")
         self.assertEqual(secret_store.get(name), "nilai-rahasia-0123456789")
@@ -184,7 +184,7 @@ class ToolListingAndEnvTests(WaitingTool):
         link = self.waiting(name="pakai-env")
         self.assertIsNotNone(link)
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         with mock.patch.object(router, "_declared_env", return_value=True):
             asyncio.run(router.set_tool_env("pakai-env", "API_TOKEN", router.ToolEnvBody(value="nilai-rahasia-0123456789")))
         rows = db.rows("SELECT * FROM audit_log WHERE tool = ? AND summary LIKE ?", ("tool:pakai-env", "%API_TOKEN%"))

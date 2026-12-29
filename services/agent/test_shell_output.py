@@ -104,7 +104,7 @@ class ThresholdTests(OutputCase):
 
     def test_audit_notes_the_summary_and_the_stored_copy_is_redacted(self):  # C12-12
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         secret_store._cache.clear()
         self.addCleanup(secret_store._cache.clear)
         secret_store.put("my_token", "tok-Zq81xKd93LmPa7")

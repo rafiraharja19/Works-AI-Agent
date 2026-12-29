@@ -215,7 +215,7 @@ class RunnerTests(Workspace):
         db.reset(":memory:")
         self.addCleanup(db.close)
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         with mock.patch.dict(os.environ, {jr.TOKEN_ENV: "dari-env"}):
             self.assertEqual(jr.resolve_token(), "dari-env")
             secret_store.put(jr.TOKEN_SECRET, "dari-gui-1234567890")

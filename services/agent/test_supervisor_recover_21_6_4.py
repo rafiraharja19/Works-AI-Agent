@@ -62,7 +62,7 @@ class SecretFreshnessTests(SecretCase):
     def test_a_missing_secret_is_not_cached_as_none(self):
         self.assertIsNone(secret_store.get("groq_api_key"))
         # proses lain (backend) mengisi nilainya langsung ke basis data bersama
-        other = secret_store._fernet().encrypt(b"sk-baru-0123456789abcdef").decode("ascii")
+        other = secret_store._fernet(create=True).encrypt(b"sk-baru-0123456789abcdef").decode("ascii")
         now = db.now_iso()
         db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES (?, ?, '', ?, ?)", ("groq_api_key", other, now, now))
         self.assertEqual(secret_store.get("groq_api_key"), "sk-baru-0123456789abcdef")

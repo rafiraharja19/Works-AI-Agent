@@ -51,7 +51,7 @@ class SecretCase(SandboxCase):
     def setUp(self):
         super().setUp()
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         secret_store._cache.clear()
         self.addCleanup(secret_store._cache.clear)
         skill_requirements.recheck()
