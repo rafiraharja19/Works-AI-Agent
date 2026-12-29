@@ -12,6 +12,19 @@ Kalimat aturan statis `prompt_builder.py` ada di `agent_context/rules/classic/*.
 yang kurang atau lebih. Berkas hilang atau rusak = Works berhenti saat mulai. `test_agent_context_prompts.py` memastikan
 prompt sama byte demi byte dengan rekaman; rekam ulang hanya bila teks SENGAJA diubah.
 
+## Profil `lean` (31e.6)
+
+`AI_CONTEXT_PROFILE=lean` (bawaan `classic`; belum ada tampilan) mengganti teks prompt dengan `rules/core/`, `styles/`,
+`modes/`, dan `language/`. `assembler.assemble_lean` menaruh bagian tetap sebelum batas cache dan bagian berubah
+sesudahnya; tanggal selalu paling akhir. Subagen juga menerima `core/`. `core/find.md` baru dikirim mulai 31e.7.
+`prompt_version` = `lean-1`. Uji: `test_agent_context_lean.py` (rekaman `evaluation/prompt_recording_lean_31e6.json.gz`).
+
+- Tool dan gerbang sama dengan `classic`. `response_plan` tetap dibuat (`depth_policy="lean"`): cek bentuk khusus `rich`
+  dan perbaikannya mati, `completion_checks` dan `explicit_limits` tetap.
+- Bahasa jawaban: `account_memory.response_language()`; kosong = ikut bahasa pesan.
+- Belum ringkas (teks modul lama, masih Indonesia): blok lingkungan, folder kerja, tujuan `/goal`, persona, tentang
+  pengguna, daftar skill, panduan `calc`, dan instruksi profil subagen Summarizer.
+
 ## Alur aktif
 
 `build_prompt()` menghasilkan `PromptResult` berisi:
@@ -35,6 +48,8 @@ Sumber: `Backend/ai/prompt_builder.py` `build_prompt()` (±1817-1990) dan `respo
 flowchart TD
     IN["message, route (RouteResult), context, rag_result, file_context, account prefs, stored files"] --> RED["redact_secrets(message, stored files)"]
     RED --> PL{"response_planner_enabled()? (AI_RESPONSE_PLANNER_ENABLED)"}
+    PL --> LEAN{"AI_CONTEXT_PROFILE = lean? (31e.6)"}
+    LEAN -- "ya" --> ALEAN["assemble_lean: rules/core + gaya + bagian tetap, batas cache, bagian berubah, tanggal"]
     PL -- "ya" --> PLAN["build_response_plan (deterministik, tanpa model)"]
     PL -- "tidak" --> LEGP["LEGACY_BASE_SYSTEM_PROMPT, tanpa response plan"]
     PLAN --> DEPTH{"AI_DEPTH_POLICY = rich?"}

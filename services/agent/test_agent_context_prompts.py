@@ -313,8 +313,8 @@ def _save(recorded: dict[str, str]) -> None:
     print(len(recorded), "prompt direkam ->", RECORDING.name, RECORDING.stat().st_size, "byte")
 
 
-def _load() -> dict[str, str]:
-    packed = json.loads(gzip.decompress(RECORDING.read_bytes()).decode("utf-8"))
+def _load(path: Path = RECORDING) -> dict[str, str]:
+    packed = json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
     return {name: SPLIT.join(packed["blocks"][index] for index in indexes) for name, indexes in packed["cases"].items()}
 
 
@@ -343,14 +343,14 @@ def _child_env(data_dir: str) -> dict[str, str]:
     return env
 
 
-def record_current() -> dict[str, str]:
+def record_current(extra_env: dict[str, str] | None = None) -> dict[str, str]:
     """Rekam perilaku kode saat ini di proses anak dengan folder data sekali pakai."""
     with tempfile.TemporaryDirectory(prefix="works-rekaman-", ignore_cleanup_errors=True) as folder:
         output = Path(folder) / "hasil.json"
         completed = subprocess.run(
             [sys.executable, str(Path(__file__).resolve()), "--dump", str(output)],
             cwd=str(HERE),
-            env=_child_env(str(Path(folder) / "data")),
+            env={**_child_env(str(Path(folder) / "data")), **(extra_env or {})},
             capture_output=True,
             text=True,
             encoding="utf-8",
