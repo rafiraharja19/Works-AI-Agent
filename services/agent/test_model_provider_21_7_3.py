@@ -38,9 +38,9 @@ class ContextCarryTests(unittest.TestCase):
         import inspect
 
         from chat_pipeline import resume_response, stream_response
-        from chat_pipeline.turn import compose, finish, prepare, run, save
+        from chat_pipeline.turn import compose, finish, prepare, resume_card, resume_common, resume_loop, run, save, stream_items
 
-        for module in (resume_response, stream_response, compose, finish, prepare, run, save):
+        for module in (resume_response, stream_response, compose, finish, prepare, run, save, resume_card, resume_common, resume_loop, stream_items):
             self.assertNotIn("run_in_executor(None", inspect.getsource(module).replace("run_in_executor_with_context", ""), module.__name__)
 
 

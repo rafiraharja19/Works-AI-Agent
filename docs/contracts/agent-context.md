@@ -31,7 +31,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now; skill and plugin descriptions 31e.8 |
 | 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | partial (31e.9c), see below |
 | 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
-| 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
+| 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.6 (`lean` only; `classic` keeps the old order in `agent_context/assembler.py`) |
 | 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
 | 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test (`test_import_cycles.py`) | now |
 | 18 | A changed fact replaces the old one and keeps its history. Never replace what the owner wrote or pinned without asking | test | partial (31e.9b), see below |

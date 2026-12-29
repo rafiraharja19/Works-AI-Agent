@@ -29,7 +29,7 @@ class ResumeParityTests(unittest.TestCase):
         self.assertEqual(resume_response._grounding_texts(None), [])
 
     def test_resume_offers_the_same_optional_tools_and_passes_grounding(self):
-        source = (HERE / "chat_pipeline" / "resume_response.py").read_text(encoding="utf-8")
+        source = (HERE / "chat_pipeline" / "turn" / "resume_common.py").read_text(encoding="utf-8")
         self.assertIn("agentic_tools.append(OPEN_FILE_TOOL)", source)
         self.assertIn('resumable_state.get("calc_tool_mode") is True', source)
         self.assertIn("grounding_prefix=_grounding_texts(", source)

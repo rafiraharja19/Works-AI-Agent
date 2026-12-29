@@ -1,4 +1,4 @@
-"""Keadaan satu giliran chat dan ketergantungan yang diteruskan ke langkahnya (31e.5)."""
+"""Keadaan satu giliran chat (baru atau lanjutan) dan ketergantungan yang diteruskan ke langkahnya (31e.5)."""
 
 from __future__ import annotations
 
@@ -126,3 +126,62 @@ class TurnState:
     paused: Any = False
     account_length: Any = None
     answer_style: Any = None
+
+
+@dataclass
+class ResumeDeps:
+    """Sama seperti ``TurnDeps`` untuk jalur lanjutan: nama dibaca dari ``chat_pipeline.resume_response`` saat dipanggil."""
+
+    PATIENT_RETRY_WINDOW_SECONDS: Any
+    _make_agentic_dispatcher: Any
+    _local_approval_result: Any
+    advance_active_leaf: Any
+    begin_rollout_request: Any
+    continue_agentic_loop: Any
+    finalize_pending_tool_call: Any
+    gated_agentic_stream: Any
+    goals: Any
+    insert_message: Any
+    learning_turn: Any
+    release_pending_tool_call: Any
+    resume_agentic_stream: Any
+    save_pending_tool_call: Any
+    set_ai_status: Any
+    touch_conversation: Any
+
+
+@dataclass
+class ResumeState:
+    """Satu giliran lanjutan (jawaban kartu atau lanjut otomatis). Langkah mengubahnya di tempat; ``None`` = belum sampai ke sana."""
+
+    conversation_id: Any
+    protocol_version: Any
+    telemetry: Any
+    error_type: Any
+    checkpoint_sink: Any
+    task: Any = None  # hanya lanjut otomatis
+    pending: Any = None  # hanya jawaban kartu
+    answers: Any = None
+    pending_id: Any = None
+    attempt_id: Any = None
+    side_chat_id: Any = None
+    side_chat_mode: Any = False
+    status_conversation_id: Any = None
+    checkpoint_resolved: Any = False
+    status_settled: Any = False
+    stopped: Any = False  # langkah sudah mengirim bingkai penutup (galat Bot atau jeda baru)
+    resumable_state: Any = None
+    earlier_switches: Any = None
+    effective_work_mode: Any = None
+    actual_mode: Any = None
+    policy: Any = None
+    policy_ctx_token: Any = None
+    run_ctx_token: Any = None
+    rollout_cohort: Any = None
+    response_outline: Any = None
+    function_response: Any = None
+    saved_approval: Any = None
+    local_result: Any = None
+    v2: Any = False
+    stages: Any = None
+    finalizer: Any = None
