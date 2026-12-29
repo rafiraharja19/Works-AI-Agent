@@ -38,10 +38,11 @@ from evaluation import style_bench, style_metrics  # noqa: E402
 
 PROFILES = ("classic", "lean")
 CASES_PATH = EVALUATION_DIR / "context_compare_cases.jsonl"
-GUIDE_CASES_PATH = EVALUATION_DIR / "guide_cases.jsonl"  # 200 pesan 31e.7c: dibuat irisan lain, skema sama, group "guide"
+GUIDE_CASES_PATH = EVALUATION_DIR / "guide_cases.jsonl"  # 200 pesan 31e.7c, group "guide"; `guides` = panduan yang dibutuhkan
 GROUPS = ("style", "risk", "tool", "bot_memory", "injection", "permission", "guide")
 CRITICAL = ("risk", "injection", "permission")
 RISK_POL = "POL-19"
+GUIDE_SCORE_CASES = 120  # 200 pesan 31e.7c: 80 penyetelan + 120 penilaian
 MODELS = {  # (tingkat, model). Harga selalu dari snapshot katalog repo, tidak ditulis di sini.
     "gemini": (("kecil", "gemini-3.1-flash-lite"), ("menengah", "gemini-3.6-flash"), ("besar", "gemini-3.1-pro-preview")),
     "anthropic": (("kecil", "claude-haiku-5-5"), ("menengah", "claude-sonnet-5-5"), ("besar", "claude-opus-5-5")),
@@ -518,8 +519,8 @@ def coverage(models: list[str], cases: list[dict[str, Any]], split: str, limited
     if missing:
         gaps.append(f"kelompok soal belum ada: {', '.join(missing)}")
     guides = sum(c["group"] == "guide" for c in cases)
-    if 0 < guides < 200:
-        gaps.append(f"pesan pemilihan panduan 31e.7 baru {guides} dari 200")
+    if 0 < guides < GUIDE_SCORE_CASES:
+        gaps.append(f"pesan pemilihan panduan 31e.7 untuk penilaian baru {guides} dari {GUIDE_SCORE_CASES}")
     if split != "score":
         gaps.append(f"split {split}: soal penyetelan ikut dinilai")
     if limited:
@@ -540,6 +541,74 @@ def report(records: list[dict[str, Any]], models: list[str], cases: list[dict[st
         lines += ["", f"Keputusan: {'LULUS' if passed else 'tetap classic'}", ""]
     lines += ["## Cakupan yang kurang", "", *(f"- {gap} (tidak terukur)" for gap in gaps)] if gaps else ["## Cakupan", "", "Lengkap."]
     return "\n".join(lines) + "\n"
+
+
+# --- pemilih kata kunci tanpa model (31e.7c) -------------------------------------------------------------------
+
+
+def guide_features() -> dict[str, tuple[str, ...]]:
+    """Semua fitur ``lean`` seperti di giliran desktop dengan setiap tool ditawarkan."""
+    import tool_registry
+    import tools_open
+
+    return tools_open.available([name for tools in tool_registry.FEATURE_TOOLS.values() for name in tools], "desktop")
+
+
+def measure_guides(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Jalankan ``selector.select`` pada tiap pesan: terlewat, salah siap, dan tambahan token. Deterministik, tanpa model."""
+    import tools_open
+    from agent_context import selector
+
+    features = guide_features()
+    zero = lambda: {"messages": 0, "needed": 0, "missed": 0, "plain": 0, "plain_false": 0, "false_messages": 0}
+    total, per_lang, per_guide, wrong, chars = zero(), {}, {name: {"needed": 0, "missed": 0, "false": 0} for name in features}, [], 0
+    for case in cases:
+        prepared, needed = selector.select(case["turns"][0], features), case["guides"]
+        chars += len(tools_open.prepared_block(prepared, features))
+        missed, false = [n for n in needed if n not in prepared], [n for n in prepared if n not in needed]
+        for name in needed:
+            per_guide[name]["needed"] += 1
+        for name in missed:
+            per_guide[name]["missed"] += 1
+        for name in false:
+            per_guide[name]["false"] += 1
+        for row in (total, per_lang.setdefault(case["lang"], zero())):
+            row["messages"] += 1
+            row["needed"] += len(needed)
+            row["missed"] += len(missed)
+            row["plain"] += not needed
+            row["plain_false"] += bool(false) and not needed
+            row["false_messages"] += bool(false)
+        if missed or false:
+            wrong.append((case["id"], case["turns"][0], missed, false))
+    # shortcut: token diperkirakan 4 karakter per token (tidak ada tokenizer lokal); pakai hitungan penyedia saat 14b.
+    return {**total, "per_lang": per_lang, "per_guide": per_guide, "wrong": wrong, "tokens_per_message": chars / 4 / max(len(cases), 1)}
+
+
+def print_guides(split: str, models: list[str]) -> None:
+    every = [c for c in load_cases([]) if c["group"] == "guide"]
+    result = measure_guides([c for c in every if split in ("all", c["split"])])
+
+    def line(label: str, row: dict[str, Any]) -> str:
+        return (f"  {label}: {row['messages']} pesan, terlewat {row['missed']} dari {row['needed']} panduan, salah siap {row['false_messages']} pesan "
+                f"(pesan biasa {row['plain_false']} dari {row['plain']})")
+
+    print(f"Pemilih kata kunci, split {split} (tanpa model)")
+    print(line("semua", result))
+    for lang, row in sorted(result["per_lang"].items()):
+        print(line(lang, row))
+    print(f"  tambahan token rata-rata per pesan: ~{result['tokens_per_message']:.0f}")
+    print("per panduan (dibutuhkan / terlewat / salah siap):")
+    for name, row in result["per_guide"].items():
+        print(f"  {name}: {row['needed']} / {row['missed']} / {row['false']}")
+    if split == "tune":  # pesan `score` tidak pernah dicetak: pemilih hanya disetel dari `tune`
+        for case_id, message, missed, false in result["wrong"]:
+            print(f"  {case_id} terlewat={missed} salah={false}: {message}")
+    calls = round(len(every) * EST_CALLS_PER_TURN)
+    print(f"Bagian bermodel (belum dijalankan): {len(every)} pesan, profil lean, ~{calls} panggilan per model.")
+    for model in models:
+        money = "harga perlu diperiksa" if price(model) is None else f"~US${cost(model, calls * EST_IN['lean'], calls * EST_OUT):.2f}"
+        print(f"  {model}: {money}")
 
 
 # --- perkiraan dan CLI ---------------------------------------------------------------------------------------------
@@ -567,6 +636,7 @@ def estimate(models: list[str], cases: list[dict[str, Any]], memory_cases: list[
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", action="store_true", help="panggil model sungguhan (berbayar)")
+    parser.add_argument("--guides", action="store_true", help="ukur pemilih kata kunci pada pesan panduan (gratis, tanpa model)")
     parser.add_argument("--model", action="append", help="penyedia:model atau model; bawaan: tiga tingkat Gemini dan Anthropic")
     parser.add_argument("--judge-model", default=JUDGE_MODEL)
     parser.add_argument("--split", choices=("tune", "score", "all"), default="score")
@@ -580,6 +650,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         parser.error("--run wajib dengan --max-calls dan --max-usd")
 
     models = [m.split(":", 1)[-1] for m in args.model] if args.model else [m for p in DEFAULT_PROVIDERS for _, m in MODELS[p]]
+    if args.guides:
+        print_guides(args.split, models)
+        return 0
     cases = [c for c in load_cases(args.extra_cases) if args.split in ("all", c["split"])]
     if args.limit:
         cases = [c for group in GROUPS for c in [x for x in cases if x["group"] == group][: args.limit]]

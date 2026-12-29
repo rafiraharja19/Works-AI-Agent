@@ -132,6 +132,41 @@ class ContextCompareTests(unittest.TestCase):
         self.assertLess(prompts[0].index("-A"), prompts[0].index("-B"))
         self.assertGreater(prompts[1].index("-A"), prompts[1].index("-B"))
 
+    def test_guide_cases_are_split_and_balanced(self):
+        guides = [c for c in cc.load_cases([]) if c["group"] == "guide"]
+        features = set(cc.guide_features())
+        for split, size, least in (("tune", 80, 2), ("score", 120, 3)):
+            rows = [c for c in guides if c["split"] == split]
+            self.assertEqual(len(rows), size)
+            self.assertEqual({lang for lang in (c["lang"] for c in rows)}, {"id", "en", "mix"})
+            self.assertGreaterEqual(sum(not c["guides"] for c in rows) / size, 0.3)
+            for name in features:
+                self.assertGreaterEqual(sum(name in c["guides"] for c in rows), least, (split, name))
+        self.assertLessEqual({name for c in guides for name in c["guides"]}, features)
+        # Split penilaian penuh (120) bukan lagi "cakupan kurang".
+        self.assertFalse([gap for gap in cc.coverage([SMALL], cc.load_cases([]), "score", False) if "panduan" in gap])
+        self.assertTrue([gap for gap in cc.coverage([SMALL], [c for c in guides[:5]], "score", False) if "panduan" in gap])
+
+    def test_measure_guides_counts_missed_and_false(self):
+        def case(message, guides):
+            return {"id": message, "group": "guide", "split": "tune", "lang": "id", "guides": guides, "turns": [message]}
+
+        result = cc.measure_guides([case("ingatkan aku besok", ["reminder"]), case("halo", ["quiz"]), case("ingatkan aku lusa", [])])
+        self.assertEqual((result["needed"], result["missed"], result["false_messages"], result["plain"], result["plain_false"]), (2, 1, 1, 1, 1))
+        self.assertEqual(result["per_guide"]["quiz"], {"needed": 1, "missed": 1, "false": 0})
+        self.assertEqual(result["per_guide"]["reminder"], {"needed": 1, "missed": 0, "false": 1})
+        self.assertEqual([item[0] for item in result["wrong"]], ["halo", "ingatkan aku lusa"])
+        self.assertGreater(result["tokens_per_message"], 0)
+
+    def test_guides_command_hides_score_messages(self):
+        out = io.StringIO()
+        with mock.patch.object(cc, "pipeline_answer", side_effect=AssertionError("dipanggil")), redirect_stdout(out):
+            self.assertEqual(cc.main(["--guides", "--split", "score"]), 0)
+        text = out.getvalue()
+        self.assertIn("per panduan", text)
+        self.assertIn("US$", text)
+        self.assertNotIn("GD-S", text)
+
     def test_shipped_cases_load(self):
         cases = cc.load_cases([])
         ids = [case["id"] for case in cases]
