@@ -143,9 +143,9 @@ def check_work_folder_path(path: str) -> str:
         raise WorkFolderError("Path is not valid.")
     if not os.path.isabs(path):
         raise WorkFolderError("Path must be absolute.")
-    _check_work_folder(path)
     real = permissions._original_case(path)
-    _check_work_folder(real)  # symlink/junction: periksa ulang jalur sebenarnya
+    _check_work_folder(real)  # tujuan symlink/junction dulu: tautan ke komputer lain ditolak tanpa dihubungi
+    _check_work_folder(path)
     return real
 
 
