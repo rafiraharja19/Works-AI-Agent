@@ -98,7 +98,9 @@ def matches(value: Any, schema: Any) -> bool:
     if kind == "array":
         return all(matches(item, schema.get("items")) for item in value)
     if kind == "object":
-        required, properties = schema.get("required") or [], schema.get("properties") or {}
+        required, properties = schema.get("required"), schema.get("properties")
+        required = required if isinstance(required, list) else []  # skema MCP ditulis pihak ketiga: bentuk aneh tidak boleh menjatuhkan giliran
+        properties = properties if isinstance(properties, dict) else {}
         return all(key in value for key in required) and all(
             matches(item, properties.get(key)) for key, item in value.items() if item is not None or key in required)
     return True

@@ -133,6 +133,11 @@ class ResolveTests(UseCase):
                 self.assertIn("title", result["parameters"]["properties"])
         reminders.assert_not_called()
 
+    def test_malformed_third_party_schema_does_not_crash(self):
+        for schema in ({"type": "object", "required": True}, {"type": "object", "properties": ["q"]},
+                       {"type": "object", "properties": {"q": {"type": "object", "required": True}}}):
+            self.assertTrue(lookup.matches({"q": {}}, schema), schema)
+
     def test_forbidden_tool_with_wrong_arguments_shows_no_schema(self):
         self.context(_policy(**BOT_A))
         self.turn()
