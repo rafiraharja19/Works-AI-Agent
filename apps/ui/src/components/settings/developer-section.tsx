@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput, paneTextarea } from "@/components/settings/pane-form";
+import { AgentInstructions } from "@/components/settings/agent-instructions";
 import { confirmAction } from "@/lib/confirm";
 import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -254,6 +255,7 @@ function BuildCard() {
 export function DeveloperSection() {
   return (
     <div>
+      <AgentInstructions />
       <McpServeCard />
       <CompressionPreviewCard />
       <BuildCard />

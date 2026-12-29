@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from agent_context import assembler
 import approval_policy
 import automation_pause
 import bot_policy
@@ -287,7 +288,8 @@ def _ask(bot: dict[str, Any], now: datetime) -> list[dict[str, str]]:
     offered = [name for name in READ_TOOLS if policy.folder_grants and policy.allows_tool(name)]
     telemetry = ResponseTelemetry(enabled=True)
     deadline = time.monotonic() + MAX_SECONDS
-    token = run_context.set_current(run_context.RunContext(team_id=bot["team_id"], bot_id=bot["id"], bot_policy=policy, max_steps=MAX_STEPS))
+    token = run_context.set_current(run_context.RunContext(team_id=bot["team_id"], bot_id=bot["id"], bot_policy=policy, max_steps=MAX_STEPS,
+                                                        outcome={assembler.PROFILE_KEY: assembler.context_profile()}))
     stream = None
     try:
         request_context.begin_usage_context("look_around", team_id=bot["team_id"], bot_id=bot["id"])

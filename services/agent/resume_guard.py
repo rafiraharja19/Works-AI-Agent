@@ -93,6 +93,9 @@ def _validate_state(
     ):
         raise ValueError(invalid_message)
 
+    if state.get("context_profile") not in (None, "lean", "classic"):
+        raise ValueError(invalid_message)
+
     approval = state.get("approval")
     if approval is not None and (not allow_approval or not _valid_approval(approval)):
         raise ValueError(invalid_message)

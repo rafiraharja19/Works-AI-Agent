@@ -76,6 +76,21 @@ def set_outside_access(enabled: bool) -> None:
     )
 
 
+CONTEXT_PROFILE_KEY = "ai.context_profile"  # 31e.11c2: di luar ``DEFAULTS``, hanya ditulis rute agent-instructions
+
+
+def context_profile() -> str:
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (CONTEXT_PROFILE_KEY,))
+    return "lean" if row and row["value"] == json.dumps("lean") else "classic"
+
+
+def set_context_profile(profile: str) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (CONTEXT_PROFILE_KEY, json.dumps(profile), db.now_iso()),
+    )
+
+
 # --- percaya per folder (37.3) ------------------------------------------------------------------------------------------------------
 # Tidak masuk ``DEFAULTS``/``UI_DEFAULTS``: rute pengaturan umum menolak kunci ini; hanya rute ``project-trust`` yang menulisnya.
 TRUSTED_FOLDERS_KEY = "engine.trusted_folders"

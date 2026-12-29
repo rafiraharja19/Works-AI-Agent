@@ -7,8 +7,9 @@ depan bagian tetap. Profil ``lean`` (``AI_CONTEXT_PROFILE=lean``) menyusun selur
 from __future__ import annotations
 
 import os
-from typing import Iterable, Mapping, Optional
+from typing import Callable, Iterable, Mapping, Optional
 
+import run_context
 from agent_context.loader import text as rule_text
 
 CORE_MAX_TOKENS = 600  # seluruh core/, termasuk find.md; dinaikkan dari 400 oleh pemilik (2026-12-29)
@@ -42,9 +43,36 @@ _LEAN_CHANGING = (
 LEAN: tuple[tuple[str, bool], ...] = (*((name, True) for name in _LEAN_STABLE), *((name, False) for name in _LEAN_CHANGING))
 
 
+def env_profile() -> Optional[str]:
+    """Nilai ``AI_CONTEXT_PROFILE`` bila diisi (nilai tak dikenal = ``classic``); ``None`` bila kosong."""
+    raw = os.getenv("AI_CONTEXT_PROFILE", "").strip().lower()
+    return ("lean" if raw == "lean" else "classic") if raw else None
+
+
+# Diisi ``routers.agent_instructions``: modul ini tidak boleh mengimpor ``store`` (lingkaran impor, aturan 17).
+saved_profile: Callable[[], str] = lambda: "classic"
+
+
+PROFILE_KEY = "context_profile"
+
+
 def context_profile() -> str:
-    """``lean`` atau ``classic`` (bawaan, juga untuk nilai tak dikenal). Belum ada tampilan: untuk pengembangan dan uji."""
-    return "lean" if os.getenv("AI_CONTEXT_PROFILE", "").strip().lower() == "lean" else "classic"
+    """``lean`` atau ``classic`` (bawaan). Env menang; selain itu pilihan di Settings › Developer (31e.11c2).
+
+    Dalam satu giliran nilainya beku sejak pertama dibaca; di luar giliran dibaca langsung.
+    """
+    context = run_context.current()
+    value = context.outcome.get(PROFILE_KEY) or env_profile() or saved_profile()
+    if context.task_id:  # konteks bawaan (tanpa giliran) dipakai bersama: jangan ditulis
+        return context.outcome.setdefault(PROFILE_KEY, value)
+    return value
+
+
+def pin_profile(value: object) -> None:
+    """Lanjutan kartu memakai profil saat giliran dimulai; kartu tanpa catatan memakai pilihan sekarang."""
+    context = run_context.current()
+    if context.task_id and value in ("lean", "classic"):
+        context.outcome[PROFILE_KEY] = value
 
 
 def is_lean() -> bool:

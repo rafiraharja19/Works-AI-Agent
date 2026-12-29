@@ -940,9 +940,10 @@ FAILED_RESUMES = ("lanjut_izin_galat_v1", "lanjut_izin_galat_penyedia", "lanjut_
 
 
 def _without_context_log(value):
-    """31e.7b menambah kolom `messages.context_log`, sesudah rekaman ini; isinya diuji di test_agent_context_selector."""
+    """31e.7b menambah kolom `messages.context_log`, sesudah rekaman ini; isinya diuji di test_agent_context_selector.
+    31e.11c2 menambah ``context_profile`` di state kartu jeda, diuji di test_context_profile_turn."""
     if isinstance(value, dict):
-        return {key: _without_context_log(item) for key, item in value.items() if key != "context_log"}
+        return {key: _without_context_log(item) for key, item in value.items() if key not in ("context_log", "context_profile")}
     return [_without_context_log(item) for item in value] if isinstance(value, list) else value
 
 

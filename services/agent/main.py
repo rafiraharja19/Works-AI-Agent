@@ -135,6 +135,7 @@ from routers.agent_runs import router as agent_runs_router
 from routers.vault import router as vault_router
 from routers.browser import router as browser_router
 from routers.mcp_serve import router as mcp_serve_router
+from routers.agent_instructions import router as agent_instructions_router
 from routers.execute_code import router as execute_code_router
 from routers.recovery import router as recovery_router
 from routers.skill_sources import router as skill_sources_router
@@ -540,6 +541,7 @@ app.include_router(vault_router)
 app.include_router(browser_router)
 app.include_router(mcp_serve_router)
 app.include_router(execute_code_router)
+app.include_router(agent_instructions_router)
 app.include_router(skill_sources_router)
 app.include_router(recovery_router)
 app.include_router(agent_import_router)

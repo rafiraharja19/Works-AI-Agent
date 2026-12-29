@@ -56,6 +56,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/browser.py` | `GET/PUT /api/browser` (15.7-a): sakelar browser Works, daftar situs, status; audit perubahan. |
 | `routers/mcp_serve.py` | `GET/PUT /api/mcp-serve`, `POST/DELETE /api/mcp-serve/token` (15.8-a): sakelar, token khusus (tampil sekali), status; audit tanpa token. |
 | `routers/execute_code.py` | `GET/PUT /api/execute-code` (15.8-c): sakelar mati-bawaan dan status Docker. |
+| `routers/agent_instructions.py` | `GET/PUT /api/agent-instructions` (31e.11c2): pilihan Classic/Lean dan daftar nama yang dikirim per jawaban. |
 | `routers/recovery.py` | `/api/recovery` dan `/api/recovery/restore` (T16-19): status dan pemulihan database rusak; hidup juga di mode terkunci `db_corrupt`. |
 | `routers/skill_sources.py` | `/api/skill-sources` (15.8-d): daftar, tambah, hapus, dan pindai sumber skill tepercaya; hanya token sesi, tidak di akses jarak jauh, tanpa tool agent. |
 | `routers/agent_import.py` | `/api/agent-import` (15.8-e): daftar, pindai, setujui, tolak, hapus item impor; hanya token sesi, tanpa tool agent dan tanpa akses jarak jauh. |

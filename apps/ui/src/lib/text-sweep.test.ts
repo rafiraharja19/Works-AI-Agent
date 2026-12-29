@@ -18,6 +18,7 @@ export const RULES: Record<string, RegExp> = {
 
 /** Teks yang sengaja dikecualikan (kutipan model, istilah Developer/Advanced); tiap entri wajib beralasan. */
 export const EXCEPTIONS: { file: RegExp; text: RegExp; why: string }[] = [
+  { file: /^components\/settings\/agent-instructions\.tsx$/, text: /^Agent instructions$/, why: "Developer mode: judul dari mockup yang disetujui pemilik (31e.11c2)" },
   { file: /^components\/workspace\/new-tab-menu\.tsx$/, text: /^Agent \(terminal\)$/, why: "Judul bagian menu + untuk CLI agent pihak ketiga (Fase 34.5c); bukan menyebut agen Works" },
   { file: /^components\/settings\/developer-section\.tsx$/, text: /MCP server/, why: "Developer mode: pane teknis, istilah MCP boleh tetap (kamus §3)" },
   { file: /^components\/settings\/diagnostics-section\.tsx$/, text: /MCP server token/, why: "Kartu Developer mode: nama alat bawaan Works" },
