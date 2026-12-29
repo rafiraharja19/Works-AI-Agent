@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup Agent context · 31e.10</title>
+<!--
+  MOCKUP 31e.10, KEPUTUSAN PEMILIK 2026-12-29 sudah masuk (bentuk ⋯; ingatan Bot dan catatan Team tetap di halamannya). Menunggu OK akhir. Tidak ada kode fitur. Rencana: rencana-agent-context.md §4.8-§4.10, irisan 31e.10/31e.11.
+  Token: mockup-setup-awal.html (disetujui). Anatomi kartu: works-design.md §4.1 (K1/K2, garis menjorok). Teks layar English.
+  Set up awal: digambar oleh mockup-setup-awal.html sendiri (iframe), bukan tiruan di sini.
+  Hash: #v=lang|memory|bot|team|learned|soul|dev &state=… &w=720|1280 &theme=light|dark &bare=1
+-->
+<style>
+:root{--bg:#ffffff;--bg-elev-2:#e5e5ea;--grouped-bg:#f2f2f7;--card:#ffffff;--shell:#f2f2f7;--fg:#000;--muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--switch-off:#86868b;--knob:#fff;--accent:#007aff;--link:#0062cc;--primary:#0066d6;--primary-fg:#fff;
+--danger-text:#ab170e;--ok-text:#187034;--ok-bg:rgba(52,199,89,.12);--warn-text:#a84b00;--warn-bg:rgba(255,149,0,.12);--info-text:#005ab8;--info-bg:rgba(0,122,255,.12);--overlay:rgba(0,0,0,.4);--disabled-fg:#636366;--disabled-bg:#e5e5ea;--pop:#fff;--shadow:0 8px 28px rgba(0,0,0,.18);color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev-2:#262626;--grouped-bg:#0a0a0a;--card:#171717;--shell:#171717;--fg:#f0f0f0;--muted:#acacac;
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--border-emphasis:#737373;--switch-off:#737373;--knob:#171717;--accent:#e5e5e5;--link:#e5e5e5;--primary:#e5e5e5;--primary-fg:#171717;
+--danger-text:#ff7a72;--ok-text:#30d158;--ok-bg:rgba(48,209,88,.18);--warn-text:#ff9f0a;--warn-bg:rgba(255,159,10,.18);--info-text:#5aaaff;--info-bg:rgba(10,132,255,.18);--overlay:rgba(0,0,0,.72);--disabled-fg:#9e9e9e;--disabled-bg:#171717;--pop:#171717;--shadow:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Geist Variable",Geist,system-ui,"Segoe UI",sans-serif;background:var(--bg-elev-2);color:var(--fg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.sm{width:14px;height:14px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12px}
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.mk-grp>span{font-size:12px;color:var(--muted)}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px}
+.mk-note{font-size:13px;color:var(--muted);max-width:1280px;margin:0}.mk-note b{color:var(--fg)}
+body.bare .mk-top,body.bare .mk-note{display:none}body.bare .mk-wrap{padding:0}
+.app{position:relative;display:flex;width:1280px;min-height:900px;background:var(--grouped-bg);border:.5px solid var(--border-strong);border-radius:12px;overflow:hidden}
+.app.narrow{width:720px}
+body.bare .app{border:0;border-radius:0}
+.nav{width:256px;flex:none;background:var(--shell);border-right:.5px solid var(--border);padding:16px 10px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.nav h3{font-size:12px;color:var(--muted);margin:10px 8px 4px;font-weight:600}
+.nav a{height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:8px}.nav a.on{background:var(--bg-elev-2)}
+.app.narrow .nav{display:none}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar{height:44px;border-bottom:.5px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 16px;font-size:13px;color:var(--muted)}.bar b{color:var(--fg);font-weight:500}
+.pane{padding:24px 24px 48px}.col{max-width:720px;margin:0 auto}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:0}.desc{margin:4px 0 0;color:var(--muted)}
+/* K1/K2 (works-design §4.1): judul di luar kartu, radius 14, isi 0 20px, garis menjorok, baris min 44 */
+.group{margin-top:32px}.gh{display:flex;align-items:flex-end;gap:8px;margin:0 0 12px}.gh>div{flex:1;min-width:0}
+.gh h2{font-size:15px;font-weight:600;margin:0}.gh p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:0 20px}
+.row{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 0;border-top:1px solid var(--border);position:relative}
+.row:first-child{border-top:0}
+.row.col-r{flex-direction:column;align-items:stretch;gap:8px}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.tx small{font-size:12px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--muted)}
+.line{display:flex;gap:6px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;background:var(--bg-elev-2);color:var(--muted);white-space:nowrap}
+.badge.info{background:var(--info-bg);color:var(--info-text)}.badge.warn{background:var(--warn-bg);color:var(--warn-text)}.badge.ok{background:var(--ok-bg);color:var(--ok-text)}
+.btn{height:28px;border:.5px solid var(--border-strong);background:var(--card);border-radius:8px;padding:0 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.s{height:24px;padding:0 10px;font-size:12px}
+.btn.pri{background:var(--primary);color:var(--primary-fg);border-color:transparent}.btn.plain{border-color:transparent;background:transparent}
+.btn.dng{color:var(--danger-text)}.btn:disabled{background:var(--disabled-bg);color:var(--disabled-fg)}
+.btn.icon{width:28px;padding:0;justify-content:center}
+.sel{min-width:176px;justify-content:space-between}
+.wrapsel{position:relative;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 4px);min-width:260px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow);padding:4px;z-index:5;font-size:13px}
+.mi{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-radius:6px}.mi.on{background:var(--bg-elev-2)}.mi>span{flex:1}.mi small{display:block;color:var(--muted);font-size:12px}
+.mi.sep{border-top:.5px solid var(--border);border-radius:0;margin-top:4px;padding-top:10px}
+input.in,textarea.in{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--border-emphasis);border-radius:8px;padding:6px 10px;height:32px}
+textarea.in{height:auto;min-height:72px;resize:vertical;line-height:1.5}
+.callout{border-radius:8px;padding:8px 12px;font-size:12.5px;display:flex;gap:8px;align-items:flex-start}
+.callout.warn{background:var(--warn-bg);color:var(--warn-text)}.callout.info{background:var(--info-bg);color:var(--info-text)}
+.acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.old{color:var(--muted)}
+.toast{position:absolute;right:16px;bottom:16px;width:330px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;display:flex;gap:10px;align-items:center;z-index:8;font-size:13px}
+.ov{position:absolute;inset:0;background:var(--overlay);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg{width:100%;max-width:480px;background:var(--card);border:.5px solid var(--border-strong);border-radius:16px;box-shadow:var(--shadow)}
+.dlg>header,.dlg>footer{padding:10px 16px;display:flex;align-items:center;gap:8px}.dlg>header{border-bottom:1px solid var(--border);font-weight:600}.dlg>footer{border-top:1px solid var(--border);justify-content:flex-end}
+.dlg>div{padding:0 16px}
+iframe.setup{display:block;width:100%;height:900px;border:0}
+/* chat */
+.chat{max-width:680px;margin:0 auto;width:100%;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
+.me{align-self:flex-end;background:var(--bg-elev-2);border-radius:16px;padding:8px 14px;max-width:80%}
+.bot{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.6}
+.learn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:3px 0}
+.learn a{color:var(--link);cursor:pointer;text-decoration:underline}
+.composer{margin-top:auto;border:.5px solid var(--border-strong);border-radius:16px;background:var(--card);padding:12px 14px;color:var(--muted)}
+.frame{margin-top:12px;font-size:12px;color:var(--muted);border-top:1px dashed var(--border);padding-top:8px}
+body.bare .frame{display:none}
+.files{columns:2;column-gap:16px;margin:0;padding:0;list-style:none}.files li{break-inside:avoid;padding:1px 0}
+.app.narrow .files{columns:1}.app.narrow .pane{padding:20px 16px 40px}.app.narrow .sel{min-width:150px}
+</style>
+</head>
+<body>
+<div class="mk-top" id="top"></div>
+<div class="mk-wrap">
+  <p class="mk-note" id="note"></p>
+  <div class="app" id="app"></div>
+</div>
+<script>
+const P={pin:'<path d="M12 17v5"/><path d="M9 10.8V4h6v6.8a2 2 0 0 0 1.1 1.8l1.8.9A2 2 0 0 1 19 15.2V17H5v-1.8a2 2 0 0 1 1.1-1.7l1.8-.9A2 2 0 0 0 9 10.8Z"/><path d="M8 4h8"/>',
+chev:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',check:'<path d="M20 6 9 17l-5-5"/>',dots:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+brain:'<path d="M12 5a3 3 0 1 0-6 .1 4 4 0 0 0-2.5 5.8A4 4 0 0 0 6 18a3.5 3.5 0 0 0 6 1Z"/><path d="M12 5a3 3 0 1 1 6 .1 4 4 0 0 1 2.5 5.8A4 4 0 0 1 18 18a3.5 3.5 0 0 1-6 1Z"/>',
+warn:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',plus:'<path d="M5 12h14M12 5v14"/>'};
+const ic=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const S={v:'lang',state:'',w:'1280',theme:'dark'};
+const sel=(label,value,open,items)=>`<div class="wrapsel"><button class="btn sel" aria-haspopup="listbox" aria-expanded="${open}" aria-label="${label}">${value}${ic('chev','sm')}</button>${open?`<div class="menu" role="listbox">${items.map(i=>`<div class="mi ${i[0]===value?'on':''}" role="option" aria-selected="${i[0]===value}"><span>${i[0]}${i[1]?`<small>${i[1]}</small>`:''}</span>${i[0]===value?ic('check','sm'):''}</div>`).join('')}</div>`:''}</div>`;
+const row=(label,sub,right='',cls='')=>`<div class="row ${cls}"><div class="tx"><span>${label}</span>${sub?`<small>${sub}</small>`:''}</div>${right}</div>`;
+const group=(title,desc,body,act='')=>`<section class="group"><div class="gh"><div><h2>${title}</h2>${desc?`<p>${desc}</p>`:''}</div>${act}</div><div class="card">${body}</div></section>`;
+const frame=(side,label,crumbs,body,extra='')=>`<nav class="nav" aria-label="${label}">${side}</nav>
+<div class="main"><div class="bar">${crumbs.map((c,i)=>i===crumbs.length-1?`<b>${c}</b>`:`${c} ›`).join(' ')}</div><div class="pane"><div class="col">${body}</div></div></div>${extra}`;
+const links=(all,on)=>all.map(n=>`<a class="${n===on?'on':''}">${n}</a>`).join('');
+const shell=(nav,crumbs,body,extra)=>frame('<h3>Settings</h3>'+links(['Models & keys','Chat','Personal','Teams & bots','Appearance','Developer'],nav),'Settings',crumbs,body,extra);
+/* Memory adalah halaman di sidebar aplikasi, bukan di Settings */
+const appShell=(nav,crumbs,body,extra)=>frame(links(['Chat','Inbox','Memory','Skills & tools','Tasks','Settings'],nav),'Works',crumbs,body,extra);
+const title=(t,d)=>`<h1>${t}</h1><p class="desc">${d}</p>`;
+
+/* 1. Answer language */
+const LANGS=[['Same as my message','Works answers in the language you wrote in'],['Indonesian',''],['English','']];
+const HELP='A request in your message always wins. Code, commands, names, and quotes are never translated.';
+function lang(){
+ if(S.state==='settings'||S.state==='settings-open'){return shell('Personal',['Settings','Personal'],title('Personal','Who you are and how Works answers you.')+
+  group('Answers','',row('Answer language',HELP,sel('Answer language','Same as my message',S.state==='settings-open',LANGS)))+
+  group('About you','A short note about who you are and how you like to work.',row('<span class="old">I study mechanical engineering and prefer short answers with the numbers first.</span>','')))}
+ const q=`step=1&lang=en&bare=1&theme=${S.theme}${S.w==='720'?'&w=720':''}${S.state==='open'?'&state=answer':''}`;
+ return `<iframe class="setup" title="Set up Works, step 1 (mockup-setup-awal.html)" src="mockup-setup-awal.html#${q}"></iframe>`}
+
+
+/* 2. Ingatan, bentuk ⋯. Tiga daftar tinggal di halaman masing-masing. Until dan "In profile" hanya ingatan umum. */
+const M=[
+ {t:'Call me Alex.',o:'You said',pin:true,prof:true},
+ {t:'I use pnpm for every new project.',o:'You approved',prof:true},
+ {t:'Exam week: keep answers short.',o:'Added by you',until:'Until 4 Jan',prof:true},
+ {t:'Works on a thermodynamics report with a 12-page limit.',o:'Works learned'},
+ {t:'Prefers metric units.',o:'Unknown'},
+ {t:'Trial laptop is a ThinkPad.',o:'You said',ended:'Ended 20 Dec · not sent'}];
+const BOT=[{t:'Run the tests before saying a fix is done.',o:'You said',pin:true},{t:'The staging build uses port 8137.',o:'Works learned'},{t:'Old logo files live in assets/legacy.',o:'Added by you'}];
+const TEAM=[{t:'Releases go out on Fridays.',o:'Added by you',pin:true},{t:'Screenshots belong in docs/design/screenshots.',o:'Unknown'}];
+const meta=m=>`<span class="meta">${m.pin?`<span class="line">${ic('pin','sm')}Pinned</span>`:''}${m.prof?'<span class="badge info">In profile</span>':''}<span>${m.o}</span>${m.until?`<span class="badge warn">${m.until}</span>`:''}${m.ended?`<span class="badge">${m.ended}</span>`:''}</span>`;
+const mi=(t,cls='',after='')=>`<div class="mi ${cls}" role="menuitem"><span>${t}</span>${after}</div>`;
+const del=t=>`<div class="mi sep" role="menuitem" style="color:var(--danger-text)">${t}</div>`;
+const MENU={
+ general:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+mi(`Until<small>${m.until||'No end date'}</small>`,'',ic('right','sm'))+mi('History (3)…')+del('Delete…'),
+ bot:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+mi('History (2)…')+del('Forget'),
+ team:m=>mi(m.pin?'Unpin':'Pin')+mi('Edit…')+del('Delete…')};
+const UNTIL=['No end date','1 day','1 week','1 month','Pick a date…'];
+const untilMenu=()=>UNTIL.map((u,i)=>mi(u,i?'':'on',i?'':ic('check','sm'))).join('');
+const PINNOTE='Pinned. The pin stays on the new text.';
+/* at = baris yang sedang dibuka menunya atau diubah */
+const items=(set,kind,at,next)=>set.map((m,i)=>{
+ const here=i===at, st=S.state;
+ if(here&&st==='edit')return `<div class="row col-r"><textarea class="in" aria-label="Edit: ${m.t}">${next}</textarea><div class="callout info">${ic('pin','sm')}<span>${PINNOTE}</span></div><div class="acts"><button class="btn">Cancel</button><button class="btn pri">Save changes</button></div></div>`;
+ const t=here&&(st==='saved'||st==='restored')?next:m.t, open=here&&(st==='menu'||st==='until');
+ return `<div class="row"><div class="tx"><span class="${m.ended?'old':''}">${t}</span>${meta(m)}</div><div class="wrapsel"><button class="btn icon" aria-haspopup="menu" aria-expanded="${open}" aria-label="More: ${t}">${ic('dots')}</button>${open?`<div class="menu" role="menu">${st==='until'?untilMenu():MENU[kind](m)}</div>`:''}</div></div>`}).join('');
+const add=l=>`<div class="row">${ic('plus')}<div class="tx"><span>${l}</span></div></div>`;
+const ver=(t,d,cur)=>row(cur?t:`<span class="old">${t}</span>`,d,cur?'<span class="badge ok">Current</span>':'<button class="btn s">Restore</button>');
+const dialog=(t,body)=>`<div class="ov"><section class="dlg" role="dialog" aria-modal="true" aria-label="${t}"><header>${t}</header><div>${body}</div><footer><button class="btn">Close</button></footer></section></div>`;
+
+function memory(){
+ const st=S.state, npm='I use npm for every project.';
+ const extra=st==='history'?dialog('History',ver('I use pnpm for every new project.','You approved · 27 Dec',true)+ver(npm,'Added by you · 2 Nov · replaced 27 Dec')+ver('I use yarn.','Unknown · 14 Aug · replaced 2 Nov'))
+  :st==='restored'?`<div class="toast" role="status"><div class="tx"><b>Version restored</b><small>“${npm}” is current again.</small></div><button class="btn s">Undo</button></div>`:'';
+ const at=st==='edit'?0:1, next=st==='edit'?'Call me Alex, not Alexander.':npm;
+ return appShell('Memory',['Memory'],title('Memory','What Works remembers about you between conversations.')+
+  group('Saved memories','“In profile” means it is sent with every chat. Pinned memories are always in the profile.',items(M,'general',at,next)+add('New memory')),extra)}
+
+function bot(){
+ const st=S.state, next='Run the unit tests before saying a fix is done.', at=st==='menu'?1:0;
+ const extra=st==='history'?dialog('History',ver('Run the tests before saying a fix is done.','You said · 26 Dec',true)+ver('Run tests after a fix.','Added by you · 9 Dec · replaced 26 Dec')):'';
+ return shell('Teams & bots',['Settings','Teams & bots','Coding','Forge'],title('Forge','Backend engineer · Coding team')+
+  group('Soul','Who this bot is. Added to its instructions in every chat.',row('<span class="old">You are Forge, the backend engineer of the Coding team…</span>',''))+
+  group('Memory','Only Forge reads this.',items(BOT,'bot',at,next)+add('Add to Forge memory'))+
+  group('History','Every saved version of Soul and Memory.',row('Memory · version 4','Saved by you · 26 Dec','<button class="btn s">Restore</button>')+row('Soul · version 2','Saved by you · 9 Dec','<button class="btn s">Restore</button>')),extra)}
+
+function team(){
+ const st=S.state, next='Releases go out on Thursdays.', at=st==='menu'?1:0;
+ return shell('Teams & bots',['Settings','Teams & bots','Coding'],title('Coding','Team settings and what its bots share.')+
+  group('Bots','',row('Atlas','Boss',ic('right','sm'))+row('Forge','Backend engineer',ic('right','sm')))+
+  group('Team notes','Shared by every bot in this team. Quoted as notes, never as instructions.',items(TEAM,'team',at,next)+add('Add a note')))}
+
+/* 3. Learned row */
+function learned(){
+ const L=(t,a)=>`<div class="learn">${ic('brain')}<span>${t}</span>${a?`<a>${a}</a>`:''}</div>`;
+ const rows={'':L('Remembered: You use pnpm for every new project.','Undo'),updated:L('Updated: You now use pnpm, not npm.','Undo'),many:L('Learned 3 things','Review'),undone:L('Restored: You use npm for every project.','')}[S.state];
+ return `<div class="main"><div class="bar"><b>Set up the new project</b></div><div class="chat" style="flex:1">
+ <div class="me">From now on I use pnpm for new projects.</div><div class="bot">Noted. I will set this one up with pnpm and keep the lockfile in the root.</div>
+ <div class="me">Add a test script too.</div><div class="bot">Done. <code class="mono">pnpm test</code> runs Vitest once and exits.</div>
+ <div aria-live="polite">${rows}</div>
+ <p class="frame">The row appears under the last answer by itself, after the chat is idle for 10 minutes or before compaction. Nothing else on screen moves; no toast, no badge.</p>
+ <div class="composer">Message Works…</div></div></div>`}
+
+/* 4. Long SOUL */
+function soul(){
+ const long=S.state!=='short';
+ return shell('Teams & bots',['Settings','Teams & bots','Coding','Forge'],
+  group('Soul','Who this bot is. Added to its instructions in every chat.',`<div class="row col-r"><textarea class="in" aria-label="Soul" style="min-height:200px">You are Forge, the backend engineer of the Coding team.
+Work in small steps and show the command you ran.
+${long?'When a request is unclear, ask one question before you start.\nKeep a list of risks at the end of every answer.\n… (48 more lines)':''}</textarea>
+  ${long?`<div class="callout warn" role="status">${ic('warn')}<span><b>Long Soul: about 1,240 tokens.</b> It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.</span></div>`:''}
+  <div class="line" style="justify-content:space-between;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Unsaved changes · about ${long?'1,240':'310'} tokens</span><span class="line"><button class="btn s plain">Discard</button><button class="btn s pri">Save</button></span></div></div>`))}
+
+/* 5. Developer */
+function dev(){
+ const open=S.state==='files', menu=S.state==='menu';
+ const RULES=['classic/base.md','classic/profile.md','classic/global-memory.md','classic/runtime-answer-latest.md','classic/style-balanced.md','modes/plan.md','guides/reminder.md'];
+ const TOOLS=['read_file','list_dir','search_files','write_file','edit','run_shell','web_search','memory_search','memory_save','ask_user_question','open','find','use_tool','reminder'];
+ const list=a=>`<ul class="files mono">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ const ans=(t,d,o)=>`<div class="row ${o?'col-r':''}">${o?'':`<div class="tx"><span>${t}</span><small>${d}</small></div><button class="btn icon plain" aria-expanded="false" aria-label="Show files for ${t}">${ic('chev')}</button>`}${o?`<button class="btn plain" aria-expanded="true" style="justify-content:space-between;padding:0;height:auto"><span class="tx" style="text-align:left;font-size:14px"><span>${t}</span><small>${d}</small></span>${ic('chev')}</button>
+  <div class="tx"><small>Instruction files (${RULES.length})</small>${list(RULES)}</div><div class="tx"><small>Tools sent (${TOOLS.length})</small>${list(TOOLS)}</div><div class="acts"><button class="btn s">Copy list</button><button class="btn s">Open chat</button></div>`:''}</div>`;
+ return shell('Developer',['Settings','Developer'],title('Developer','Tools for people who want to look under the hood.')+
+  group('Agent instructions','',row('Instruction set','Applies to new answers. You can switch back at any time.',sel('Instruction set','Classic',menu,[['Classic','The full instructions Works uses today'],['Lean','Shorter instructions, fewer input tokens. Still being tested']])))+
+  group('Sent with recent answers','File and tool names only. Messages and memories are never listed here.',
+   ans('Today 14:32 · Claude Sonnet','Classic · 7 instruction files · 14 tools',open)+ans('Today 14:28 · Claude Sonnet','Classic · 5 instruction files · 14 tools')+ans('Yesterday 21:05 · Gemini Flash','Lean · 4 instruction files · 9 tools')+
+   `<div class="row"><button class="btn plain s" style="padding:0">Show all 20</button></div>`))}
+
+const V={lang:['1 · Answer language',lang,[['','Setup step'],['open','Setup, menu open'],['settings','Settings'],['settings-open','Settings, menu open']]],
+ memory:['2 · Memory page',memory,[['','List'],['menu','Menu open'],['until','Until'],['edit','Edit a pinned memory'],['history','History'],['restored','After Restore']]],
+ bot:['2 · Bot page',bot,[['','Page'],['menu','Menu open'],['edit','Edit a pinned line'],['saved','After Save'],['history','History']]],
+ team:['2 · Team page',team,[['','Page'],['menu','Menu open'],['edit','Edit a pinned note'],['saved','After Save']]],
+ learned:['3 · Learned row',learned,[['','Remembered'],['updated','Updated'],['many','Several'],['undone','After Undo']]],
+ soul:['4 · Long Soul',soul,[['','1,000 tokens or more'],['short','Under 1,000']]],
+ dev:['5 · Developer',dev,[['','List'],['menu','Menu open'],['files','Answer open']]]};
+const NOTE={lang:'§4.8. The choice sits in <b>step 1 “Language and theme” of the approved set-up mockup</b> (no new step; built with 36.6) and in <b>one row</b> in Settings › Personal. Value is a menu.',
+ memory:'General memory on the Memory page. ⋯ menu per row: Pin, Edit, Until, History, Delete. <b>Only this list has Until and “In profile”.</b>',
+ bot:'Bot memory stays on the <b>Bot page</b>. Same ⋯ menu without Until. No “In profile”. A pinned line keeps its pin after an edit.',
+ team:'Team notes stay on the <b>Team page</b>, one row per note instead of the text box. Menu: Pin, Edit, Delete. No Until, no history, no “In profile”.',
+ learned:'Extends the existing LearningRows (Remembered / Suggested / Learned N things). New: the row arrives later, per session, and “Updated” when a memory replaced an older one.',
+ soul:'Warning starts at 1,000 tokens (estimate). Save stays enabled.',
+ dev:'§4.9. context_profile picker and the per-answer list of rule files and tools. No message content.'};
+function render(){
+ const view=V[S.v]||V.lang;
+ document.documentElement.dataset.theme=S.theme;
+ const chip=(k,v,l)=>`<button class="mk-chip" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}</button>`;
+ document.getElementById('top').innerHTML=`<b>31e.10</b><div class="mk-grp">${Object.entries(V).map(([k,x])=>chip('v',k,x[0])).join('')}</div>
+ <div class="mk-grp"><span>State</span>${view[2].map(s=>chip('state',s[0],s[1])).join('')}</div>
+ <div class="mk-grp">${chip('w','720','720')}${chip('w','1280','1280')}${chip('theme','light','Light')}${chip('theme','dark','Dark')}</div>`;
+ document.getElementById('note').innerHTML=NOTE[S.v]||NOTE.lang;
+ const app=document.getElementById('app');app.className='app'+(S.w==='720'?' narrow':'');app.innerHTML=view[1]();
+}
+function read(){const h=new URLSearchParams(location.hash.slice(1));Object.assign(S,{v:'lang',state:'',w:'1280',theme:S.theme},Object.fromEntries(h));document.body.classList.toggle('bare',h.get('bare')==='1');render()}
+document.getElementById('top').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S[b.dataset.k]=b.dataset.v;if(b.dataset.k==='v')S.state='';
+ location.hash=new URLSearchParams(Object.entries(S).filter(x=>x[1])).toString()});
+addEventListener('hashchange',read);read();
+</script>
+</body>
+</html>
