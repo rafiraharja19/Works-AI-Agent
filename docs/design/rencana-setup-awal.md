@@ -42,7 +42,7 @@ Sengaja berbeda: bahasa menjadi langkah pertama (Orca hanya tombol di pojok), da
 
 | # | Langkah | Memakai yang sudah ada | Yang baru |
 |---|---|---|---|
-| 1 | Bahasa + tema | `lib/appearance.ts` | Kamus dan pemilih 36.0b; tebakan dari bahasa Windows |
+| 1 | Bahasa + tema + bahasa jawaban (31e.10) | `lib/appearance.ts`, `response_language` | Kamus dan pemilih 36.0b; tebakan dari bahasa Windows |
 | 2 | Sambungkan AI dan agen | `POST /api/providers/probe`, `/quick-add`, `/local/status`, `/local/start`, preset; katalog agen `apps/desktop/src/agent-catalog.mjs`; `ProviderLogo` | Satu halaman gulir: agen eksternal (§4b), kunci API, lalu model lokal; kunci yang belum diuji diperiksa saat Lanjut |
 | 3 | Folder kerja | `POST /api/permissions/folders`, `desktop:pick-folder` | — |
 | 4 | Mode izin | `work_mode.set_last_mode` (chat baru mewarisi mode terakhir) | Contoh tindakan per mode |

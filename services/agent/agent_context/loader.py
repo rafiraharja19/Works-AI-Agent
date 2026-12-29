@@ -14,9 +14,9 @@ from typing import Mapping, Optional
 RULES_DIR = Path(__file__).resolve().parent / "rules"
 HEADER_FIELDS = frozenset({"name", "summary", "keywords", "max_tokens"})
 PLACEHOLDERS = frozenset(
-    {"bot_name", "bot_role", "clarify_policy", "content", "count", "error", "failed_code", "language", "team_name", "warning"}
+    {"bot_name", "bot_role", "clarify_policy", "content", "count", "error", "failed_code", "language", "path", "step", "steps", "system", "team_name", "warning"}
 )
-_PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")  # "{" JSON biasa tidak cocok
+_PLACEHOLDER_RE = re.compile(r"(?<!@)\{([a-z_]+)\}")  # "{" JSON biasa tidak cocok, juga "@{id}" LaTeX calc
 
 
 class RuleError(RuntimeError):

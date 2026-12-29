@@ -58,7 +58,7 @@ Berkas tiap tugas tidak saling tumpang tindih. Waktu dinding CI ditentukan job t
 
 | Tugas | Isi | Berkas | Perkiraan hemat |
 |---|---|---|---|
-| T1 | Buktikan dugaan PowerShell di CI (ukur peluncuran dengan lingkungan minimal lawan penuh), lalu perbaiki. Menambah nama ke `SAFE_ENV_NAMES` mengubah apa yang dilihat perintah agent: **butuh persetujuan pemilik**. | `services/agent/executor.py` + tesnya | ~450 d menit-job; shard terlama ~2 menit |
+| T1 | **Selesai di PR #1201.** Penyebab: hanya `PSModuleAnalysisCachePath` (tidak diteruskan `minimal_env`); perbaikan menyalin cache runner ke lokasi bawaan, lingkungan agen tidak berubah. Lihat "Hasil T1". | `.github/workflows/ci.yml` | shard terlama 654 → 459 d |
 | T2 | **Selesai (PR #1203).** Sebab terbukti: layout tab tersimpan (tab kosong/tiruan aktif) membatalkan `initChat`, jadi `msg-` tak pernah muncul; lokal 1 panggilan 5 md, 15 panggilan ~15,1 d. Skrip membuang layout sebelum reload dan melempar galat bila percakapan seed tak dimuat. Job desktop CI: sebelum 9 m 06 d dan 10 m 03 d (run `main` 52523631841, 52521288930), sesudah 5 m 05 d (run 52526419721; jalan kedua di PR). `activity` ~303 sampai 308 d jadi 72 d. | dua skrip `.mjs` itu | terukur ~240 sampai 300 d |
 | T3 | **Selesai (PR #1204).** (a) vitest dipecah 2 shard; typecheck/lint hanya di shard 1. Jumlah shard = panjang matrix. (b) checkout backend/ui/desktop tanpa gambar dan PDF di `docs/` (`docs/` jadi ~23 MB). Tidak ada tes atau skrip CI yang membaca gambar di sana. Angka di "Hasil T3". | `.github/workflows/ci.yml`, `scripts/test-all.mjs` | terukur: checkout ~33 d per job, ui ~170 d |
 | T4 | Perbarui `test_durations.json` dari log CI (sesudah T1, karena T1 mengubah durasi). | `services/agent/test_durations.json` | shard terlama ~80 d |
@@ -78,10 +78,25 @@ Detik per job, dalam kurung langkah checkout. Sebelum: run `main` 52527125615 da
 | backend 3/4 | 585 (45), 359 (38) | 548 (12), 577 (11) |
 | backend 4/4 | 566 (53), 374 (41) | 406 (10), 316 (8) |
 
-- Penurunan desktop sebagian besar dari T2; dari T3 hanya checkout. Selisih backend di luar checkout adalah variasi runner.
+- Penurunan desktop sebagian besar dari T2; dari T3 hanya checkout. Selisih backend di luar checkout adalah variasi runner dan perubahan lain di `main` (mis. T1), bukan T3.
 - Vitest: 194 + 194 berkas, 1641 + 1717 = 3358 tes, sama dengan run `main` 52548738153 tanpa shard (388 berkas, 3358 tes).
 - Bukti gerbang: run 52550695749 dengan satu tes gagal sementara: `ui (shard 1/2)` gagal, `ci-ok` gagal (`ui=failure`).
 - Temuan di luar cakupan: `test_memory_session_31e9b.QueueGuardTests.test_side_chat_turns_are_queued_as_their_own_session` gagal kadang-kadang (`1 != 2`), juga di `main` (run 52544866450).
+
+## Hasil T1 (2026-12-29)
+
+Ukur di runner (run 52523790178 dan 52526973974), satu peluncuran PowerShell:
+
+| Lingkungan | Waktu |
+|---|---|
+| minimal | 22 d |
+| + `LOCALAPPDATA` atau + `PSModulePath` | 22 d |
+| + `PSModuleAnalysisCachePath` | 0,3 d |
+| minimal, cache disalin ke `%LOCALAPPDATA%\Microsoft\Windows\PowerShell` | 0,24 d |
+
+Langkah tes per shard, sebelum (run 52523790178) → sesudah (run 52543661285): 1/4 404 → 187 d; 2/4 480 → 411 d; 3/4 654 → 401 d; 4/4 420 → 459 d. Isi shard berbeda antar run (ada modul baru di `main`), jadi bandingkan per modul: `test_smart_approval` 290 → 13 d, `test_full_access` 121 → 17 d, `test_approval_policy` 91 → 8 d, `test_tool_hooks` 78 → 12 d, `test_cli_works_mcp` 58 → 34 d, `test_auto_mode` 31 → 9 d, `test_cli_channel_cards` 82 → 82 d.
+
+Sisa: `test_cli_channel_cards` lambat bukan karena PowerShell (belum diselidiki).
 
 ## Cara mengulang pengukuran
 

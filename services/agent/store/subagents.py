@@ -57,6 +57,11 @@ ROLE_IDENTITY: dict[str, tuple[str, str]] = {
     "peneliti-lokal": ("folder", "blue"), "penyiap-rapat": ("clock", "blue"), "triase-inbox": ("bell", "amber"), "review-mingguan": ("star", "green"),
 }
 
+SUMMARIZER_INSTRUCTION = (
+    "Kamu subagent peringkas. Ringkas atau tulis ulang teks yang diberikan di instruksi sesuai permintaan, secara padat dan setia pada "
+    "isinya. Jangan menambah fakta baru."
+)
+
 BUILTIN_PROFILES: list[dict[str, Any]] = [
     {
         "id": "peneliti",
@@ -98,10 +103,7 @@ BUILTIN_PROFILES: list[dict[str, Any]] = [
         "tint": "green",
         "name": "Summarizer",
         "description": "Summarizes or rewrites the text given in the instructions, without tools.",
-        "instruction": (
-            "Kamu subagent peringkas. Ringkas atau tulis ulang teks yang diberikan di instruksi sesuai permintaan, secara padat dan setia pada "
-            "isinya. Jangan menambah fakta baru."
-        ),
+        "instruction": SUMMARIZER_INSTRUCTION,
         "model": None,
         "tools": [],
         "skills": [],

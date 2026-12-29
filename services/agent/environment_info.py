@@ -11,6 +11,9 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from agent_context import assembler
+from agent_context.loader import render
+
 # GUID folder bawaan Windows (Known Folders).
 _KNOWN = {
     "Downloads": "{374DE290-123F-4565-9164-39C4925E467B}",
@@ -56,6 +59,11 @@ def system_name() -> str:
 
 def block(allowed_folders: Optional[list[str]] = None) -> str:
     """Teks untuk system instruction ('' bila tidak ada yang berguna)."""
+    if assembler.is_lean():
+        paths = [f"- {label}: {path}" for label, path in folders().items()]
+        if allowed_folders:
+            paths.append("- Folders allowed for the agent (no extra approval card): " + "; ".join(allowed_folders))
+        return render("lean/environment", system=system_name(), content="\n".join(paths))
     lines = [f"LINGKUNGAN KOMPUTER PENGGUNA: sistem {system_name()}. Pakai jalur ASLI di bawah (bukan tebakan bergaya Linux seperti /home/user atau ~)."]
     lines += [f"- {label}: {path}" for label, path in folders().items()]
     if allowed_folders:

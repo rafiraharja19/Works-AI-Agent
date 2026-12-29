@@ -13,6 +13,8 @@ otomatis. Teks transkrip untuk hakim dipotong dan ditandai data tidak tepercaya.
 
 from __future__ import annotations
 
+from agent_context import assembler
+from agent_context.loader import render
 import logging
 from typing import Any, Callable, Optional
 
@@ -126,6 +128,8 @@ def prompt_block(conversation_id: str) -> str:
     goal = get(conversation_id)
     if not is_active(goal):
         return ""
+    if assembler.is_lean():
+        return render("lean/goal", step=goal["steps"] + 1, steps=goal["max_steps"], content=goal["text"])
     return (
         f"TUJUAN AKTIF (ditetapkan pengguna dengan /goal; langkah {goal['steps'] + 1} dari {goal['max_steps']}): {goal['text']}\n"
         "Kerjakan sampai tuntas, lintas giliran bila perlu, dan catat langkahnya dengan tool todo. Setelah selesai, katakan dengan jelas apa yang sudah dicapai. "

@@ -1,6 +1,7 @@
 """31e.9b: operasi per baris pada MEMORY Bot, dipakai panggilan belajar (``learning``) dan perapian (``bot_upkeep``).
 
-Riwayat dan Undo = revisi ``bot_doc_revisions``. Tidak menyentuh ``agent_memories``.
+31e.11b1: ``owner_*`` = baris MEMORY Bot (``kind="bot"``) dan catatan Team (``"team"``) untuk rute pemilik di desktop.
+Riwayat dan Undo = revisi ``bot_doc_revisions`` (catatan Team tanpa riwayat). Tidak menyentuh ``agent_memories``.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import agent_memory
 import bot_memory
 from agent_context import documents
 from secret_redaction import redact_secrets
-from store import bots, db
+from store import bot_teams, bots, db
 
 # Baris lebih panjang dari ini tidak ditawarkan: model hanya melihat potongan, jadi penggantinya bisa membuang sisanya.
 LINE_MAX_CHARS = 300
@@ -75,6 +76,85 @@ def replace(bot_id: str, key: str, text: str, source: str, summary: str) -> Opti
             return None
         raw[index] = _BULLET.match(raw[index]).group(0) + text  # type: ignore[union-attr]
         return bots.set_bot_doc(bot_id, "memory", "\n".join(raw), source=source, summary=summary, expected_version=doc["version"])["version"]
+
+
+def _raw(kind: str, scope_id: str) -> tuple[list[str], int]:
+    """``(baris apa adanya, versi dokumen)``; galat bila Bot atau Team tidak ada."""
+    if kind == "bot":
+        if bots.get_bot(scope_id) is None:
+            raise ValueError("bot_not_found")
+        doc = bots.get_bot_doc(scope_id, "memory")
+    else:
+        doc = bot_teams.get_team_notes(scope_id)
+        if doc is None:
+            raise ValueError("team_not_found")
+    content = doc["content"] if doc else ""
+    return (content.split("\n") if content else []), (doc["version"] if doc else 0)
+
+
+def _find(raw: list[str], key: str) -> Optional[int]:
+    return next((i for i, line in enumerate(raw) if line.strip() and line_key(line) == key), None)
+
+
+def owner_lines(kind: str, scope_id: str) -> dict[str, Any]:
+    """Versi dokumen dan barisnya. ``origin`` hanya bila tercatat di riwayat (catatan Team tidak punya: None)."""
+    with db.transaction():  # isi dan versi dari saat yang sama
+        raw, version = _raw(kind, scope_id)
+        origins = {e["text"].strip(): e["source"] for e in bots.bot_doc_history(scope_id)["entries"] if e["created_at"]} if kind == "bot" else {}
+        pinned = agent_memory.pinned_keys(kind, scope_id)
+    return {
+        "version": version,
+        "lines": [
+            {"key": line_key(line), "text": body(line.strip()), "pinned": line_key(line) in pinned, "origin": origins.get(line.strip())}
+            for line in raw if line.strip()
+        ],
+    }
+
+
+def owner_change(kind: str, scope_id: str, key: Optional[str], text: Optional[str], expected_version: int) -> dict[str, Any]:
+    """Tambah (``key`` None), ubah, atau lupakan (``text`` None) satu baris. Semat ikut ke teks baru dalam transaksi yang sama."""
+    if text is not None:
+        text = text.strip()
+        if len(text.splitlines()) != 1:
+            raise ValueError("invalid_line")
+    with db.transaction():
+        raw, version = _raw(kind, scope_id)
+        if expected_version != version:
+            raise ValueError("doc_version_conflict")
+        if key is None:
+            while raw and not raw[-1].strip():
+                raw.pop()
+            marker = _BULLET.match(raw[-1]).group(0) if raw else ""  # type: ignore[union-attr]
+            raw.append(marker + body(text) if marker.strip() else text)  # type: ignore[operator, arg-type]
+        else:
+            index = _find(raw, key)
+            if index is None:
+                raise ValueError("line_not_found")
+            if text is None:
+                del raw[index]
+            else:
+                marker = _BULLET.match(raw[index]).group(0)  # type: ignore[union-attr]
+                raw[index] = marker + body(text) if marker.strip() else text
+        content = "\n".join(raw)
+        if kind == "bot":
+            summary = "Added a line" if key is None else "Forgot a line" if text is None else "Edited a line"
+            bots.set_bot_doc(scope_id, "memory", content, source="owner", summary=summary, expected_version=version)
+        else:
+            bot_teams.set_team_notes(scope_id, content)
+        if key is not None and key in agent_memory.pinned_keys(kind, scope_id):
+            if text is not None:
+                agent_memory.pin(kind, scope_id, line_key(raw[index]))
+            if _find(raw, key) is None:  # baris kembar yang tersisa tetap tersemat
+                agent_memory.unpin(kind, scope_id, key)
+        return owner_lines(kind, scope_id)
+
+
+def owner_pin(kind: str, scope_id: str, key: str, pinned: bool) -> dict[str, Any]:
+    with db.transaction():
+        if _find(_raw(kind, scope_id)[0], key) is None:
+            raise ValueError("line_not_found")
+        (agent_memory.pin if pinned else agent_memory.unpin)(kind, scope_id, key)
+        return owner_lines(kind, scope_id)
 
 
 def revert(bot_id: str, version: Any, summary: str) -> Optional[dict[str, Any]]:

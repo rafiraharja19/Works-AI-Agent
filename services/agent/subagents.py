@@ -17,6 +17,7 @@ Prinsip (semua nilai yang bisa diubah ada di ``store.subagents`` dan diatur peng
 
 from __future__ import annotations
 
+from agent_context.loader import text as rule_text
 import contextvars
 import logging
 import threading
@@ -607,6 +608,14 @@ def _token_limit(settings: dict[str, Any], parent: run_context.RunContext) -> in
     return min(limits) if limits else 0
 
 
+def _lean_system(profile: dict[str, Any], system: str, allowed: list[str]) -> str:
+    """31e.6b: ``core/`` (aturan 4: juga untuk subagen), Summarizer bawaan dalam bahasa Inggris, tanpa aturan bahasa ganda."""
+    if profile["instruction"] == store.SUMMARIZER_INSTRUCTION:  # hanya teks bawaan; suntingan pemilik tidak diterjemahkan
+        system = rule_text("lean/summarizer") + system[len(profile["instruction"]):]
+    system = system.replace("Write in the language of the task, but keep the report headings in English.", "Keep the report headings in English.")
+    return assembler.core_text(allowed, "web_search" in allowed) + "\n\n" + system
+
+
 def _default_runner(**kwargs: Any):
     from gemini_client import generate_agentic_stream
 
@@ -703,7 +712,7 @@ def run_subagent(
         allowed = tool_names + ["use_skill"] if lend else tool_names
         system = profile["instruction"] + "\n\n" + delivery.standing_rules("subagent")
         if assembler.context_profile() == "lean":
-            system = assembler.core_text() + "\n\n" + system  # aturan 4: core/ juga untuk subagen
+            system = _lean_system(profile, system, allowed)
         if lazy:
             system += "\n\nAvailable skills:\n" + "\n".join(f"- {name}: {about}" for name, about in lazy.items())
         index = _declaration_index()
