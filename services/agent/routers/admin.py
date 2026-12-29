@@ -213,6 +213,7 @@ def _file_access(path: str, conversation_id: Optional[str], access: str) -> dict
         "forbidden": permissions.forbidden_reason(canonical) is not None or (access == "readwrite" and permissions.is_protected(canonical)),
         # False = jalur masih lewat tautan/``..`` atau berubah sejak diselesaikan proses utama: keputusan ini bukan untuk berkas yang akan dibuka.
         "canonical": os.path.normcase(path) == canonical,
+        "network": audit.is_network(canonical),  # proses utama menolak sebelum ``lstat``/``realpath`` menghubungi server
     }
 
 

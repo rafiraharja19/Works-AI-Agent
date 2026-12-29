@@ -167,6 +167,17 @@ class NetworkTests(Base):
             self.assertTrue(permissions.inside_allowed(FAKE_DRIVE + "\\dir\\a.txt", "read"))
         self.assertEqual(calls, [])
 
+    def test_checkpoint_list_and_file_access_do_not_contact(self):
+        import rollback
+        from routers.admin import _file_access
+
+        db.execute("INSERT INTO checkpoints (conversation_id, task_id, tool, path, existed, blob_hash, size) VALUES ('c', 't', 'write_file', ?, 0, NULL, 0)", (SHARE + "\\a.txt",))
+        with no_network() as calls:
+            self.assertEqual(rollback.list_turns("c")[0]["files"][0]["status"], "changed")
+            self.assertTrue(_file_access(FAKE_DRIVE + "\\a.txt", None, "read")["network"])
+            self.assertFalse(_file_access(str(self.folder / "a.txt"), None, "read")["network"])
+        self.assertEqual(calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()

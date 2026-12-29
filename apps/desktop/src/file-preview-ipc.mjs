@@ -72,7 +72,7 @@ async function refuseNetworkLinks(path, readLink, depth = 0) {
  * @param {string[]} deps.protectedRoots folder yang tidak pernah dibaca apa pun jawaban backend
  * Dependensi lain (izin tulis, dialog simpan, cadangan) diteruskan ke createFileSave.
  */
-export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDialog, grantsFile, protectedRoots = [], open = openHandle, readLink = readlink, interval = 500, ...saveDeps }) {
+export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDialog, grantsFile, protectedRoots = [], onNetwork = async () => false, open = openHandle, readLink = readlink, interval = 500, ...saveDeps }) {
   const watches = new Map(); // id -> () => void
   const tracked = new WeakSet();
   let nextId = 0;
@@ -110,6 +110,8 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
   /** Jalur nyata + keputusan akses. `picked` = baru dipilih di dialog, jadi tidak perlu berada di dalam folder. */
   async function locate(value, conversationId, picked = false) {
     const asked = localPath(value);
+    // Drive terpetakan ke jaringan hanya dikenali backend (olah teks): ditanya sebelum `lstat`/`realpath` menghubungi servernya.
+    if (await onNetwork(asked).catch(() => false)) throw new Refused("invalid_path");
     await refuseNetworkLinks(asked, readLink);
     let real = asked;
     let missing = false;
