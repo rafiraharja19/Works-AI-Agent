@@ -24,6 +24,7 @@ import browser_control
 import executor
 import mcp_pin
 import run_context
+from agent_context.lookup import expand_search_tokens
 import secret_patterns
 import untrusted
 import vault
@@ -43,27 +44,6 @@ META_TOOL_NAMES = frozenset({"tool_search", "tool_describe", "dispatch_action"})
 MAX_SEARCH_RESULTS = 10
 
 # AB-03-18: padanan Indonesia -> kata yang lazim di nama/deskripsi tool (Inggris), agar "cari berkas" menemukan search_files.
-_SEARCH_SYNONYMS = {
-    "cari": ("search", "find", "lookup"), "carikan": ("search", "find"), "temukan": ("find", "search"),
-    "baca": ("read", "get", "fetch"), "bacakan": ("read",), "buka": ("open", "read"),
-    "tulis": ("write", "create", "save"), "buat": ("create", "make"), "simpan": ("save", "write", "store"),
-    "hapus": ("delete", "remove"), "ubah": ("update", "edit", "modify"), "ganti": ("update", "replace"),
-    "kirim": ("send", "post"), "daftar": ("list",), "berkas": ("file", "files"), "folder": ("directory", "dir"),
-    "direktori": ("directory", "dir"), "pesan": ("message", "send"), "surel": ("email", "mail"), "email": ("mail",),
-    "jadwal": ("calendar", "schedule", "event"), "kalender": ("calendar", "event"), "tugas": ("task", "issue", "todo"),
-    "basis": ("database", "db"), "data": ("database", "record"), "unduh": ("download", "fetch"), "gambar": ("image", "picture"),
-}
-
-
-def expand_search_tokens(raw: list[str]) -> list[str]:
-    """Kata pencarian + padanan; token sangat pendek dibuang, hasil unik dan dibatasi."""
-    tokens: list[str] = []
-    for token in raw:
-        if len(token) <= 1:
-            continue
-        tokens.append(token)
-        tokens.extend(_SEARCH_SYNONYMS.get(token, ()))
-    return list(dict.fromkeys(tokens))[:24]
 _NAME_SAFE = re.compile(r"[^A-Za-z0-9_]")
 _SECRETISH_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|CRED|AUTH|COOKIE|PRIVATE", re.IGNORECASE)
 

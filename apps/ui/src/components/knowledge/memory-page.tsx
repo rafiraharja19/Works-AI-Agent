@@ -5,7 +5,7 @@ import { Brain, Plus } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { PaneCard, Row } from "@/components/kit";
 import { allMemories, KINDS } from "@/components/knowledge/memory-data";
-import { MemoryMeta } from "@/components/knowledge/memory-meta";
+import { MemoryRow } from "@/components/knowledge/memory-row";
 import { MemorySuggestions } from "@/components/knowledge/memory-suggestions";
 import { PageShell } from "@/components/page-shell";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
@@ -44,7 +44,9 @@ export function MemoryPage({ section }: { section?: "suggested" }) {
   const list = useQuery({ queryKey: ["memories"], queryFn: allMemories });
   const found = useQuery({ queryKey: ["memories-search", query], queryFn: () => memoryApi.search(query), enabled: Boolean(query) });
   const active = query ? found : list;
-  const items = (query ? found.data : list.data)?.filter((memory) => !kind || memory.kind === kind);
+  // Hasil cari tidak membawa semat, profil, atau jumlah versi: ambil baris yang sama dari daftar.
+  const matches = found.data?.map((hit) => list.data?.find((memory) => memory.id === hit.id) ?? hit);
+  const items = (query ? matches : list.data)?.filter((memory) => !kind || memory.kind === kind);
   const total = list.data?.length ?? 0;
   const shown = query || all ? items : items?.slice(0, LIMIT);
 
@@ -80,15 +82,10 @@ export function MemoryPage({ section }: { section?: "suggested" }) {
           className="mt-9"
         />
         <div data-testid="saved-memories" className="mt-5">
-          <PaneCard title={query ? "Matching memories" : "Saved memories"}>
+          <PaneCard title={query ? "Matching memories" : "Saved memories"} note="“In profile” means it is sent with every chat. Pinned memories are always in the profile.">
             <PaneQuery query={active}>
               {shown?.map((memory) => (
-                <Row
-                  key={memory.id}
-                  label={<span className="line-clamp-3 whitespace-pre-wrap break-words">{memory.content}</span>}
-                  description={<MemoryMeta memory={memory} />}
-                  onClick={() => void navigate({ to: "/memory/$id", params: { id: memory.id } })}
-                />
+                <MemoryRow key={memory.id} memory={memory} onOpen={() => void navigate({ to: "/memory/$id", params: { id: memory.id } })} />
               ))}
               {items && items.length === 0 ? (
                 <PaneBlock>

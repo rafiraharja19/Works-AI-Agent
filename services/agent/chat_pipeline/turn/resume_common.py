@@ -21,6 +21,7 @@ from response_telemetry import MAX_MODEL_SWITCHES, sanitize_model_switch
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_open import OPEN_TOOL
+from agent_context.lookup import FIND_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_side_chat import SEND_TO_MAIN_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -85,14 +86,14 @@ async def resume_tools(st: ResumeState) -> list:
         agentic_tools.append(SEND_TO_MAIN_TOOL)
     lean = assembler.context_profile() == "lean"
     if lean:
-        agentic_tools.append(OPEN_TOOL)
+        agentic_tools += [OPEN_TOOL, FIND_TOOL]
     agentic_tools = plan_mode.filter_tools(agentic_tools, conversation_id)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
     if plan_mode.is_active(conversation_id):
         agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)
     if policy is not None:
         agentic_tools = bot_policy_mod.filter_tool_objects(agentic_tools, policy)
     if lean:
-        tools_open.bind([d.name for tool in agentic_tools for d in tool.function_declarations or []])
+        tools_open.bind(agentic_tools)
     plan_summary = resumable_state.get("plan_summary")
     if artifact_tools_enabled() and isinstance(plan_summary, dict):
         render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())

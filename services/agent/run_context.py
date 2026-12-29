@@ -32,6 +32,7 @@ class RunContext:
     bot_policy: object = None  # bot_policy.EffectiveBotPolicy aktif; None = chat biasa
     hard_stop: Optional[threading.Event] = None  # diset Hard Stop seketika (cancel_event menunggu loop); dibaca process_manager.start
     features: dict = field(default_factory=dict)  # fitur yang boleh dibuka tool ``open`` pada giliran ini (31e.7a, tools_open.bind)
+    offered: tuple = ()  # Tool yang ditawarkan giliran ini: sumber katalog ``find`` (31e.8b)
 
 
 TURN_MESSAGE_KEY = "turn_user_message_id"
