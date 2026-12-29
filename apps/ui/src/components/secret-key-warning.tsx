@@ -12,6 +12,8 @@ const TITLE: Record<Exclude<MasterKeyStatus["state"], "ok">, string> = {
   unreadable: "Some saved secrets cannot be opened.",
 };
 const PHONE_SECRET = "webpush_vapid_private";
+const TELEGRAM_SECRET = "telegram_bot_token";
+const GOOGLE_SECRETS = new Set(["gmail_oauth_client_id", "gmail_oauth_client_secret", "gmail_refresh_token", "drive_refresh_token", "google_picker_api_key"]);
 
 /** Status kunci utama ikut `GET /api/secrets`; null bila semua rahasia bisa dibuka. */
 function useKeyProblem() {
@@ -30,8 +32,11 @@ export function SecretKeyWarning() {
   const { state, unreadable } = problem;
   const refresh = () => Promise.all(["secrets", "providers", "setup-status"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
   const phone = unreadable.some((item) => item.name === PHONE_SECRET);
+  const names = unreadable.filter((item) => item.kind === "secret" && item.name !== PHONE_SECRET).map((item) => item.name);
   const where = [
-    unreadable.some((item) => item.kind === "secret" && item.name !== PHONE_SECRET) ? "API keys on this page" : null,
+    names.some((name) => name !== TELEGRAM_SECRET && !GOOGLE_SECRETS.has(name)) ? "API keys on this page" : null,
+    names.some((name) => GOOGLE_SECRETS.has(name)) ? "Google in Settings › Google" : null,
+    names.includes(TELEGRAM_SECRET) ? "the Telegram token in Settings › Remote" : null,
     unreadable.some((item) => item.kind === "vault") ? "vault entries in Settings › Browser & vault" : null,
     unreadable.some((item) => item.kind === "whatsapp") ? "WhatsApp by linking again in Settings › Remote" : null,
   ].filter(Boolean);

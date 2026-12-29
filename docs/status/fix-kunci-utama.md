@@ -1,7 +1,6 @@
 # 🔒 fix-kunci-utama: kunci utama tidak boleh berganti diam-diam
 
-Status 2026-12-29: **kode selesai dan sudah di-push; review keamanan dan PR belum.**
-Sesi berhenti karena batas dua kali compact.
+Status 2026-12-29: **kode dan review keamanan selesai; PR dibuka. Jangan merge.**
 
 Sumber temuan: `origin/fase-31e-9b-uji:docs/status/fase-31e-9b-penggantian.md`,
 bagian "Temuan: master key bisa hilang atau berganti".
@@ -29,11 +28,24 @@ Usulan pengaman data asli **dibatalkan pemilik (2026-12-29)**; jangan ditulis.
 - Screenshot: `docs/design/screenshots/fix-kunci-utama/` (01–04, `-light` dan `-dark`).
   Hanya `02-…-light` dan `01-…-dark` yang sudah dilihat mata.
 
-## Sisa
-1. `securitymaxxing:diff` atas `origin/main...HEAD` (belum dikerjakan sama sekali).
-2. PR 🔒 ke `main`: checklist works-design §13, ringkasan screenshot, catatan di bawah.
-3. Kawal `ci-ok` hijau pada SHA terakhir. Jangan merge. Jangan ubah `docs/PLAN.md`.
-4. Bila main bergerak dan konflik: merge `origin/main`, tanpa force push.
+## Review keamanan (sesi 2)
+Vonis: aman di-merge dengan catatan. Tidak ada temuan yang menghalangi.
+Diperbaiki (tes merah dulu):
+- Sidik jari tidak pernah tercatat bila masih ada rahasia lama yang tidak terbaca, sehingga pergantian kunci berikutnya tidak dikenali.
+- Galat Credential Manager dilaporkan "kunci hilang" (menawarkan kunci baru); kini "unreadable".
+- Peringatan menyuruh mengisi ulang rahasia Google/Telegram "di halaman ini"; kini menyebut halaman yang benar.
+
+Diperiksa, tidak ada masalah: hanya jalur simpan yang membuat kunci; rute kunci baru butuh token sesi, tidak ada di `ALLOWED`
+remote, dan token tidak diberikan ke proses anak; sidik jari adalah SHA-256 terpotong dari kunci acak 256-bit;
+pengenalan aplikasi terpasang cocok dengan tata letak `extraResources`.
+
+Jalur pembaruan dari 1.13.1: startup penuh (lifespan) atas data buatan dan backend tiruan. Ciphertext dan kunci tidak
+berubah, 21 item ditandai, rahasia baru terbaca, permintaan kunci baru 409.
+
+Catatan (tidak diperbaiki):
+- Saat kunci hilang, sesi WhatsApp tetap polos di disk sampai ada kunci. Dinilai rendah: pembaca berkas pada akun yang sama juga bisa membaca Credential Manager.
+- Entri Credential Manager yang rusak tidak punya jalan pulih lewat UI (tidak pernah ditimpa).
+- Menjalankan dari source pada data asli lalu mengisi ulang rahasia menulis ciphertext kunci dev; aplikasi terpasang akan menandainya tidak terbaca.
 
 ## Catatan untuk PR dan pemilik
 - Menurut temuan sumber, kunci Gemini di database asli tidak bisa dibuka dengan kunci saat ini.

@@ -45,7 +45,14 @@ CREDENTIAL_TARGET = default_target(Path(__file__), db.under_test_runner())
 FINGERPRINT_SETTING = "master_key.fingerprint"
 WHATSAPP_SEALED = ("whatsapp", "session", "session.enc")  # sama dengan whatsapp_gateway.session_dir() / SEALED_NAME
 MISSING_KEY_MESSAGE = "The encryption key for your saved secrets is missing, so nothing was saved. Open Settings › Models & keys and choose Start with a new key."
-_INTERNAL_LABELS = {"webpush_vapid_private": "Phone notifications"}
+_INTERNAL_LABELS = {
+    "webpush_vapid_private": "Phone notifications",
+    "gmail_oauth_client_id": "Google OAuth client ID",
+    "gmail_oauth_client_secret": "Google OAuth client secret",
+    "gmail_refresh_token": "Gmail sign-in",
+    "drive_refresh_token": "Google Drive sign-in",
+    "google_picker_api_key": "Google Picker API key",
+}
 _POOL_NAME_RE = re.compile(r"^(.+)_k_[0-9a-f]{8}$")
 
 # Rahasia yang dikenal aplikasi (muncul di GUI walau belum diisi). Nama lain yang valid juga boleh disimpan (mis. token server MCP).
@@ -312,12 +319,13 @@ def key_status() -> dict[str, Any]:
     """``ok`` | ``missing`` | ``changed`` (sidik jari lain) | ``unreadable``, plus daftar yang harus diisi ulang. Tidak pernah membuat kunci."""
     with _lock:
         items = _stored()
+        failed = False
         try:
             key = _backend.get()
             fernet = Fernet(key) if key is not None else None
         except Exception as exc:  # noqa: BLE001
             logger.warning("master key tidak tersedia: %s", type(exc).__name__)
-            key, fernet = None, None
+            key, fernet, failed = None, None, True
         unreadable = []
         for kind, name, token in items:
             try:
@@ -326,11 +334,14 @@ def key_status() -> dict[str, Any]:
                 fernet.decrypt(token.encode("ascii"))
             except (InvalidToken, UnicodeEncodeError):
                 unreadable.append({"kind": kind, "name": name, "label": _item_label(kind, name)})
+        # dicatat bila semua terbuka, atau belum ada catatan tetapi kunci ini membuka sebagian (pembaruan dengan sisa rahasia lama)
+        if key is not None and (not unreadable or (len(unreadable) < len(items) and _recorded_fingerprint() is None)):
+            _record_fingerprint(key)
         if not unreadable:
-            if key is not None:
-                _record_fingerprint(key)
             return {"state": "ok", "unreadable": []}
-        if key is None:
+        if failed:  # Credential Manager bermasalah: kunci mungkin masih ada, jangan tawarkan kunci baru
+            state = "unreadable"
+        elif key is None:
             state = "missing"
         else:
             recorded = _recorded_fingerprint()

@@ -47,6 +47,16 @@ describe("SecretKeyWarning", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/secrets/webpush_vapid_private")).toBe(true));
   });
 
+  it("names the page where each secret is entered again", async () => {
+    const google = { kind: "secret", name: "gmail_oauth_client_secret", label: "Google OAuth client secret" };
+    const telegram = { kind: "secret", name: "telegram_bot_token", label: "Telegram bot" };
+    stubBackend({ "GET /api/secrets": list("unreadable", [google, telegram]) });
+    show();
+    expect(await screen.findByText(/Google in Settings › Google/)).toBeTruthy();
+    expect(screen.getByText(/the Telegram token in Settings › Remote/)).toBeTruthy();
+    expect(screen.queryByText(/API keys on this page/)).toBeNull();
+  });
+
   it("stays hidden while every secret opens", async () => {
     const calls = stubBackend({ "GET /api/secrets": list("ok") });
     const { container } = show();

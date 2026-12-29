@@ -10,6 +10,7 @@ from unittest import mock
 from cryptography.fernet import Fernet
 
 import push_web
+import remote_access
 import secret_store
 import whatsapp_gateway
 from routers import secrets as router
@@ -148,6 +149,55 @@ class SilentPathTests(MasterKeyCase):
         plain.write_bytes(b"session")
         self.assertFalse(whatsapp_gateway.seal_session())
         self.assertEqual(plain.read_bytes(), b"session")
+
+
+class UpgradeTests(MasterKeyCase):
+    """Keadaan pemilik saat memasang di atas 1.13.1: kunci ada, rahasia lama di bawah kunci lain, rahasia baru terbaca, belum ada sidik jari."""
+
+    def seed(self):
+        self.backend.key = Fernet.generate_key()
+        old, new = Fernet(Fernet.generate_key()), Fernet(self.backend.key)
+        self.old = [f"mcp_old_{index}" for index in range(17)] + ["gemini_api_key", "gemini_k_0a1b2c3d"]
+        self.new = ["groq_api_key", "tavily_api_key"]
+        for fernet, names in ((old, self.old), (new, self.new)):
+            for name in names:
+                db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES (?, ?, 'abcd', ?, ?)", (name, fernet.encrypt(f"value-of-{name}".encode()).decode(), db.now_iso(), db.now_iso()))
+        self.add_vault("old-login", old.encrypt(b"pw").decode())
+
+    def snapshot(self):
+        return db.rows("SELECT * FROM secrets ORDER BY name"), db.rows("SELECT * FROM vault_entries ORDER BY name"), self.backend.key
+
+    def test_update_keeps_everything_and_marks_what_cannot_be_opened(self):
+        self.seed()
+        before = self.snapshot()
+        secret_store.warm()
+        listing = asyncio.run(router.list_secrets())
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(listing["master_key"]["state"], "unreadable")
+        self.assertEqual({item["name"] for item in listing["master_key"]["unreadable"]}, {*self.old, "old-login"})
+        rows = {row["name"]: row for row in listing["secrets"]}
+        self.assertEqual([name for name in self.old if rows[name]["decryptable"] or not rows[name]["stored"]], [])
+        for name in self.new:
+            self.assertTrue(rows[name]["decryptable"])
+            self.assertEqual(secret_store.get(name), f"value-of-{name}")
+        secret_store.put("anthropic_api_key", "sk-ant-abcdefghijkl")
+        self.assertEqual(self.backend.key, before[2])
+
+    def test_a_later_key_change_is_recognised_although_old_secrets_stay_unreadable(self):
+        self.seed()
+        secret_store.warm()
+        self.lose_key(Fernet.generate_key())
+        self.assertEqual(secret_store.key_status()["state"], "changed")
+
+    def test_a_credential_manager_error_is_not_reported_as_a_missing_key(self):
+        self.seed()
+        before = self.snapshot()
+        with mock.patch.object(self.backend, "get", side_effect=OSError("locked")):
+            self.assertEqual(secret_store.key_status()["state"], "unreadable")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_a_remote_device_cannot_start_a_new_key(self):
+        self.assertFalse(remote_access.is_allowed("POST", "/api/secrets/master-key/new"))
 
 
 class IsolationTests(unittest.TestCase):
