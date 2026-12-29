@@ -5,4 +5,4 @@
 - **ADR:** [adr-31e-konteks-agen.md](../design/adr-31e-konteks-agen.md)
 - **Kontrak:** [agent-context.md](../contracts/agent-context.md)
 - **Uji singkat:** tool tiruan; model Claude, GPT, dan Gemini; angka di rencana §2.3. Temuan terbuka di §11. Uji ingatan di §2.4.
-- **Langkah berikut:** merge PR 31e.5 bagian B (hasil verifikasi di [status 31e.5](fase-31e-5-alur-chat.md)).
+- **Langkah berikut:** merge PR #1191 (31e.5 bagian B; hasil verifikasi di [status 31e.5](fase-31e-5-alur-chat.md) ada hasil verifikasinya).

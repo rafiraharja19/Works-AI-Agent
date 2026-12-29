@@ -57,7 +57,7 @@ Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`sc
 
 ## Bagian B (31e.5b): serah terima
 
-**Keadaan (2026-12-29): selesai dan diverifikasi (sesi 3); PR dibuka, belum di-merge.**
+**Keadaan (2026-12-29): selesai dan diverifikasi (sesi 3); PR #1191 dibuka, belum di-merge.**
 
 Cabang `fase-31e-5b-lanjutan`.
 
