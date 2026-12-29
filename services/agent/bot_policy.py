@@ -207,7 +207,7 @@ class EffectiveBotPolicy:
         ok, reason = self.allows_path(path, access)
         if not ok:
             raise permissions.PermissionDenied(reason)
-        return Path(os.path.realpath(os.path.abspath(os.path.expanduser(path))))
+        return Path(audit.real_path(path))
 
     def restrictions(self, tool: str, args: dict[str, Any]) -> Any:
         """Blocklist keras dan aturan deny global tetap berlaku mutlak, termasuk saat ``full_access``."""
