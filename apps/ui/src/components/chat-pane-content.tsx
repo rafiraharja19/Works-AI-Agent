@@ -45,6 +45,7 @@ import { cardKind } from "@/components/question-card/card-utils";
 import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { RuleSavedRow } from "@/components/question-card/rule-panel";
 import { SecretCard } from "@/components/secret-card/secret-card";
+import { SecretKeyBanner } from "@/components/secret-key-warning";
 import { useHealth } from "@/components/settings/diagnostics-section";
 import { SetupBanner } from "@/components/setup-banner";
 import { SideQueueBubbles } from "@/components/side-queue-bubbles";
@@ -1103,6 +1104,7 @@ export function ChatPaneContent({
   return (
     <ChatDropZone runtimeKey={runtimeKey} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-chat-bg">
       {isActive ? <SetupBanner /> : null}
+      {isActive ? <SecretKeyBanner /> : null}
       <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
         <div className="min-h-0 min-w-0 flex-1">
           <div

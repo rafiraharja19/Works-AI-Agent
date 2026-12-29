@@ -400,8 +400,14 @@ export type SecretStatus = {
   env_present: boolean;
 };
 
+export type MasterKeyStatus = {
+  state: "ok" | "missing" | "changed" | "unreadable";
+  unreadable: { kind: "secret" | "vault" | "whatsapp"; name: string; label: string }[];
+};
+
 export const secretsApi = {
-  list: async () => (await apiJson<{ secrets: SecretStatus[]; storage: string }>("/api/secrets")),
+  list: async () => (await apiJson<{ secrets: SecretStatus[]; storage: string; master_key?: MasterKeyStatus }>("/api/secrets")),
+  startNewKey: () => apiJson<MasterKeyStatus>("/api/secrets/master-key/new", { method: "POST" }),
   save: (name: string, value: string) => apiJson(`/api/secrets/${enc(name)}`, { method: "PUT", json: { value } }),
   remove: (name: string) => apiJson(`/api/secrets/${enc(name)}`, { method: "DELETE" }),
   test: (name: string) => apiJson<{ ok: boolean; detail: string }>(`/api/secrets/${enc(name)}/test`, { method: "POST" }),
