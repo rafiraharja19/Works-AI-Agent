@@ -11,12 +11,13 @@ import asyncio
 import json
 import re
 from pathlib import Path
-from typing import Any, NoReturn, Optional
+from typing import Any, Callable, NoReturn, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+import bot_lines
 import bot_policy
 import bot_team_drafter
 import bot_templates
@@ -40,6 +41,7 @@ _NOT_FOUND_CODES = frozenset({
     "bot_not_found",
     "boss_not_found",
     "revision_not_found",
+    "line_not_found",
     "target_bot_not_found",
     "proposer_bot_not_found",
     "orca_bots_not_found",
@@ -277,6 +279,15 @@ class TeamDocUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     content: str = Field(max_length=bot_teams.TEAM_NOTES_MAX_CHARS)
+
+
+class LineWrite(BaseModel):
+    """Satu baris MEMORY Bot atau catatan Team (31e.11b1); batas per entri MEMORY dicek store."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=bot_teams.TEAM_NOTES_MAX_CHARS)
+    expected_version: int = Field(ge=0)
 
 
 class TeamImportMarkdownRequest(BaseModel):
@@ -1001,6 +1012,60 @@ async def put_bot_team_doc(request: Request, team_id: str, kind: str, body: Team
         return await asyncio.to_thread(work)
     except Exception as exc:  # noqa: BLE001
         raise_store_error(exc)
+
+
+# --- catatan Team per baris (31e.11b1): hanya desktop ---------------------------------------------------------------
+
+
+async def _note_lines(request: Request, team_id: str, work: Callable[[], Any], audited: bool = False) -> dict[str, Any]:
+    if request_channel(request) != "desktop":
+        raise api_error(403, "desktop_only", "This can only be done in the Works desktop app.")
+
+    def run() -> dict[str, Any]:
+        result = work()
+        if audited:
+            doc = bot_teams.get_team_notes(team_id)
+            audit_write(
+                "bot_team:doc_update",
+                "perbarui catatan tim bot",
+                {"team_id": team_id, "doc_kind": "notes", "version": doc["version"], "length": len(doc["content"])},
+            )
+        return result
+
+    try:
+        return await asyncio.to_thread(run)
+    except Exception as exc:  # noqa: BLE001
+        raise_store_error(exc)
+
+
+@router.get("/api/bot-teams/{team_id}/note-lines")
+async def list_team_note_lines(request: Request, team_id: str) -> dict[str, Any]:
+    return await _note_lines(request, team_id, lambda: bot_lines.owner_lines("team", team_id))
+
+
+@router.post("/api/bot-teams/{team_id}/note-lines", status_code=201)
+async def add_team_note_line(request: Request, team_id: str, body: LineWrite) -> dict[str, Any]:
+    return await _note_lines(request, team_id, lambda: bot_lines.owner_change("team", team_id, None, body.text, body.expected_version), audited=True)
+
+
+@router.put("/api/bot-teams/{team_id}/note-lines/{key}")
+async def edit_team_note_line(request: Request, team_id: str, key: str, body: LineWrite) -> dict[str, Any]:
+    return await _note_lines(request, team_id, lambda: bot_lines.owner_change("team", team_id, key, body.text, body.expected_version), audited=True)
+
+
+@router.delete("/api/bot-teams/{team_id}/note-lines/{key}")
+async def delete_team_note_line(request: Request, team_id: str, key: str, expected_version: int = Query(ge=0)) -> dict[str, Any]:
+    return await _note_lines(request, team_id, lambda: bot_lines.owner_change("team", team_id, key, None, expected_version), audited=True)
+
+
+@router.put("/api/bot-teams/{team_id}/note-lines/{key}/pin")
+async def pin_team_note_line(request: Request, team_id: str, key: str) -> dict[str, Any]:
+    return await _note_lines(request, team_id, lambda: bot_lines.owner_pin("team", team_id, key, True))
+
+
+@router.delete("/api/bot-teams/{team_id}/note-lines/{key}/pin")
+async def unpin_team_note_line(request: Request, team_id: str, key: str) -> dict[str, Any]:
+    return await _note_lines(request, team_id, lambda: bot_lines.owner_pin("team", team_id, key, False))
 
 
 @router.get("/api/bot-teams/{team_id}/export")

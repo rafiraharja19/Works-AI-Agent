@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 import bot_kickoff
+import bot_lines
 import bot_look_around
 import bot_upkeep
 import learning
@@ -21,7 +22,7 @@ import bot_policy
 import permissions
 from api_errors import api_error
 from routers.bot_avatars import STORED_NAME_RE, remove_unreferenced
-from routers.bot_teams import audit_write, check_remote_full_access, raise_store_error, request_channel
+from routers.bot_teams import LineWrite, audit_write, check_remote_full_access, raise_store_error, request_channel
 import team_runtime
 from store import audit, bot_teams, bots
 
@@ -470,6 +471,48 @@ async def restore_bot_doc(request: Request, bot_id: str, kind: str, body: BotDoc
 @router.get("/api/bots/{bot_id}/history")
 async def get_bot_history(request: Request, bot_id: str) -> dict[str, Any]:
     return await _owner_desktop(request, lambda: bots.bot_doc_history(bot_id))
+
+
+# --- MEMORY Bot per baris (31e.11b1): hanya desktop ----------------------------------------------------------------
+
+
+async def _memory_line_change(request: Request, bot_id: str, key: Optional[str], text: Optional[str], expected_version: int) -> dict[str, Any]:
+    def work() -> dict[str, Any]:
+        result = bot_lines.owner_change("bot", bot_id, key, text, expected_version)
+        _audit_doc(bot_id, bots.get_bot_doc(bot_id, "memory"))
+        return result
+
+    return await _owner_desktop(request, work)
+
+
+@router.get("/api/bots/{bot_id}/memory-lines")
+async def list_bot_memory_lines(request: Request, bot_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: bot_lines.owner_lines("bot", bot_id))
+
+
+@router.post("/api/bots/{bot_id}/memory-lines", status_code=201)
+async def add_bot_memory_line(request: Request, bot_id: str, body: LineWrite) -> dict[str, Any]:
+    return await _memory_line_change(request, bot_id, None, body.text, body.expected_version)
+
+
+@router.put("/api/bots/{bot_id}/memory-lines/{key}")
+async def edit_bot_memory_line(request: Request, bot_id: str, key: str, body: LineWrite) -> dict[str, Any]:
+    return await _memory_line_change(request, bot_id, key, body.text, body.expected_version)
+
+
+@router.delete("/api/bots/{bot_id}/memory-lines/{key}")
+async def forget_bot_memory_line(request: Request, bot_id: str, key: str, expected_version: int = Query(ge=0)) -> dict[str, Any]:
+    return await _memory_line_change(request, bot_id, key, None, expected_version)
+
+
+@router.put("/api/bots/{bot_id}/memory-lines/{key}/pin")
+async def pin_bot_memory_line(request: Request, bot_id: str, key: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: bot_lines.owner_pin("bot", bot_id, key, True))
+
+
+@router.delete("/api/bots/{bot_id}/memory-lines/{key}/pin")
+async def unpin_bot_memory_line(request: Request, bot_id: str, key: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: bot_lines.owner_pin("bot", bot_id, key, False))
 
 
 # --- wawancara chat pertama dan usulan bot (35.6e) -----------------------------------------------------------------
