@@ -186,7 +186,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/learning/settings` | Bearer | Body `{enabled?, mode?, daily_limit?}`; `mode` = `off`/`standar`/`agresif` (21.5; respons `GET /api/learning` memuat `mode`); `daily_limit` -1 = tanpa batas, 0 = mati, 1-10000; dicatat di audit | 422 |
 | `POST /api/learning/learn` | Bearer | `/learn <folder|URL>` (15.4-d): body `{source}`; folder harus diizinkan, URL lewat `web_extract`; teks dipindai injeksi; hasilnya SATU usulan skill `pending` (trigger `learn`), tidak aktif | 400, 403, 404, 409, 422, 502 |
 | `GET /api/learning/proposals` | Bearer | Usulan hasil tinjauan (`?status=pending/approved/rejected`, bawaan pending): memori atau calon skill | 422 |
-| `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit | 404, 409, 400 |
+| `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit Usulan ganti yang ingatan lamanya sudah berubah ditolak | 404, 409 (termasuk `memory_changed`), 400 |
 | `POST /api/learning/proposals/{proposal_id}/reject` | Bearer | Tolak usulan; dicatat di audit | 404, 409 |
 | `GET /api/curator` | Bearer | Curator memori (15.4-c): `enabled` (hidup bawaan), `last_run`, `counts` (`active`/`stale`/`archived`), `pending_merges` | 401 |
 | `PUT /api/curator/settings` | Bearer | Body `{enabled}`; dicatat di audit | 422 |

@@ -22,7 +22,7 @@ di-quote sehingga operator FTS (`NEAR`, `OR`, `col:`) tidak dapat disuntikkan.
 - Penggantian otomatis hanya bila giliran bersih, pemilik mengucapkannya, dan setiap kata baru dibanding ingatan lama ada di pesannya (`agent_memory.change_said`); selain itu usulan. Ingatan yang ditulis atau disemat pemilik selalu usulan. Fakta sementara tidak pernah mengganti yang tetap, dan penggantian tidak menyeberang scope.
 - `memory_save` menerima `replaces` (hanya id hasil `memory_search` di tugas yang sama) dan `expires_at`. Yang lewat `expires_at` tidak dikirim.
 - Asal (`origin`) dicatat saat disimpan. `owner_said` hanya bila giliran bersih dan isinya ada di pesan pemilik (pemeriksaan kata, `agent_memory.grounded`); `owner_said` dan `owner_approved` boleh masuk profil.
-- Batal: `POST /api/memories/{id}/restore`, atau `DELETE /api/memories/{id}?undo=true` (Undo kartu belajar). Tanpa `undo`, DELETE melupakan seluruh riwayat. Tombol UI milik 31e.10/31e.11; kartu usulan belum menampilkan ingatan yang akan diganti.
+- Batal: `POST /api/memories/{id}/restore`, atau `DELETE /api/memories/{id}?undo=true` (Undo kartu belajar). Tanpa `undo`, DELETE melupakan seluruh riwayat. Tombol UI milik 31e.10/31e.11; Kartu usulan (halaman Memory) menampilkan "Replaces: <teks lama>" utuh dan "Until <tanggal>". Bila isi lama sudah berubah, Approve ditolak (409 `memory_changed`); bila sudah hilang, disimpan sebagai ingatan baru.
 - Belum dikerjakan (bagian B): MEMORY Bot per baris, belajar per sesi, 60 soal uji. Mutu dengan model kecil belum diukur.
 
 ## Tool agent (`tools_memory.py`)

@@ -18,6 +18,8 @@ const reasonOf = (proposal: LearningProposal) =>
     ? `Not saved automatically: ${(proposal.source_kind && SOURCE_LABEL[proposal.source_kind]) ?? "this chat read outside content"}. Check that it is really about you.`
     : "Saved to memory when you approve.";
 
+const untilOf = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
 /** Antrean usulan memori di puncak halaman Memory; `focus` untuk tautan `?section=suggested` (N-9). */
 export function MemorySuggestions({ focus }: { focus: boolean }) {
   const queryClient = useQueryClient();
@@ -49,6 +51,8 @@ export function MemorySuggestions({ focus }: { focus: boolean }) {
             <PaneBlock key={proposal.id} className="flex flex-wrap items-start gap-2">
               <div className="min-w-0 flex-1 basis-56">
                 <p className="whitespace-pre-wrap break-words text-callout font-medium">{proposal.payload.content}</p>
+                {proposal.payload.replaces_text ? <p className="mt-0.5 whitespace-pre-wrap break-words text-footnote text-muted-foreground">Replaces: {proposal.payload.replaces_text}</p> : null}
+                {proposal.payload.expires_at ? <p className="mt-0.5 text-footnote text-muted-foreground">Until {untilOf(proposal.payload.expires_at)}</p> : null}
                 <p className="mt-0.5 text-footnote text-muted-foreground">{reasonOf(proposal)}</p>
               </div>
               <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide(proposal.id, "reject")}>

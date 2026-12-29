@@ -25,10 +25,10 @@ Temuan yang sudah diperbaiki dengan tes (c236c6b8a):
 - `grounded` heuristik kata: polaritas halus bisa lolos, pertanyaan bisa dianggap pernyataan.
 - `update` ke isi yang sama dengan ingatan lain yang sudah ada: Undo kartu menghapus ingatan lama itu (sama untuk Approve pada duplikat).
 - Model bisa memberi `expires_at` pendek pada fakta BARU sehingga cepat hilang; UI belum menampilkan kedaluwarsa. Mengedit ingatan kedaluwarsa tidak menghapus tanggalnya.
-- Kartu usulan belum menampilkan ingatan yang akan diganti, termasuk yang ditulis atau disemat pemilik (UI 31e.10/31e.11).
+- Persetujuan usulan ingatan hanya ada di halaman Memory ("Suggested memories"). Inbox tidak mendaftar usulan ingatan; kartu Learning dan baris chat hanya menautkan (tautan "Review" di chat menuju Inbox, perilaku lama); tidak ada jalur kanal.
 - Tes lingkup memakai Bot lain; Team lain tidak diuji terpisah.
 - Bagian B belum dikerjakan: MEMORY Bot per baris, belajar per sesi, 60 soal uji.
-- Tidak ada uji Electron atau screenshot (perubahan UI tidak kasatmata). Suite penuh di CI. Mutu dengan model kecil belum diukur.
+- Suite penuh di CI. Mutu dengan model kecil belum diukur.
 
 ### Keputusan desain (tulis di PR)
 - `origin = owner_said` hanya bila giliran bersih DAN isinya ada di pesan pemilik (`agent_memory.grounded`; gagal tertutup ke NULL). Side chat dan `memory_extract`: NULL.
@@ -46,12 +46,15 @@ Setelah merge origin/main (3d3b5ab79), 0 failure / 0 error: memory (173), permis
 Sebelum merge:
 `run_offline_tests.py -k <nama>`, 0 failure / 0 error: memory_replacement (27), memory (172), learn (113), agent_context (72), curator (28), mcp_serve (15), docs_sync (4), repo_hygiene (10), import_cycles (3), tool_table (6). memory dan learn berjalan sebelum tes skrip uji ditambahkan. route_inventory gagal sekali (hash kontrak, diperbarui untuk `?undo`), lalu 3/3. permission: percobaan pertama habis waktu 500 s tanpa hasil. Vitest 2 berkas 17/17; typecheck UI lulus; lint UI 0 error, 98 warning. CRLF 0.
 
+### Sesi 3: kartu usulan menampilkan yang diganti
+"Replaces:" utuh dan "Until <tanggal>" di Memory. Approve menolak (409 `memory_changed`) bila isi lama berubah; bila hilang, disimpan baru. Screenshot: docs/design/screenshots/31e-9b-kartu/. Lokal: memory_replacement 29, learn 113, repo_hygiene 10, docs_sync 4, route_inventory 3, Vitest 3 berkas 29/29, tsc dan eslint berkas terubah lulus.
+
 ### Skrip uji 28 kasus
 `scripts/manual/eval_memory_ops.py`: tanpa `--run` hanya mencetak perkiraan. 3 ulangan = 84 panggilan, ~48.321 token masuk, ~12.600 token keluar, ~US$0,031 (gemini-3.1-flash-lite, harga halaman Google 2026-12-29). Diuji hanya dengan model palsu. JANGAN `--run` tanpa izin pemilik.
 
 ### Untuk pemilik (bahasa sederhana)
 - Bila Anda bilang sebuah fakta berubah, Works memakai yang baru dan menyimpan yang lama sebagai riwayat. Kartu belajar punya Undo untuk mengembalikan yang lama.
-- Yang Anda tulis atau semat sendiri tidak diganti otomatis; Works hanya mengusulkan. Perhatikan: kartu usulan belum menunjukkan ingatan mana yang akan diganti.
+- Yang Anda tulis atau semat sendiri tidak diganti otomatis; Works hanya mengusulkan. Perhatikan: kartu usulan di halaman Memory menunjukkan teks lama yang akan diganti.
 - Forget menghapus ingatan beserta semua versi lamanya.
 - Fakta berbatas waktu berhenti dipakai setelah lewat, tetapi masih terlihat di daftar.
 - Ingatan lama saat migrasi: isinya tidak diubah, tidak ada yang dihapus, diganti, atau kedaluwarsa; asalnya "tidak diketahui" dan tidak ditebak. Profil singkat dari ingatan lama tetap hanya yang Anda tulis, setujui, atau semat.

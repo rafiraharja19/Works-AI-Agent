@@ -119,6 +119,24 @@ class LearnedReplacementTests(Case):
         self.review(model(idea(NEW, "skip", "OLD")))
         self.assertEqual(self.current(), [OLD])
 
+    def test_approval_never_replaces_text_the_owner_was_not_shown(self):
+        before = self.old(source="user")
+        [proposal] = self.review(model(idea(NEW, "update", "OLD")))
+        db.execute("UPDATE agent_memories SET content = ? WHERE id = ?", (MIDDLE, before))
+        with self.assertRaises(learning.LearningError) as caught:
+            learning.approve(proposal["id"])
+        self.assertEqual((caught.exception.status, caught.exception.code), (409, "memory_changed"))
+        self.assertEqual(learning.get_proposal(proposal["id"])["status"], "pending")
+        self.assertEqual(self.current(), [MIDDLE])
+
+    def test_approval_after_the_old_memory_is_gone_saves_a_new_one(self):
+        before = self.old(source="user")
+        [proposal] = self.review(model(idea(NEW, "update", "OLD")))
+        agent_memory.delete(before)
+        result = learning.approve(proposal["id"])["result"]
+        self.assertNotIn("replaced", result)
+        self.assertEqual(self.current(), [NEW])
+
     def test_owner_written_and_pinned_are_only_proposed(self):
         for how in ("written", "pinned"):
             with self.subTest(how=how):

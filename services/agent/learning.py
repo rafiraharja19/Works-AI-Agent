@@ -599,11 +599,14 @@ def approve(proposal_id: int) -> dict[str, Any]:
         expires_at = payload.get("expires_at")
         if expires_at and expires_at <= db.now_iso():
             raise LearningError(409, "suggestion_expired", "This suggestion is about something that has already ended.")
+        # Pemilik menyetujui penggantian teks yang tampil di kartu, bukan isi lain yang menyusul.
+        old = agent_memory.replaceable(payload["replaces"], conversation_id) if payload.get("replaces") else None
+        if old is not None and redact_secrets(old["content"]) != payload.get("replaces_text"):
+            raise LearningError(409, "memory_changed", "The memory this would replace has changed since it was suggested. Reject this suggestion, or edit that memory yourself.")
         memory = agent_memory.add(
             payload["content"], payload.get("kind", "fact"), importance=int(payload.get("importance", 3)), source="extraction", conversation_id=conversation_id, origin="owner_approved", expires_at=expires_at
         )
         result = {"memory_id": memory["id"], "duplicate": memory["duplicate"]}
-        old = agent_memory.replaceable(payload["replaces"], conversation_id) if payload.get("replaces") else None
         if old is not None and agent_memory.replaceable(memory["id"], conversation_id) is not None:
             agent_memory.supersede(old["id"], memory["id"])
             result["replaced"] = old["id"]
