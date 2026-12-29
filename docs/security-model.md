@@ -339,7 +339,7 @@ Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-ber
 * **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
 * **Batas:** 50 MB (Office 25 MB, lihat tabel di bawah); 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
 * **Penambahan akar oleh UI yang disusupi (audit T1):** ditutup di backend oleh §23. Folder izin dan folder kerja baru butuh bukti konfirmasi Windows. Jalan yang masih terbuka ada di §23.
-* **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak.
+* **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan ditolak sebelum jalurnya disentuh, lewat pemeriksaan teks backend (§28); bila backend mati, pemeriksaan itu dilewati agar Save As tetap jalan, jadi share sempat disentuh sebelum permintaan ditolak. Tautan ke volume tanpa huruf drive ditolak.
 
 ### Byte gambar, PDF, dan Office (34.18b-2)
 
@@ -479,9 +479,23 @@ Celah: `\\?\C:\...`, `\??\`, `\\localhost\C$\...`, dan `\\127.0.0.1\C$\...` lolo
 * Resolusi jalur tetap (daftar terlindung dan terlarang) diingat per proses, kuncinya jalur absolut, sehingga `WORKS_DATA_DIR` atau folder rumah yang berubah menghasilkan kunci baru.
 * Folder izin, folder amplop jadwal, dan salinan izin saat pemulihan yang tersimpan dengan ejaan lama dikenali sebagai ejaan biasa.
 
+### Komputer lain di jaringan (keputusan pemilik 29 Desember 2026)
+
+Celah: `realpath`, `stat`, dan `exists` pada UNC membuka SMB atau WebDAV sebelum kartu izin muncul, jadi server jahat bisa menerima autentikasi Windows (NTLM).
+
+Aturan: Works tidak menghubungi komputer lain sebelum kartunya disetujui.
+
+* `real_path` menyamakan UNC, drive terpetakan, dan symlink atau junction lokal yang menuju jaringan hanya dengan olah teks, tabel drive Windows, dan pembacaan tautan di disk lokal.
+* Pemeriksaan yang butuh berkas (identitas folder kode Works, isi `move_files`, nama asli berkas rahasia) ditunda sampai disetujui (`permissions.uncontacted`).
+* Kartu luar folder menyebut "another computer on the network"; setelah disetujui, akses berjalan sekali. Di Full access, jadwal, dan kanal tetap ditolak, tanpa kontak.
+* Folder kerja baru dan folder izin baru yang berupa tautan ke share ditolak tanpa kontak. Folder jaringan yang sudah tersimpan di daftar folder izin tetap bekerja seperti sebelumnya.
+
 ### Batas yang diketahui
 
-* UNC ke komputer lain: perilaku tidak berubah. `realpath` masih menghubungi server itu sebelum kartu muncul, jadi server jahat bisa menerima autentikasi Windows (NTLM). Temuan lama, belum ditutup.
+* Works tidak bisa mencegah perintah shell yang sudah disetujui pemilik, atau yang boleh jalan tanpa kartu, menghubungi komputer mana pun.
+* Symlink dan nama 8.3 di sisi server tidak diurai sebelum persetujuan; larangan berbasis nama hanya melihat ejaan yang diminta.
+* Sebelum persetujuan, pemeriksaan identitas folder kode Works dilewati untuk jalur jaringan. Bila komputer ini disebut dengan nama yang tidak dikenali Works, hasilnya kartu, bukan penolakan; tool Works memeriksa ulang sesudah disetujui, kartu engine CLI tidak.
+* Daftar checkpoint menandai berkas di jaringan sebagai "changed" tanpa melihatnya.
 * Nama lain untuk komputer ini lewat DNS atau berkas `hosts` tidak dikenali (butuh kueri jaringan).
 * Alamat IP sendiri dibaca sekali per proses.
 * Folder yang dipasang dari volume tanpa huruf drive (hasil `realpath` berbentuk `\\?\Volume{...}`) kini ditolak.
