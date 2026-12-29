@@ -26,6 +26,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 import agent_memory
+import bot_lines
 import injection_scan
 import learning_quota
 import skill_format
@@ -40,6 +41,7 @@ DEFAULT_MODEL = "gemini-3.1-flash-lite"
 MIN_TOOL_STEPS = 5
 MAX_PENDING = 20
 MAX_MEMORIES = 2
+BOT_LINE_CANDIDATES = 4
 MAX_PROMPT_TURN_CHARS = 1500
 STATUSES = ("pending", "approved", "rejected")
 
@@ -404,7 +406,15 @@ def review_after_turn(
         external = external or bool(run_context.turn_taint())  # isi luar, termasuk tanda lemah ``ext:``
         labels: dict[str, str] = {}
         known: dict[str, str] = {}
-        for number, row in enumerate(agent_memory.candidates(message, conversation_id), start=1):
+        # MEMORY Bot hanya ikut di chat Bot itu sendiri, berbagi jatah kandidat yang sama.
+        bot_id = bot_lines.bot_of(conversation_id)
+        lines = bot_lines.candidates(bot_id, message, BOT_LINE_CANDIDATES) if bot_id else []
+        rows = agent_memory.candidates(message, conversation_id, agent_memory.CANDIDATE_LIMIT - len(lines))
+        bot_labels: dict[str, str] = {}
+        for number, (line, text) in enumerate(lines, start=1):
+            bot_labels[f"m{number}"] = line
+            known[f"m{number}"] = text
+        for number, row in enumerate(rows, start=len(lines) + 1):
             labels[f"m{number}"] = row["id"]
             known[f"m{number}"] = _clip(row["content"], 300)
         result = (generate or _default_generate)(
@@ -420,7 +430,7 @@ def review_after_turn(
         review = parsed if isinstance(parsed, Review) else Review.model_validate(parsed)
         source_kind = untrusted_source([name for name, _ in trace or []], tainted_by=tainted_by or run_context.tainted_by())
         clean = not external and all(name in OWNER_SAFE_TOOLS for name, _ in trace or [])
-        return _store_review(review, trigger, conversation_id, source_kind, labels=labels, said=message if clean else "", external=external)
+        return _store_review(review, trigger, conversation_id, source_kind, labels=labels, bot_labels=bot_labels, said=message if clean else "", external=external)
     except Exception as exc:  # noqa: BLE001 - belajar latar tidak boleh mengganggu chat
         logger.warning("review belajar dilewati: %s", type(exc).__name__)
         return []
@@ -463,6 +473,7 @@ def _auto_save_memory(
     source_kind: Optional[str] = None,
     *,
     labels: Optional[dict[str, str]] = None,
+    bot_labels: Optional[dict[str, str]] = None,
     said: str = "",
     external: bool = False,
 ) -> Optional[dict[str, Any]]:
@@ -481,6 +492,15 @@ def _auto_save_memory(
         _reject(idea, "injection", trigger, conversation_id)
         return None
     operation = (idea.operation or "").strip().lower()
+    line = (bot_labels or {}).get((idea.target or "").strip())
+    if line is not None:  # baris MEMORY Bot: ``extend`` dan ``add`` tetap ke agent_memories (pilihan tujuan milik 35.7d)
+        if operation == "skip":
+            return None
+        # Sumber luar dan fakta sementara tidak menyentuh dokumen; keduanya lewat jalur ingatan biasa di bawah.
+        if operation == "update" and not source_kind and not _expiry(idea.expires_at):
+            handled, result = _update_bot_line(content, kind, idea, line, trigger, conversation_id, said, external)
+            if handled:
+                return result
     target = (labels or {}).get((idea.target or "").strip())
     old = agent_memory.replaceable(target, conversation_id) if target else None
     if operation == "skip" and (old is not None or not (idea.target or "").strip()):
@@ -523,6 +543,39 @@ def _auto_save_memory(
     except Exception:  # noqa: BLE001
         pass
     return decided
+
+
+def _update_bot_line(
+    content: str, kind: str, idea: MemoryIdea, line: str, trigger: str, conversation_id: Optional[str], said: str, external: bool
+) -> tuple[bool, Optional[dict[str, Any]]]:
+    """``(selesai, hasil)``. Belum selesai = barisnya sudah hilang, jadi faktanya disimpan seperti ``add``."""
+    bot_id = bot_lines.bot_of(conversation_id)
+    if bot_id is None:
+        return False, None
+    content = agent_memory.normalize(content)
+    old = bot_lines.body(line)
+    if content.casefold() == agent_memory.normalize(old).casefold() or _is_pending("memory", content, conversation_id):
+        _reject(idea, "duplicate", trigger, conversation_id)
+        return True, None
+    payload = {"content": content, "kind": kind, "importance": idea.importance}
+    said_it = bool(said) and agent_memory.grounded(content, said) and agent_memory.change_said(content, old, said) and not external
+    if not said_it or bot_lines.locked(bot_id, line):
+        proposal = _store("memory", payload | {"bot_line": bot_lines.line_key(line), "replaces_text": redact_secrets(line)}, trigger, conversation_id)
+        return True, proposal
+    with db.transaction():
+        version = bot_lines.replace(bot_id, bot_lines.line_key(line), content, "bot_chat", "Updated from chat")
+        if version is None:
+            return False, None
+        # Id semu: tombol Undo kartu belajar (``DELETE /api/memories/{id}?undo=true``) mengembalikan revisi ini.
+        proposal = _store("memory", payload, trigger, conversation_id)
+        decided = _decide(proposal["id"], "approved", {"memory_id": f"bot_line:{bot_id}:{version}", "auto": True})
+    try:
+        from store import audit
+
+        audit.record("learning", "admin", "approved", summary=f"baris memori Bot diganti otomatis ({trigger})", detail={"proposal": proposal["id"], "bot_id": bot_id, "version": version}, actor="system")
+    except Exception:  # noqa: BLE001
+        pass
+    return True, decided
 
 
 GUIDANCE = (
@@ -596,6 +649,13 @@ def approve(proposal_id: int) -> dict[str, Any]:
     payload = proposal["payload"]
     if proposal["kind"] == "memory":
         conversation_id = proposal.get("conversation_id")
+        if payload.get("bot_line"):
+            bot_id = bot_lines.bot_of(conversation_id)
+            # Disetujui pemilik = ditulis pemilik: tidak diganti otomatis lagi.
+            version = bot_lines.replace(bot_id, payload["bot_line"], payload["content"], "owner", "Approved suggestion") if bot_id else None
+            if version is None:
+                raise LearningError(409, "memory_changed", "The memory this would replace has changed since it was suggested. Reject this suggestion, or edit that memory yourself.")
+            return _decide(proposal_id, "approved", {"bot_id": bot_id, "version": version})
         expires_at = payload.get("expires_at")
         if expires_at and expires_at <= db.now_iso():
             raise LearningError(409, "suggestion_expired", "This suggestion is about something that has already ended.")

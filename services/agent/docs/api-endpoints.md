@@ -325,7 +325,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `PATCH /api/memories/{memory_id}` | Bearer | Ubah isi/jenis/penting satu memori (hash, vektor, dan indeks teks dihitung ulang; isi sama dengan memori lain = 409) | 400, 401, 404, 409, 422 |
-| `DELETE /api/memories/{memory_id}` | Bearer | Lupakan: hapus total memori beserta seluruh riwayatnya (baris, indeks teks, vektor). `?undo=true` (tombol Undo) hanya menghapus versi ini; yang digantikannya berlaku lagi | 401, 404 |
+| `DELETE /api/memories/{memory_id}` | Bearer | Lupakan: hapus total memori beserta seluruh riwayatnya (baris, indeks teks, vektor). `?undo=true` (tombol Undo) hanya menghapus versi ini; yang digantikannya berlaku lagi. Id `bot_line:<bot>:<versi>` (hanya dengan `undo=true`) membatalkan revisi MEMORY Bot itu bila masih yang terbaru | 401, 404 |
 | `GET /api/memories/{memory_id}/history` | Bearer | Semua versi satu fakta (31e.9b): yang berlaku dulu | 401, 404 |
 | `POST /api/memories/{memory_id}/restore` | Bearer | Batalkan penggantian: versi lama berlaku lagi (31e.9b) | 401, 404 |
 | `GET /api/catalog` | Bearer | Item katalog (`?status=new\|queued\|approved\|rejected`, `?kind=`, `?limit=`): sumber, SHA, lisensi, risiko dari kode, runtime, env, host API, ringkasan, status tinjauan | 401, 422 |
