@@ -214,7 +214,7 @@ export function ChatComposer({
   pending?: boolean;
   streaming?: boolean;
   /** 16d: kartu pertanyaan/izin terbuka; teks yang diketik menjadi jawaban kartu (pertanyaan: jawaban bebas, izin: tolak + arahan). */
-  answerTarget?: { onAnswer: (text: string) => void | Promise<void>; placeholder: string } | null;
+  answerTarget?: { onAnswer: (text: string) => void | Promise<void>; placeholder: string; sendsMessage?: boolean } | null;
   /** Dipasang halaman chat: pesan yang diketik saat agent bekerja diantre (AS-32). */
   onQueue?: (text: string) => void;
   /** 14c-6: giliran berjalan dan Kirim = steer (catatan untuk giliran ini); tombol kirim tetap aktif di samping Stop. */
@@ -516,9 +516,11 @@ export function ChatComposer({
   const submitMessage = async (overrideText?: string): Promise<boolean> => {
     const value = (overrideText ?? inputRef.current).trim();
     if (answerTarget && value) {
+      // Teks yang akan terkirim sebagai pesan membawa lampirannya: tunggu sampai lampiran siap.
+      if (answerTarget.sendsMessage && (blocked || compressing)) return false;
       updateInput("");
       setShowSlashMenu(false);
-      await answerTarget.onAnswer(value);
+      await answerTarget.onAnswer(answerTarget.sendsMessage ? withPinNotes(value, attachments.map((attachment) => attachment.file)) : value);
       return true;
     }
     if ((!value && !attachments.length) || blocked || compressing) return false;

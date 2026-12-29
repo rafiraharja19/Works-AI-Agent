@@ -17,6 +17,7 @@ from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key
 from chat_pipeline.sse import _sse
 from chat_pipeline.turn import compose
 from chat_pipeline.turn.state import TurnDeps, TurnState
+from chat_pipeline.turn.stream_items import accept_item, close_segments
 from contextlib import aclosing
 from conversation_status import STATUS_AWAITING_INPUT
 from fastapi import HTTPException
@@ -227,14 +228,9 @@ async def _agentic(st: TurnState, deps: TurnDeps):
             if isinstance(item, tuple) and item[0] == "__steer__":
                 item = (item[0], item[1], item[2], await _save_steer(st, deps, item[2]))
 
-            for event in st.finalizer.iter_accept_item(item):
-                yield _sse(event)
-            if isinstance(item, tuple) and item[0] == "__tool_call__" and item[1] in WEB_SEARCH_TOOL_NAMES:
-                st.stages.append("tool_web_search")
-            if isinstance(item, tuple) and item[0] == "__tool_result__" and isinstance(item[2], dict) and item[2].get("auto_source") and "auto_run" not in st.stages:
-                st.stages.append("auto_run")  # 18.8: tercatat di ringkasan tahap pesan
+            for frame in accept_item(st.finalizer, st.stages, st.telemetry, item):
+                yield frame
             if st.finalizer.halted:
-                st.telemetry.mark_application_stop()
                 break
 
     if not st.side_chat_mode:
@@ -293,14 +289,8 @@ async def _pause(st: TurnState, deps: TurnDeps, item: tuple):
     elif deps.tree_mode_enabled() and st.tree_parent_id:
         resumable_state["tree_parent_id"] = st.tree_parent_id
         resumable_state["tree_expected_leaf_id"] = st.tree_expected_leaf_id
-    for segment_event in st.finalizer.iter_end_text():
-        yield _sse(segment_event)
-    if st.v2:
-        # Tutup semua segmen sebelum jeda; resume nanti menegosiasikan versinya sendiri.
-        for segment_event in st.finalizer.streamer.finish():
-            yield _sse(segment_event)
-    for event in st.finalizer.close_diagram():
-        yield _sse(event)
+    for frame in close_segments(st.finalizer, st.v2):
+        yield frame
     earlier_artifacts = st.finalizer.serialized_artifacts()
     if earlier_artifacts:
         resumable_state["earlier_artifacts"] = earlier_artifacts

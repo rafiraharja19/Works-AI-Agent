@@ -31,7 +31,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now; skill and plugin descriptions 31e.8 |
 | 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | partial (31e.9c), see below |
 | 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
-| 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
+| 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.6 (`lean` only; `classic` keeps the old order in `agent_context/assembler.py`) |
 | 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
 | 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test (`test_import_cycles.py`) | now |
 | 18 | A changed fact replaces the old one and keeps its history. Never replace what the owner wrote or pinned without asking | test | partial (31e.9b), see below |
@@ -47,7 +47,7 @@ Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other
 
 **Rule 13 is partial.** In force: SOUL is sent whole, Bot MEMORY and team notes are limited when `memory_search` is offered (without it they are sent whole), and the profile and pinned lines always go in. The profile holds only memories the owner pinned, wrote, or approved; memories Works saved by itself never enter it unless the recorded origin is the owner (31e.9b: recorded at save time). Not done: the pin button (31e.11) and the SOUL size warning in the UI (31e.10, 31e.11).
 
-**Rules 18 and 19 are partial (31e.9b, part A).** In force for general memory: the learning call and `memory_save` replace with history; owner-written or pinned memories and turns that read outside content only get a proposal (`test_memory_replacement_31e9b.py`). The learning prompt asks only for what the owner said or confirmed. Not done: Bot MEMORY lines, per-session learning, and the memory test set (part B); model quality is not measured.
+**Rules 18 and 19 are partial (31e.9b, part A and part B step 1).** In force for general memory: the learning call and `memory_save` replace with history; owner-written or pinned memories and turns that read outside content only get a proposal (`test_memory_replacement_31e9b.py`). In force for Bot MEMORY lines: the learning call in that Bot's chat can replace a line; a line that is pinned or not provably written by someone other than the owner only gets a proposal (`test_memory_bot_lines_31e9b.py`). The learning prompt asks only for what the owner said or confirmed. Not done: adding new lines to Bot MEMORY (35.7d), `memory_save` on Bot MEMORY lines, per-session learning, and the memory test set; model quality is not measured.
 
 **Rule 14 is partial (31e.12).** In force: `delegate` builds every subagent task with `handoff.py`, sends materials as locations, checks the report, and marks a broken one instead of dropping or guessing it (`test_agent_context_handoff.py`). The subagent gets `rules/roles/subagent.md` and `rules/protocols/report.md` through `delivery.py`.
 

@@ -63,12 +63,16 @@ def _collect() -> dict:
     import run_context
     import side_chat
     import steer_inbox
-    from chat_pipeline import stream_response
+    import mcp_manager
+    import tools_connect
+    import tools_secret
+    from chat_pipeline import resume_response, stream_response
+    from fastapi import HTTPException
     from cli_engine.events import EngineEvent
     from cli_engine.session_manager import sessions
     from providers.base import Delta, GenerateResult, ProviderAdapter
     from providers.errors import ProviderError
-    from schemas import FileContext, RouteResult
+    from schemas import AskUserQuestionResponseRequest, FileContext, RouteResult
     from store import app_settings, bot_teams, bots, chat_data, db
     from test_support_patching import patch_main
 
@@ -175,7 +179,7 @@ def _collect() -> dict:
 
     def clean(value, ids: dict):
         if isinstance(value, dict):
-            return {str(k): ("<n>" if timing.search(str(k)) and isinstance(v, (int, float, str)) and not isinstance(v, bool) else clean(v, ids))
+            return {str(k): "<acak>" if k == "ciphertext" else ("<n>" if timing.search(str(k)) and isinstance(v, (int, float, str)) and not isinstance(v, bool) else clean(v, ids))
                     for k, v in value.items()}
         if isinstance(value, (list, tuple)):
             return [clean(v, ids) for v in value]
@@ -199,14 +203,17 @@ def _collect() -> dict:
     frames: list = []
 
     async def turn(message: str, conv: dict, *, stop_at: str | None = None, how: str = "", release=None, channel: str = "desktop", **kwargs):
-        previous = run_context.current()
-        context = replace(previous, channel=channel, cancel_event=threading.Event() if how == "stop" else None, outcome={},
-                          task_id="run-uji", conversation_id=conv.get("id"))
-        token = run_context.set_current(context)
         arguments = dict(message=message, conversation=conv, user_name="Uji", file_refs=[], file_context=None,
                          temporary_file_paths=[], protocol_version=2)
         arguments.update(kwargs)
-        generator = stream_response._stream_chat_response(**arguments)
+        await drive(lambda: stream_response._stream_chat_response(**arguments), conv.get("id"), channel=channel, stop_at=stop_at, how=how, release=release)
+
+    async def drive(make, conversation_id, *, channel: str = "desktop", stop_at: str | None = None, how: str = "", release=None, **scope):
+        previous = run_context.current()
+        context = replace(previous, channel=channel, cancel_event=threading.Event() if how == "stop" else None, outcome={},
+                          task_id="run-uji", conversation_id=conversation_id, **scope)
+        token = run_context.set_current(context)
+        generator = make()
 
         async def consume():
             try:
@@ -515,6 +522,359 @@ def _collect() -> dict:
                    upload_candidates=[{"name": "unggah.txt", "mime_type": "text/plain", "path": str(source)}])
         events.append({"temporary_left": temporary.exists()})
 
+    # ---------------------------------------------------------- lanjutan kartu dan lanjut otomatis (31e.5 bagian B)
+    def card() -> dict:
+        return next(f for f in reversed(frames) if f.get("type") == "ask_user_question")
+
+    async def answer(pick: str | None = None, *, other: str = "", protocol: int = 2, channel: str = "desktop", pending_id: str | None = None, **how):
+        frame = card()
+        question = frame["questions"][0]
+        reply = {"question": question["question"], "selected": [pick or question["options"][0]["label"]]}
+        if other:
+            reply["other_text"] = other
+        body = AskUserQuestionResponseRequest(pending_id=pending_id or frame["pending_id"], answers=[reply])
+        try:
+            pending = await asyncio.to_thread(run_context.run_in_channel, channel, resume_response._prepare_ask_user_response, body)
+        except HTTPException as exc:
+            events.append({"refused": exc.status_code, "detail": exc.detail})
+            return
+        side_id = pending.get("side_chat_id")
+        await drive(lambda: resume_response._stream_ask_user_response(pending, [a.model_dump() for a in body.answers], protocol),
+                    pending.get("conversation_id") or frame.get("conversation_id"), channel=channel,
+                    side_chat_id=side_id, is_side_chat=bool(side_id), **how)
+
+    async def approval_turn(message: str = "tulis berkas catatan.txt berisi isi", conv: dict | None = None, before: str = "", **kwargs) -> dict:
+        conv = conv or new_conv()
+        chat_data.set_work_folder(conv["id"], str(work))
+        write = call("write_file", {"path": str(work / "catatan.txt"), "content": "isi"})
+        script[:] = [[delta(before), write] if before else [write]]
+        await turn(message, fresh(conv), **kwargs)
+        return conv
+
+    def approval_scenario(function):
+        async def run():
+            (work / "catatan.txt").unlink(missing_ok=True)
+            with mock.patch("permissions.forbidden_reason", lambda _path: None), \
+                    mock.patch("folder_gate.card_confirmed", lambda *_a, **_k: True):  # folder sementara ada di AppData; dialog Windows dianggap sah
+                await function()
+            events.append({"written": (work / "catatan.txt").exists()})
+        scenarios[function.__name__] = run
+        return run
+
+    @scenario
+    async def lanjut_izin_tanpa_konfirmasi():
+        with mock.patch("permissions.forbidden_reason", lambda _path: None):
+            await approval_turn()
+            await answer("Allow once")  # tanpa dialog Windows: ditolak sebelum klaim, kartu tetap menunggu
+        await answer("Deny")
+
+    @approval_scenario
+    async def lanjut_izin_izinkan():
+        conv = await approval_turn(before="Saya tulis dulu.\n\n")
+
+        def reply():
+            steer_inbox.add(conv["id"], "catatan susulan")
+            yield delta("Sudah ditulis.")
+
+        script[:] = [reply]
+        await answer("Allow once")
+
+    @approval_scenario
+    async def lanjut_izin_izinkan_sesi_v1():
+        await approval_turn(protocol_version=1)
+        script[:] = [[delta("Sudah.")]]
+        await answer("Allow for this chat", protocol=1)
+
+    @approval_scenario
+    async def lanjut_izin_tolak():
+        await approval_turn(before="Saya tulis dulu.\n\n")
+        await answer("Deny")
+
+    @approval_scenario
+    async def lanjut_izin_tolak_dengan_catatan_v1():
+        await approval_turn(protocol_version=1)
+        await answer("Deny", other="jangan di situ", protocol=1)
+
+    @approval_scenario
+    async def lanjut_izin_kedaluwarsa():
+        await approval_turn()
+        with mock.patch("approval_policy.timeout_seconds", lambda: -1):
+            await answer("Allow once")
+
+    @approval_scenario
+    async def lanjut_izin_kirim_ulang():
+        await approval_turn()
+        first = card()["pending_id"]
+        script[:] = [[delta("Sudah.")]]
+        await answer("Allow once")
+        await answer("Allow once", pending_id=first)
+
+    @approval_scenario
+    async def lanjut_izin_simpan_gagal():
+        await approval_turn()
+        script[:] = [[delta("Sudah.")]]
+        with patch_main("finalize_pending_tool_call", side_effect=RuntimeError("db mati")):
+            await answer("Allow once")
+        script[:] = [[delta("Sudah lagi.")]]
+        await answer("Allow once")
+
+    @approval_scenario
+    async def lanjut_izin_stop():
+        await approval_turn(before="Saya tulis dulu.\n\n")
+        release = threading.Event()
+        script[:] = [blocking(release, "Potongan pertama yang cukup panjang untuk dikirim.\n\n", "Sisa.")]
+        await answer("Allow once", stop_at="segment_delta", how="stop", release=release)
+
+    @approval_scenario
+    async def lanjut_izin_putus_lalu_ulang():
+        await approval_turn()
+        release = threading.Event()
+        script[:] = [blocking(release, "Potongan pertama yang cukup panjang untuk dikirim.\n\n", "Sisa.")]
+        await answer("Allow once", stop_at="segment_delta", how="disconnect", release=release)
+        await asyncio.sleep(0.2)
+        await answer("Deny")
+
+    @approval_scenario
+    async def lanjut_izin_galat_penyedia():
+        await approval_turn()
+        script[:] = [[delta("Sebagian.\n\n"), ProviderError("putus sk-abc123", status=500, kind="server")]]
+        await answer("Allow once")
+
+    @approval_scenario
+    async def lanjut_izin_galat_v1():
+        await approval_turn(protocol_version=1)
+        script[:] = [ProviderError("rahasia sk-abc123", status=401, kind="auth")] * 6
+        await answer("Allow once", protocol=1)
+
+    @approval_scenario
+    async def lanjut_izin_model_cadangan():
+        with patch_main("classify_message", lambda **_k: route(model="old-404", fallback_model="fb-ant", fallback_models=("fb-ant",))):
+            await approval_turn()
+        script[:] = [ProviderError("429 sk-raw", status=429, kind="quota"), [delta("Dari cadangan.")]]
+        await answer("Allow once")
+
+    @approval_scenario
+    async def lanjut_izin_lalu_kuota_dijadwalkan():
+        app_settings.update_ui_settings({"auto_continue_on_quota": True})
+        await approval_turn()
+        script[:] = [ProviderError("limit", status=429, kind="quota", retry_after=90.0)] * 8
+        await answer("Allow once")
+
+    async def asked(message: str = "buatkan rencana liburan", conv: dict | None = None, before: str = "Sebentar. ", **kwargs) -> dict:
+        conv = conv or new_conv()
+        script[:] = [[delta(before), asking()] if before else [asking()]]
+        await turn(message, conv, **kwargs)
+        return conv
+
+    @scenario
+    async def lanjut_tanya_dijawab():
+        conv = new_conv()
+        goal.set_goal(conv["id"], "rencanakan liburan")
+        await asked(conv=fresh(conv))
+        script[:] = [[call("calculate", {"expression": "5*5"}, "c2")], [delta("Baik, pilihan A.")]]
+        await answer("A", other="tapi hemat")
+
+    @scenario
+    async def lanjut_tanya_kosong():
+        await asked(before="")
+        script[:] = [[delta("")]] * 4
+        await answer()
+
+    @scenario
+    async def lanjut_tanya_beruntun():
+        conv = await asked(**tree_args(new_conv()))
+        script[:] = [[delta("Satu lagi. "), call("calculate", {"expression": "1+2"}, "c2"), asking("c3")]]
+        await answer("A")
+        script[:] = [[delta("Selesai.")]]
+        await answer("B")
+
+    @approval_scenario
+    async def lanjut_tanya_lalu_izin():
+        conv = new_conv()
+        chat_data.set_work_folder(conv["id"], str(work))
+        await asked(conv=fresh(conv))
+        script[:] = [[delta("Saya tulis. "), call("write_file", {"path": str(work / "catatan.txt"), "content": "isi"}, "c2")]]
+        await answer("A")
+        script[:] = [[delta("Ditulis.")]]
+        await answer("Allow once")
+
+    @scenario
+    async def lanjut_tanya_kerangka_dan_rumus():
+        await asked("hitung cicilan pinjaman 50 juta bunga 1% per bulan selama 24 bulan, bandingkan mendalam dalam tabel")
+        script[:] = [[asking("c2")]]
+        await answer("A")
+        script[:] = [[delta("Cicilannya [[calc:cicilan]] per bulan.")]]
+        await answer("B")
+
+    @scenario
+    async def lanjut_tanya_dengan_berkas():
+        conv = new_conv()
+        source = work / "lampiran.txt"
+        source.write_text("isi berkas", encoding="utf-8")
+        await asked("lihat berkas ini", conv=conv, upload_candidates=[{"name": "lampiran.txt", "mime_type": "text/plain", "path": str(source)}])
+        script[:] = [[delta("Sudah dilihat.")]]
+        await answer("A")
+
+    @scenario
+    async def lanjut_tanya_bot():
+        bot_teams.create_team("uji", "Tim Uji", team_id="tim-uji", description="Tim untuk rekaman", allowed_tools=["ask_user_question", "calculate"])
+        bots.create_bot("tim-uji", "peneliti", "Peneliti Uji", bot_id="bot-uji", role_tag="umum", description="Meneliti")
+        bots.set_bot_doc("bot-uji", "soul", "Kamu teliti dan ringkas.")
+        await asked(conv=new_conv(team_id="tim-uji", bot_id="bot-uji"))
+        script[:] = [[delta("Siap.")]]
+        await answer("A")
+
+    @scenario
+    async def lanjut_tanya_bot_dimatikan():
+        bot_teams.create_team("uji", "Tim Uji", team_id="tim-uji", description="Tim untuk rekaman", allowed_tools=["ask_user_question", "calculate"])
+        bots.create_bot("tim-uji", "peneliti", "Peneliti Uji", bot_id="bot-uji", role_tag="umum", description="Meneliti")
+        bots.set_bot_doc("bot-uji", "soul", "Kamu teliti dan ringkas.")
+        await asked(conv=new_conv(team_id="tim-uji", bot_id="bot-uji"))
+        db.execute("UPDATE bots SET archived = 1 WHERE id = 'bot-uji'")
+        await answer("A")
+
+    @scenario
+    async def lanjut_tanya_side_chat():
+        conv = new_conv()
+        args = side(conv)
+        await asked("bantu pilih", conv=conv, **args)
+        script[:] = [[delta("Lagi. "), asking("c2")]]
+        await answer("A")
+        script[:] = [[call("calculate", {"expression": "3*3"}, "c3")], [delta("Sembilan.")]]
+        await answer("B")
+
+    @scenario
+    async def lanjut_tanya_side_chat_galat():
+        conv = new_conv()
+        args = side(conv)
+        await asked("bantu pilih", conv=conv, **args)
+        app_settings.update_ui_settings({"auto_continue_on_quota": True})
+        script[:] = [ProviderError("limit", status=429, kind="quota", retry_after=90.0)] * 8
+        await answer("A")
+
+    PLAN = {"goal": "rapikan folder", "steps": [{"text": "baca isi folder"}], "risks": ["tidak ada"]}
+
+    async def planned(conv: dict, **kwargs) -> None:
+        import work_mode
+
+        work_mode.set_mode(conv["id"], "plan")
+        script[:] = [[call("propose_plan", PLAN)]]
+        await turn("buatkan rencana merapikan folder", fresh(conv), **kwargs)
+
+    @scenario
+    async def lanjut_rencana_revisi_lalu_jalan():
+        conv = new_conv()
+        await planned(conv)
+        script[:] = [[call("propose_plan", PLAN, "c2")]]
+        await answer("Revise", other="lebih singkat")
+        script[:] = [[delta("Dikerjakan.")]]
+        await answer("Run in Manual")
+
+    @scenario
+    async def lanjut_rencana_side_chat():
+        conv = new_conv()
+        args = side(conv)
+        await planned(conv, **args)
+        script[:] = [[delta("Dikerjakan.")]]
+        await answer("Run in Auto")
+
+    async def secret(save: bool, pick: str | None) -> None:
+        conv = new_conv()
+        script[:] = [[call("request_secret", {"name": "kunci_uji", "service": "Layanan Uji", "reason": "perlu kunci"})]]
+        await turn("pakai layanan uji", conv)
+        if save:
+            tools_secret.fill(card()["pending_id"], "nilai-rahasia-uji", None)
+        script[:] = [[delta("Lanjut.")]]
+        await answer(pick)
+
+    @scenario
+    async def lanjut_rahasia_disimpan():
+        await secret(True, None)
+
+    @scenario
+    async def lanjut_rahasia_batal():
+        await secret(False, "Cancel")
+
+    async def connection(connected: bool, pick: int) -> None:
+        conv = new_conv()
+        state = ["sign_in"]
+        target = {"id": "uji", "name": "Uji", "url": "https://uji.test/mcp", "transport": "http", "env": {}}
+        with mock.patch.object(tools_connect, "state_of", lambda _id: (state[0], target)), \
+                mock.patch.object(mcp_manager.manager, "forget_attempt", lambda _id: None):
+            script[:] = [[call("request_connection", {"server": "uji", "reason": "perlu data"})]]
+            await turn("ambil data dari uji", conv)
+            if connected:
+                state[0] = "connected"
+            script[:] = [[delta("Lanjut.")]]
+            question = card()["questions"][0]
+            await answer(question["options"][pick]["label"])
+
+    @scenario
+    async def lanjut_koneksi_tersambung():
+        await connection(True, 0)
+
+    @scenario
+    async def lanjut_koneksi_batal():
+        await connection(False, -1)
+
+    async def continued(*, protocol: int = 2, attempt: int | None = None, **how) -> None:
+        task = db.row("SELECT * FROM auto_continue_tasks ORDER BY rowid DESC LIMIT 1")
+        if attempt is not None:
+            task = {**task, "attempt": attempt}
+        await drive(lambda: resume_response._stream_auto_continue_loop(task, protocol), task["conversation_id"], **how)
+
+    async def quota_stopped() -> None:
+        app_settings.update_ui_settings({"auto_continue_on_quota": True})
+        script[:] = [[delta("Menghitung.\n\n"), call("calculate", {"expression": "2+2"})]] + [
+            ProviderError("limit", status=429, kind="quota", retry_after=90.0)] * 8
+        await turn("berapa 2+2?", new_conv())
+
+    @scenario
+    async def otomatis_selesai():
+        await quota_stopped()
+        script[:] = [[call("calculate", {"expression": "4+4"}, "c2")], [delta("Empat.")]]
+        await continued()
+
+    @scenario
+    async def otomatis_selesai_v1_kosong():
+        await quota_stopped()
+        script[:] = [[delta("")]] * 4
+        await continued(protocol=1)
+
+    @scenario
+    async def otomatis_kartu_lalu_dijawab():
+        await quota_stopped()
+        script[:] = [[delta("Pilih dulu. "), asking("c2")]]
+        await continued()
+        script[:] = [[delta("Selesai.")]]
+        await answer("A")
+
+    @scenario
+    async def otomatis_kuota_lagi():
+        await quota_stopped()
+        script[:] = [ProviderError("limit", status=429, kind="quota", retry_after=90.0)] * 8
+        await continued()
+
+    @scenario
+    async def otomatis_galat():
+        await quota_stopped()
+        script[:] = [[delta("Sebagian.\n\n"), ProviderError("putus sk-abc123", status=500, kind="server")]]
+        await continued(protocol=1)
+
+    @scenario
+    async def otomatis_putus():
+        await quota_stopped()
+        release = threading.Event()
+        script[:] = [blocking(release, "Potongan pertama yang cukup panjang untuk dikirim.\n\n", "Sisa.")]
+        await continued(stop_at="segment_delta", how="disconnect", release=release)
+
+    @scenario
+    async def otomatis_stop():
+        await quota_stopped()
+        release = threading.Event()
+        script[:] = [blocking(release, "Potongan pertama yang cukup panjang untuk dikirim.\n\n", "Sisa.")]
+        await continued(stop_at="segment_delta", how="stop", release=release)
+
     # ---------------------------------------------------------- jalankan
     recorded: dict = {}
     only = os.environ.get("REC_ONLY")
@@ -569,12 +929,22 @@ def _load() -> dict:
     return json.loads(gzip.decompress(RECORDING.read_bytes()).decode("utf-8"))
 
 
+# Lanjutan yang berakhir gagal atau Stop: kartunya dikembalikan menunggu.
+FAILED_RESUMES = ("lanjut_izin_galat_v1", "lanjut_izin_galat_penyedia", "lanjut_izin_lalu_kuota_dijadwalkan", "lanjut_izin_stop",
+                  "lanjut_tanya_bot_dimatikan", "lanjut_tanya_side_chat_galat")
+
+
 def _stable(name: str, case: dict) -> dict:
     """Status idle penutup (tanpa ``unread``) ditulis dari thread executor, jadi posisinya tidak tentu: taruh di akhir."""
-    if name == "kartu_izin_tool":  # satu-satunya kasus dengan folder kerja: panjang dan sha-nya ikut panjang path TEMP mesin
-        case = json.loads(re.sub(r'"(args_sha|system_instruction_chars)": ("[0-9a-f]+"|\d+)', r'"\1": "<path>"', json.dumps(case)))
+    if name == "kartu_izin_tool" or name.startswith(("lanjut_izin", "lanjut_tanya_lalu_izin")):  # kasus dengan folder kerja: panjang dan sha-nya ikut panjang path TEMP mesin
+        case = json.loads(re.sub(r'"(args_sha|system_instruction_chars|content_chars)": ("[0-9a-f]+"|\d+)', r'"\1": "<path>"', json.dumps(case)))
+    if name in FAILED_RESUMES:
+        # Temuan 31e.5: sesudah lanjutan gagal, pelepasan kartu (awaiting_input) dan status idle berjalan di dua thread; urutannya tidak tentu.
+        case = json.loads(re.sub(r'"ai_status": "(idle|awaiting_input)"', '"ai_status": "<balapan>"', json.dumps(case)))
     events = case.get("events", [])
     late = [e for e in events if set(e) == {"conversation", "status"} and e["status"] == "idle"]
+    late += [e for e in events if "generate" in e and "Write a short title" in json.dumps(e["messages"])]  # judul: thread latar
+    late += [e for e in events if "judge" in e]  # penilai goal: thread latar
     return {**case, "events": [e for e in events if e not in late] + late}
 
 
