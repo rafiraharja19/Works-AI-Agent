@@ -129,6 +129,8 @@ _ROWS: tuple[Tool, ...] = (
          marks="approval no_session hide_session taint side_write", reason="External coding agents are started only by the main model, after your approval."),
     Tool("open", LOCKED, "catalog", "open", core=True, marks="bot_always", reason="Features are only opened by the main model."),
     Tool("find", LOCKED, "catalog", "find", core=True, marks="bot_always", reason="The catalog is only searched by the main model."),
+    # Tanpa penangan: diurai menjadi tool sebenarnya sebelum semua penjaga (``agent_context/lookup.resolve``).
+    Tool("use_tool", LOCKED, "catalog", core=True, marks="bot_always", reason="Only the main model runs tools this way."),
     Tool("tool_search", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("tool_describe", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("dispatch_action", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),

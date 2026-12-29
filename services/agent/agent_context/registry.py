@@ -57,6 +57,14 @@ def _behind_mcp_door() -> dict[str, Any]:
     return _declarations(tools if policy is None else bot_policy.filter_tool_objects(tools, policy))
 
 
+def reachable(tools: Iterable[Any]) -> dict[str, Any]:
+    """Deklarasi yang boleh dijalankan ``use_tool``: yang ditawarkan giliran ini plus MCP di balik pintu malas."""
+    declarations = _declarations(tools)
+    if declarations.keys() & mcp_manager.META_TOOL_NAMES:
+        return {**_behind_mcp_door(), **declarations}
+    return declarations
+
+
 def _mcp_entries(declarations: dict[str, Any], plugins: list[dict[str, Any]]) -> list[Entry]:
     meta = mcp_manager.META_TOOL_NAMES
     if declarations.keys() & meta:  # katalog malas; subagen tidak pernah punya pintu ini

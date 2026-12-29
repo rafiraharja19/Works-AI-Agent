@@ -1,5 +1,6 @@
-"""Tool ``find`` (31e.8b, §4.6, profil ``lean``): satu pintu pencarian atas katalog ``registry``. Hanya mencari.
+"""Tool ``find`` (31e.8b) dan ``use_tool`` (31e.8c1), §4.6, profil ``lean``: cari di katalog ``registry``, lalu jalankan yang tidak tampil.
 
+``use_tool`` hanya diurai di sini (``resolve``); sesudahnya semua penjaga bekerja pada nama dan argumen tool sebenarnya.
 Yang diperingkat hanya katalog yang sudah disaring (Bot, mode, kanal), jadi entri terlarang dijawab persis seperti entri yang tidak ada.
 Modul lapisan bawah: tidak boleh mengimpor ``registry`` atau ``mcp_manager`` (lingkaran impor); katalognya disuntikkan ``main`` ke ``catalog``.
 """
@@ -10,15 +11,23 @@ import re
 from typing import Any, Callable, Iterable
 
 import run_context
+import tool_registry
 import untrusted
 from providers.tools import FunctionDeclaration, Tool
 
 DEFAULT_LIMIT, MAX_LIMIT, MAX_SENTENCE = 8, 10, 160
-HINT = "Guides: open(name). Skills: use_skill(name). Tools: call by name; an MCP tool you do not see: tool_describe, then dispatch_action."
+HINT = "Guides: open(name). Skills: use_skill(name). Tools: call by name, or use_tool(name, arguments) if it is not listed; tool_describe shows an MCP tool's arguments."
 _STOP = frozenset("a an and at be by for from in is it me my of on or the this that to with yang dan di ke ini itu untuk dengan saya tolong".split())
 
-# ``registry.build``, disuntikkan ``main``; tanpa itu ``find`` tidak menemukan apa pun.
+# ``registry.build`` dan ``registry.reachable``, disuntikkan ``main``; tanpa itu ``find`` tidak menemukan dan ``use_tool`` tidak menjalankan apa pun.
 catalog: Callable[[Iterable[Any]], list[Any]] = lambda offered: []
+reachable: Callable[[Iterable[Any]], dict[str, Any]] = lambda offered: {}
+
+# Tidak boleh lewat ``use_tool``: dirinya, pintu MCP yang lain, dan kartu tanya (jeda giliran dipasangkan dengan nama panggilan model).
+_NOT_THROUGH = frozenset({"use_tool", "dispatch_action", "ask_user_question"})
+# Satu jawaban untuk nama tak dikenal dan yang tidak diizinkan, supaya keberadaan tool terlarang tidak bocor.
+_UNAVAILABLE = {"error": "tool_unavailable", "message": "No tool with that name is available to you. Use find to see what is."}
+_TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
 
 
 _SEARCH_SYNONYMS = {
@@ -57,6 +66,69 @@ FIND_DECLARATION = FunctionDeclaration(
     },
 )
 FIND_TOOL = Tool(function_declarations=[FIND_DECLARATION])
+
+USE_DECLARATION = FunctionDeclaration(
+    name="use_tool",
+    description="Run a tool that is not listed for you, by the exact name find returns. Same permissions and approval cards as calling it directly.",
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "name": {"type": "STRING", "description": "Exact tool name."},
+            "arguments": {"type": "OBJECT", "description": "The tool's arguments. If they are wrong, the answer shows the tool's schema."},
+        },
+        "required": ["name"],
+    },
+)
+USE_TOOL = Tool(function_declarations=[USE_DECLARATION])
+
+
+def matches(value: Any, schema: Any) -> bool:
+    """Tipe dan kunci wajib menurut JSON Schema. shortcut: tanpa enum/anyOf/batas; penangan tool tetap memeriksa nilainya sendiri."""
+    if not isinstance(schema, dict) or (value is None and schema.get("nullable")):
+        return True
+    kind = schema.get("type")
+    if not isinstance(kind, str) or kind not in _TYPES:
+        return True
+    if isinstance(value, bool):
+        return kind == "boolean"
+    if kind == "integer" and isinstance(value, float):
+        return value.is_integer()
+    if not isinstance(value, _TYPES[kind]):
+        return False
+    if kind == "array":
+        return all(matches(item, schema.get("items")) for item in value)
+    if kind == "object":
+        required, properties = schema.get("required") or [], schema.get("properties") or {}
+        return all(key in value for key in required) and all(
+            matches(item, properties.get(key)) for key, item in value.items() if item is not None or key in required)
+    return True
+
+
+def resolve(args: Any, offered: Iterable[Any]) -> tuple[str, dict, dict | None]:
+    """Argumen ``use_tool`` -> (nama, argumen, None) tool sebenarnya, atau ("", {}, penolakan). Tidak menjalankan apa pun."""
+    args = args if isinstance(args, dict) else {}
+    name = args.get("name")
+    declarations = reachable(offered) if isinstance(name, str) and name not in _NOT_THROUGH else {}
+    if not declarations or name not in declarations:
+        return "", {}, dict(_UNAVAILABLE)
+    arguments = args.get("arguments")
+    arguments = {} if arguments is None else arguments
+    schema = declarations[name].json_schema
+    if isinstance(arguments, dict) and matches(arguments, schema):
+        return name, arguments, None
+    refusal = {"error": "invalid_arguments", "message": f"Nothing ran. Call use_tool again with arguments that fit the schema of {name}.", "parameters": schema}
+    # Skema tool MCP ditulis pihak ketiga.
+    return "", {}, refusal if name in tool_registry.TOOLS else untrusted.mark(refusal, "catalog")
+
+
+def unwrap(call: dict, offered: Iterable[Any]) -> dict:
+    """Panggilan model ``use_tool`` -> dict baru bernama tool aslinya. ``call_name`` = nama untuk part hasil (provider memasangkan lewat nama)."""
+    if call["name"] != "use_tool":
+        return call
+    name, args, refusal = resolve(call.get("args"), offered)
+    if refusal is not None:
+        return {**call, "refusal": refusal}
+    return {**call, "name": name, "args": args, "call_name": "use_tool"}
 
 
 def _words(text: str) -> list[str]:

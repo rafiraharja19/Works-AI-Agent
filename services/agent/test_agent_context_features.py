@@ -151,10 +151,10 @@ class OfferedTests(unittest.TestCase):
 
         return in_context(run)
 
-    def test_only_lean_offers_open_and_find_and_keeps_every_other_tool(self):
+    def test_only_lean_offers_the_on_demand_tools_and_keeps_every_other_tool(self):
         classic, lean = self.names("classic"), self.names("lean")
         self.assertNotIn("open", classic)
-        self.assertEqual(sorted(lean), sorted(classic + ["find", "open"]))
+        self.assertEqual(sorted(lean), sorted(classic + ["find", "open", "use_tool"]))
 
 
 if __name__ == "__main__":

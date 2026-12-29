@@ -34,6 +34,7 @@ from tools_execute_code import dispatch_execute_code_tool_call
 from tools_vault import dispatch_vault_tool_call
 from tools_todo import dispatch_todo_tool_call
 from tools_open import dispatch as dispatch_open_tool_call
+from agent_context import lookup
 from agent_context.lookup import dispatch as dispatch_find_tool_call
 from tools_plan import dispatch as dispatch_plan_tool_call
 from tools_side_chat import dispatch as dispatch_side_tool_call
@@ -71,6 +72,10 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
     def dispatch_with_hooks(name: str, args: dict):
         """Hooks pre/post tool (15.5-h): hanya memperketat (blok / paksa kartu) dan mencatat; mati bawaan."""
+        if name == "use_tool":  # 31e.8c1: diurai sebelum semua pemeriksaan (loop sudah mengurainya; ini untuk pemanggil lain)
+            name, args, refusal = lookup.resolve(args, run_context.current().offered)
+            if refusal is not None:
+                return refusal, None
         if name == "dispatch_action" and isinstance(args, dict) and isinstance(args.get("name"), str) and args["name"] in mcp_manager.manager.tool_names() - mcp_manager.META_TOOL_NAMES:
             name, args = args["name"], (args.get("arguments") if isinstance(args.get("arguments"), dict) else {})  # katalog malas: hook, izin, dan kartu bekerja pada tool aslinya (15.8-b)
         verdict, reason = tool_hooks.before(name, args)
