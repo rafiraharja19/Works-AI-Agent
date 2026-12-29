@@ -57,9 +57,9 @@ Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`sc
 
 ## Bagian B (31e.5b): serah terima
 
-**Keadaan (2026-12-29): pemecahan `resume_response.py`, `assembler.py`, dan pemeriksaan temuan bagian A selesai dan di-push. Berhenti karena sesi sudah 2 kali compact. Sisa: bukti Electron, dokumen status, PR.**
+**Keadaan (2026-12-29): selesai dan diverifikasi (sesi 3); PR dibuka, belum di-merge.**
 
-Cabang `fase-31e-5b-lanjutan`. Dispatch terakhir `task_63e15c9bb740`. PR belum dibuka.
+Cabang `fase-31e-5b-lanjutan`.
 
 ### Selesai
 
@@ -74,7 +74,7 @@ Cabang `fase-31e-5b-lanjutan`. Dispatch terakhir `task_63e15c9bb740`. PR belum d
 
 ### Temuan bagian A: mengetik saat kartu izin menunggu
 
-Bawaan lama, bukan akibat #1187, tidak diperbaiki. Dibandingkan lewat kode, tidak dijalankan di `c5118f3cf`.
+Bawaan lama, bukan akibat #1187, tidak diperbaiki. Dibandingkan lewat kode, tidak dijalankan di `c5118f3cf`. Sesi 3 membuktikannya di aplikasi pada cabang ini: kartu tertutup sebagai `Denied`, tidak ada permintaan ke model dalam 5 detik (screenshot 8).
 
 - UI mengirim teks ketikan sebagai jawaban `deny` dengan catatan `other_text` (`apps/ui/src/components/chat-pane-content.tsx`, `answerTarget`). Berkas UI tidak berubah sejak `c5118f3cf`.
 - `_local_approval_result` (identik dengan `c5118f3cf`) menyelesaikan `deny` tanpa memanggil model (11.2zb), jadi memang tidak ada jawaban lanjutan.
@@ -87,14 +87,15 @@ Jalankan tes hanya lewat runner; `-m unittest` langsung memberi 403 dan WinError
 - Pada `d970e4d7c`, lulus: `test_chat_turn_recording`, `test_resume_parity`, `test_resume_double_execution`, `test_steer`, `test_conversation_status`, `test_import_cycles`, `test_giliran_sisa_21_7_10`, `test_model_provider_21_7_3`, `test_data_sisa_21_7_9`, `test_auto_continue`, `test_auto_compaction`, `test_tool_table`, `test_tool_permission_matrix` (721 detik).
 - Pada pohon `8a3c83b10`, lulus: `test_agent_context_assembler`, `test_agent_context_prompts`, `test_chat_turn_recording`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`.
 
-### Sisa, berurutan
+### Verifikasi sesi 3
 
-1. Merge `origin/main` (sudah bergerak: `37ffa4612`, perbaikan izin path), jalankan ulang rekaman.
-2. Buktikan rekaman peka pada kode hasil pecahan (satu mutasi di `turn/resume_card.py` atau `resume_loop.py` harus menggagalkannya, lalu kembalikan).
-3. Uji Electron singkat (izinkan, tolak, kartu tanya, lanjut sesudah muat ulang), screenshot di `docs/design/screenshots/fase-31e-5b-lanjutan/`.
-4. `docs/PLAN.md`, `docs/status/agent-context.md`; buka PR, kawal `ci-ok`, jangan merge.
+- Merge `origin/main` dengan `37ffa4612` (`c79007962`). Pada pohon itu 34 modul lulus lewat runner: `test_chat_turn_recording` (70 kasus, tidak direkam ulang), `test_agent_context_prompts`, `test_agent_context_assembler`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`, `test_path_spellings`, semua `test_*.py` yang menyebut `resume_response`, dan `test_tool_permission_matrix`.
+- Tinjauan diff jalur kartu (ditolak, kedaluwarsa, klaim dan pelepasan checkpoint, Stop, putus sambungan, beda dengan lanjut otomatis): tidak ditemukan beda perilaku terhadap `origin/main`.
+- Kepekaan rekaman: mengubah `route` pesan tersimpan di `turn/resume_card.py` menggagalkan 23 dari 70 kasus; dikembalikan.
+- Electron dengan model palsu (data sementara, tema gelap, 1280x800): izinkan, tolak, kartu tanya, lanjut sesudah muat ulang, dan mengetik saat kartu menunggu lulus. Screenshot di `docs/design/screenshots/fase-31e-5b-lanjutan/`. Skripnya tidak disimpan di repo. Tema terang tidak diuji.
 
 ### Temuan lain (bawaan kode lama, tidak diubah)
 
 - Sesudah lanjutan gagal atau dihentikan, pelepasan checkpoint (`awaiting_input`) dan status `idle` berjalan di dua thread executor. `ai_status` akhir bisa `idle` walau kartu masih menunggu. Pembanding rekaman menyamarkannya.
+- Sesudah **Allow**, ikon perisai di sidebar dan tab masih tampak beberapa detik (di jalur muat ulang hilang antara 4 dan 8 detik), padahal `ai_status` sudah `idle`. Screenshot 2 dan 7 diambil dalam jeda itu. Belum dibandingkan dengan `main` di aplikasi; UI tidak diubah di cabang ini.
 - Di tes, `write_file` dengan path relatif mengarah ke cwd proses backend, bukan folder kerja percakapan. Belum diperiksa di aplikasi.
