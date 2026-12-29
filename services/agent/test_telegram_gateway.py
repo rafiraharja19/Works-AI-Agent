@@ -388,7 +388,7 @@ class PollingAndServiceTests(GatewayCase):
     async def test_service_follows_settings_and_token(self):
         backend = secret_store.MemoryBackend()
         secret_store.set_backend(backend)
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         created = []
 
         def factory(token):

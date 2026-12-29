@@ -294,6 +294,13 @@ tabel `vault_entries` terpisah dari `secrets` sehingga tidak bisa dirujuk `secre
 * Tool hanya ditawarkan bila browser menyala dan brankas berisi entri; tidak di incognito dan tidak untuk subagent.
 * Penyimpangan dari rencana: tidak memakai paket `keyring`; nilai dienkripsi dengan master key `secret_store` yang sudah tersimpan di Windows Credential Manager (tanpa dependensi baru).
 
+## Panduan fitur: `open` (31e.7a, `tools_open.py`)
+Hanya pada profil `lean`. `open(name)` mengembalikan panduan fitur (`agent_context/rules/guides/`), dan untuk kelompok tool
+(`tool_registry.FEATURE_TOOLS`) nama tool-nya yang ditawarkan pada giliran itu. Hanya-baca, tanpa kartu, boleh di Plan, tidak untuk
+subagen, selalu boleh untuk Bot. Fitur yang tersedia diikat per giliran dari daftar tool yang sudah disaring (Plan, kebijakan Bot,
+incognito); panduan artifact tidak ada di Telegram, WhatsApp, dan email. Nama tak dikenal dan fitur yang tidak tersedia dijawab sama
+(`unknown_feature`). Semua tool lain tetap dikirim seperti biasa sampai `use_tool` ada (31e.8).
+
 ## Katalog tool malas (15.8-b)
 Bila tool MCP yang tersedia melebihi 40 (`WORKS_LAZY_TOOLS_THRESHOLD`), model tidak menerima puluhan deklarasi MCP; ia melihat tiga tool: `tool_search(query)` (nama dan deskripsi singkat),
 `tool_describe(name)` (skema dan apakah butuh persetujuan), dan `dispatch_action(name, arguments)`. Hasil pencarian/deskripsi ditandai tidak tepercaya (deskripsi berasal dari server pihak ketiga).

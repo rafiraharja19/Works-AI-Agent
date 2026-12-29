@@ -123,12 +123,14 @@ async function fillComposer(text) {
 async function suite(theme) {
   console.log(`\n== ${theme} · 1280 ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  // Layout tab tersimpan dengan tab kosong/tiruan aktif membatalkan initChat (workspace-provider.tsx), sehingga pesan seed tak pernah muncul: buang dulu.
+  await ev(`Object.keys(localStorage).filter((k) => k.startsWith("works.workspaceLayout.")).forEach((k) => localStorage.removeItem(k))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => undefined);
   if (!(await waitFor(() => ev(`(() => { const el = document.querySelector("[data-composer-input]"); if (!el || document.readyState !== "complete") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })()`), 40_000))) throw new Error(`composer tidak muncul (hash=${await ev("location.hash")})`);
   // Tunggu initChat() selesai memuat percakapan seed agar newChat() benar-benar membatalkan/mengosongkannya dan tidak tertimpa belakangan saat runner terbeban.
-  await waitFor(() => ev(`!!document.querySelector("[data-chat-column] [id^=msg-]")`), 15_000);
+  if (!(await waitFor(() => ev(`!!document.querySelector("[data-chat-column] [id^=msg-]")`), 15_000))) throw new Error("percakapan seed tidak dimuat setelah reload (initChat)");
   await newChat();
   await installMock();
 

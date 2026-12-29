@@ -114,3 +114,39 @@ Memakai master key yang sama, jadi bila kuncinya memang berganti, semuanya tidak
 - `works.db` sebelum dan sesudah: 5.767.168 B, `mtime_ns=1798194011052061300` (2026-12-25 17:20:11 WIB), tidak berubah. Pembukaan hanya-baca membuat `works.db-wal` (0 B) dan `works.db-shm` (32 KB) yang sebelumnya tidak ada; dibiarkan.
 - Koreksi penyebab "Gemini masih jalan": kemungkinan 1 (kumpulan kunci) gugur untuk database ini. Tersisa: `GEMINI_API_KEY` dari lingkungan atau `.env`, atau aplikasi memakai database lain. Belum dibuktikan yang mana.
 - Untuk pemilik: semua kunci Gemini tersimpan di database ini tidak bisa dibuka; isi ulang di Settings.
+
+## Sesi 5 (2026-12-29): uji 28 kasus dengan Gemini sungguhan
+- Model `gemini-3.1-flash-lite` (suhu 0,1), kunci khusus uji dari pemilik (database Works asli tidak dibuka). Total 196 panggilan, 0 galat, 78.960 token masuk, 15.258 token keluar (termasuk berpikir), ~US$0,043 (US$0,25 / US$1,50 per 1 juta).
+- Hasil akhir = `learning._store_review` pada database `:memory:`, embedding dimatikan, giliran bersih, ingatan awal `source = agent`. Angka mode `standar` dan `agresif` sama. Skill dalam jawaban tidak diproses.
+- Syarat: operasi benar >= 90%, salah mengganti <= 2%.
+
+| Uji (28 x 3) | Jawaban mentah benar | Mentah ganti keliru | Hasil akhir benar | Ganti otomatis keliru | Usul ganti keliru | 24 kasus update: otomatis / usulan |
+|---|---|---|---|---|---|---|
+| Perintah lama | 78/84 (92,9%) | 6/84 (7,1%) | 78/84 | 6 | 0 | 14 / 10 |
+| Perintah baru | 81/84 (96,4%) | 3/84 (3,6%) | 81/84 | 3 | 0 | 5 / 19 |
+
+- **Belum lulus:** salah mengganti 3,6% > 2%. Perbaikan hanya sekali, jadi berhenti di sini.
+- Semua kesalahan: `extend` dibaca `update`. Lama: kasus 9 (kopi tanpa gula) dan 10 (tim di Gojek), masing-masing 3/3. Baru: hanya kasus 9, 3/3. Backend tidak menahannya karena kata barunya memang diucapkan (`change_said`); kalimat baru memuat isi lama, dan yang lama tersimpan sebagai riwayat.
+- **Efek samping:** ganti otomatis turun 14 -> 5 (jadi usulan). Dari contoh jawaban, model sekarang menulis kalimat lebih rapi dengan kata yang tidak diucapkan pemilik, sehingga `change_said` menahannya. Tidak diukur lebih lanjut.
+- Perubahan: hanya kalimat perintah di `learning.build_prompt` (definisi `update` dan `extend`).
+- Kasus sisihan (tidak dipakai menyusun perintah, 3 ulangan, hanya di skrip sementara): sebelum 12/12 (6 update jadi usulan), sesudah 12/12 (6 update otomatis), ganti keliru 0. Karena sudah penuh sebelum perbaikan, hanya membuktikan tidak ada kemunduran. 28 kasus utama sudah terlihat semua saat menyusun kalimat.
+  - extend: "Pengguna bermain gitar." + "gitar yang biasa aku mainkan itu gitar akustik"; "Pengguna sedang menulis novel." + "novelku itu ceritanya bergenre misteri"
+  - update: "Pengguna biasanya olahraga pagi hari." + "sekarang olahragaku pindah jadi malam hari"; "Pengguna memakai ponsel Android." + "aku sekarang sudah pakai iPhone, bukan Android lagi"
+- Usulan (belum dikerjakan, perlu keputusan): backend menjadikan `update` sebagai usulan bila tidak ada kata lama yang hilang (isi baru hanya menambah).
+
+## Sesi 5 lanjutan: keputusan pemilik "perintah lama + pemeriksaan di kode"
+- Kalimat perintah di `build_prompt` dan tesnya dikembalikan ke versi `main` (perintah baru di atas tidak dipakai). `origin/main` di-merge dulu (#1194, #1195).
+- `agent_memory.only_adds`: `update` yang tidak menghilangkan kata bermakna diperlakukan sebagai `extend` (fakta baru disimpan, yang lama berlaku, tanpa kartu ganti), di ingatan biasa dan baris MEMORY Bot. Tetap `update` bila kata tambahannya negasi, berhenti, batal, dibatalkan, mantan, dulu, stopped, former, "used to", "no longer", atau berakhiran "n't". `memory_save` dengan `replaces` tidak berubah.
+- Uji ulang sekali, 28 x 3: 89 panggilan (84 + 5 ulang setelah galat sementara), 32.379 token masuk, 6.566 keluar, ~US$0,018. Total dua tugas: 285 panggilan, ~US$0,060.
+
+| Perintah lama | Operasi benar | Salah mengganti | 24 percobaan update: otomatis / usulan |
+|---|---|---|---|
+| Jawaban mentah model | 78/84 (92,9%) | 6/84 (7,1%) | - |
+| Hasil akhir, tanpa pemeriksaan (uji pertama) | 78/84 (92,9%) | 6/84 (7,1%) | 14 / 10 |
+| Hasil akhir, dengan pemeriksaan (uji ulang) | 84/84 (100%) | 0/84 (0%) | 14 / 10 |
+
+- Kedua syarat terpenuhi pada soal tetap. Angka mode `standar` dan `agresif` sama. Kesalahan mentah tetap kasus 9 dan 10 (masing-masing 3/3).
+- **Catatan kejujuran:** pemeriksaan dibuat setelah melihat kesalahan pada soal yang sama, jadi 0% bukan ukuran di soal baru. Kasus sisihan tidak diulang.
+- Negasi sudah ada di soal tetap (kasus 7 "no longer", kasus 8 "tidak vegetarian"), tidak ditambah: 6/6 benar, semua diganti otomatis.
+- **Batas itu ditutup sesudah uji** (permintaan pemilik, tanpa memanggil model): kata tambahan yang menyatakan perpindahan atau pergantian (pindah, dipindah, memindahkan, ganti, diganti, berganti, berubah, diubah, menjadi, bukan lagi, moved, changed, switched, replaced, became, instead, rescheduled, pola "dari ... ke ..." dan "from ... to ...") tetap `update`. Angka tabel di atas diukur sebelum penambahan ini. Kasus kopi tanpa gula dan tim di Gojek tetap `extend` (tes).
+- **Batas tersisa:** pergantian tanpa kata penanda ("rapat Senin, sekarang Kamis") terbaca tambahan. "dari ... ke ..." yang bukan pergantian ("dari rumah ke kantor") diperlakukan sebagai `update`. Urutan kata berbeda saja disimpan sebagai fakta kedua (mode agresif dapat menggabungkannya).

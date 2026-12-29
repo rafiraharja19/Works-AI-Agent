@@ -36,7 +36,22 @@ def _bad(exc: Exception) -> HTTPException:
 
 @router.get("/api/secrets")
 async def list_secrets() -> dict:
-    return {"secrets": await asyncio.to_thread(secret_store.status), "storage": "Windows Credential Manager (master key); values are encrypted in the database"}
+    return {
+        "secrets": await asyncio.to_thread(secret_store.status),
+        "storage": "Windows Credential Manager (master key); values are encrypted in the database",
+        "master_key": await asyncio.to_thread(secret_store.key_status),
+    }
+
+
+@router.post("/api/secrets/master-key/new")
+async def start_new_master_key() -> dict:
+    """"Start with a new key": hanya saat kunci hilang; rahasia lama tidak dihapus."""
+    try:
+        await asyncio.to_thread(secret_store.start_new_key)
+    except secret_store.SecretError as exc:
+        raise api_error(409, "master_key_exists", str(exc)) from None
+    await asyncio.to_thread(_audit, "new_key", "master-key")
+    return await asyncio.to_thread(secret_store.key_status)
 
 
 @router.post("/api/secrets/requests/{pending_id}")

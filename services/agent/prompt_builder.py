@@ -39,8 +39,10 @@ import account_memory
 import agent_memory
 import bot_memory
 import calc_model
+import run_context
 import schedule
 import tool_registry
+import tools_open
 from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
@@ -876,6 +878,7 @@ def build_prompt(
             "role": _lean_role(bot_context),
             "style": rule_text(f"styles/{style_setting if style_setting in ('short', 'detailed') else 'balanced'}"),
             "language": render_rule("language/fixed", language=response_language) if response_language else "",
+            "features": tools_open.prompt_block(tools_open.available(tool_names, run_context.current().channel)) if "open" in tool_names else "",
             "soul": _format_bot_soul(bot_context),
             "persona": persona_text,
             "project": project_text,

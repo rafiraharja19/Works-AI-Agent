@@ -81,7 +81,7 @@ from routers.conversation_tree import router as conversation_tree_router
 from routers.conversations import router as conversations_router
 from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
-from api_errors import normalize_http_exception
+from api_errors import api_error, normalize_http_exception
 from routers.inbox import router as inbox_router
 from routers.approvals import router as approvals_router
 from routers.work_mode import router as work_mode_router
@@ -241,6 +241,18 @@ async def _habits_loop() -> None:
             logger.warning("tinjauan kebiasaan dilewati: %s", type(exc).__name__)
 
 
+LEARNING_CHECK_SECONDS = 60
+
+
+async def _learning_loop() -> None:
+    """Belajar per sesi (31e.9b): tinjau chat yang sudah diam 10 menit, termasuk antrean dari sebelum aplikasi ditutup."""
+    import learning_turn
+
+    while True:
+        await asyncio.sleep(LEARNING_CHECK_SECONDS)
+        await asyncio.to_thread(learning_turn.flush)  # tidak pernah melempar
+
+
 PROACTIVE_CHECK_SECONDS = 300
 
 
@@ -332,6 +344,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     curator_task: Optional[asyncio.Task] = None
     proactive_task: Optional[asyncio.Task] = None
     habits_task: Optional[asyncio.Task] = None
+    learning_task: Optional[asyncio.Task] = None
     expiry_task: Optional[asyncio.Task] = None
     secret_listener = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
@@ -387,6 +400,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         curator_task = asyncio.create_task(_curator_loop())
         proactive_task = asyncio.create_task(_proactive_loop())
         habits_task = asyncio.create_task(_habits_loop())
+        learning_task = asyncio.create_task(_learning_loop())
         expiry_task = asyncio.create_task(pending_expiry.expiry_loop(app.state.whatsapp_service.notify_conversation))  # 14c-4: izin kedaluwarsa ditutup tiap 30 dtk
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
@@ -455,6 +469,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if habits_task is not None:
             habits_task.cancel()
             await asyncio.gather(habits_task, return_exceptions=True)
+        if learning_task is not None:
+            learning_task.cancel()
+            await asyncio.gather(learning_task, return_exceptions=True)
         if expiry_task is not None:
             expiry_task.cancel()
             await asyncio.gather(expiry_task, return_exceptions=True)
@@ -490,6 +507,12 @@ app = FastAPI(
     openapi_url="/openapi.json" if api_docs_enabled() else None,
 )
 app.add_exception_handler(StarletteHTTPException, normalize_http_exception)  # galat API selalu {code, message}
+
+
+@app.exception_handler(secret_store.SecretError)
+async def secret_unavailable(request, exc):  # rute yang menyimpan rahasia tanpa menangkapnya tetap memberi pesan jelas, bukan 500
+    return await normalize_http_exception(request, api_error(409, "secret_unavailable", str(exc)))
+
 app.include_router(memory_router)
 app.include_router(chat_resume_router)
 app.include_router(chat_steer_router)

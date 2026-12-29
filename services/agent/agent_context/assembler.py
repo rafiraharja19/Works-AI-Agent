@@ -12,7 +12,7 @@ from typing import Mapping, Optional
 from agent_context.loader import text as rule_text
 
 CORE_MAX_TOKENS = 600  # seluruh core/, termasuk find.md; dinaikkan dari 400 oleh pemilik (2026-12-29)
-CORE_SENT = ("entry", "answer", "act")  # find.md menyuruh memanggil ``open``: dikirim mulai 31e.7
+CORE_SENT = ("entry", "answer", "act")  # find.md ikut bagian "features": hanya bila ``open`` ditawarkan (bukan subagen)
 
 # (nama, tetap). "Tetap" = tidak berubah menurut pesan atau percakapan.
 CLASSIC: tuple[tuple[str, bool], ...] = (
@@ -31,7 +31,7 @@ CLASSIC: tuple[tuple[str, bool], ...] = (
 )
 
 
-_LEAN_STABLE = ("core", "role", "style", "language", "soul", "persona", "project", "user", "preferences", "environment", "learning")
+_LEAN_STABLE = ("core", "role", "style", "language", "features", "soul", "persona", "project", "user", "preferences", "environment", "learning")
 _LEAN_CHANGING = (
     "interview", "plan", "side_chat",  # mode
     "goal", "global_memory", "team_notes", "bot_memory", "skills", "coding_rules", "terse", "calc",

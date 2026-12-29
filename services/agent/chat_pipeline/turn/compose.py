@@ -14,6 +14,7 @@ import learning
 import plan_mode
 import run_context
 import side_chat
+import tools_open
 import tools_plan
 from agent_context import assembler
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block
@@ -21,6 +22,7 @@ from chat_pipeline.sse import _sse
 from chat_pipeline.turn.state import TurnDeps, TurnState
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
+from tools_open import OPEN_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_side_chat import SEND_TO_MAIN_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -58,12 +60,15 @@ def allowed_tools(st: TurnState, tools: list) -> list:
 
 async def run(st: TurnState, deps: TurnDeps):
     """Bangun ``st.prompt`` beserta semua tempelannya."""
+    lean = assembler.context_profile() == "lean"
     # 31c.3: daftar tool dasar disusun sebelum prompt supaya tabel "tool untuk tugas" hanya menyebut yang ditawarkan.
     st.base_tools = [
         PERSONAL_REMINDERS_TOOL,
         WEB_SEARCH_TOOL,
         CALCULATOR_TOOL,
     ]
+    if lean:
+        st.base_tools.append(OPEN_TOOL)  # 31e.7a: panduan fitur dibuka saat perlu
     if not st.incognito:
         st.base_tools.append(ASK_USER_QUESTION_TOOL)
         st.base_tools.extend(st.caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
@@ -97,12 +102,14 @@ async def run(st: TurnState, deps: TurnDeps):
         blocks["side_chat"] = side_chat.SIDE_CHAT_INSTRUCTION
     # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
     blocks["repair"] = st.repair_block
-    lean = assembler.context_profile() == "lean"
     lean_arguments = (
         {"blocks": blocks, "response_language": "" if st.incognito else account_memory.response_language()} if lean else {}
     )
+    tool_names = [d.name for tool in allowed_tools(st, st.base_tools) for d in tool.function_declarations or []]
+    if lean:
+        tools_open.bind(tool_names)
     st.prompt = deps.build_prompt(
-        tool_names=[d.name for tool in allowed_tools(st, st.base_tools) for d in tool.function_declarations or []],
+        tool_names=tool_names,
         message=st.message,
         route=st.route,
         context=st.context,

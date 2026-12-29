@@ -251,6 +251,8 @@ async function newChat() {
 
 /** Muat ulang ke #/chat, tunggu initChat() selesai memuat percakapan seed (menggantikan jeda tetap sleep(800)), lalu mulai percakapan baru yang bersih. */
 async function resetToNewChat() {
+  // Layout tab tersimpan dengan tab kosong/tiruan aktif membatalkan initChat (workspace-provider.tsx), sehingga pesan seed tak pernah muncul: buang dulu.
+  await ev(`Object.keys(localStorage).filter((k) => k.startsWith("works.workspaceLayout.")).forEach((k) => localStorage.removeItem(k))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
@@ -259,7 +261,7 @@ async function resetToNewChat() {
     30_000,
   );
   if (!ready) throw new Error(`composer tidak muncul setelah reload (hash=${await ev("location.hash").catch(() => "?")})`);
-  await waitFor(() => ev(`!!document.querySelector("[data-chat-column] [id^=msg-]")`), 15_000);
+  if (!(await waitFor(() => ev(`!!document.querySelector("[data-chat-column] [id^=msg-]")`), 15_000))) throw new Error("percakapan seed tidak dimuat setelah reload (initChat)");
   await newChat();
 }
 

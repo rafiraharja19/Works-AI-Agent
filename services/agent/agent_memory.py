@@ -117,9 +117,34 @@ def grounded(content: str, message: str) -> bool:
 
 def change_said(content: str, old: str, message: str) -> bool:
     """Ganti otomatis: kata yang baru dibanding ``old`` ada, dan semuanya diucapkan pemilik (``grounded`` saja meloloskan hari atau nama karangan). Gagal tertutup."""
-    core = lambda text: {w for w in re.findall(r"[\w']+", normalize(text).casefold()) if len(w) >= 3 or any(ch.isdigit() for ch in w)}
-    added = core(content) - core(old) - _BOILERPLATE
-    return bool(added) and added <= core(message)
+    added = _words(content) - _words(old) - _BOILERPLATE
+    return bool(added) and added <= _words(message)
+
+
+# Kata tambahan yang membalik atau mengakhiri arti lama ("no longer" tertangkap lewat "no").
+_REVERSALS = _NEGATIONS | {"berhenti", "batal", "dibatalkan", "mantan", "dulu", "stopped", "former"}
+# Kata tambahan yang menyatakan perpindahan atau pergantian ("bukan lagi" tertangkap lewat "bukan").
+_CHANGES = frozenset("pindah dipindah memindahkan ganti diganti berganti berubah diubah menjadi moved changed switched replaced became instead rescheduled".split())
+_FROM_TO = (re.compile(r"\bdari\b.+\bke\b"), re.compile(r"\bfrom\b.+\bto\b"))
+
+
+def _words(text: str) -> set[str]:
+    """Kata bermakna (3 huruf ke atas, berangka, atau negasi)."""
+    found = re.findall(r"[\w']+", normalize(text).casefold().replace("\u2019", "'"))
+    return {w for w in found if len(w) >= 3 or w in _NEGATIONS or any(ch.isdigit() for ch in w)}
+
+
+def only_adds(content: str, old: str) -> bool:
+    """``update`` yang tidak menghilangkan satu pun kata bermakna dan tidak membalik atau memindahkan arti: sebenarnya ``extend``.
+
+    shortcut: daftar kata dan pola tetap; pergantian tanpa kata penanda ("Senin, sekarang Kamis") terbaca tambahan. Ganti bila soal uji menunjukkannya.
+    """
+    before, after = _words(old), _words(content)
+    added = after - before
+    new_text, old_text = normalize(content).casefold(), normalize(old).casefold()
+    changes = any(w in _REVERSALS or w in _CHANGES or w.endswith("n't") for w in added) or ("used to" in new_text and "used to" not in old_text)
+    changes = changes or any(p.search(new_text) and not p.search(old_text) for p in _FROM_TO)
+    return not (before - _BOILERPLATE - after) and not changes
 
 
 def find_duplicate(content: str, conversation_id: Optional[str]) -> tuple[Optional[dict[str, Any]], bool]:

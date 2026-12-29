@@ -53,13 +53,12 @@ class AfterTurnGateTests(Base):
         self.assertIsNotNone(thread)
         self.assertEqual(len(calls), 1)
 
-    def test_run_calls_review_then_extraction_and_survives_failures(self):
+    def test_run_queues_then_extracts_and_survives_failures(self):
         order = []
-        with mock.patch.object(learning, "enabled", return_value=True), \
-             mock.patch.object(learning, "review_after_turn", side_effect=lambda *a, **k: order.append("review") or (_ for _ in ()).throw(RuntimeError("x"))), \
+        with mock.patch.object(learning_turn, "enqueue", side_effect=lambda *a, **k: order.append("queue") or (_ for _ in ()).throw(RuntimeError("x"))), \
              mock.patch.object(memory_extract, "extract_and_store", side_effect=lambda *a, **k: order.append("extract") or []):
             learning_turn.run("m", "a", [], [], "c1")
-        self.assertEqual(order, ["review", "extract"])  # kegagalan review tidak menghentikan ekstraksi
+        self.assertEqual(order, ["queue", "extract"])  # kegagalan antrean tidak menghentikan ekstraksi
 
     def test_last_owner_message_reads_only_owner_messages(self):
         db.execute("INSERT INTO conversations (id, title, created_at, updated_at) VALUES ('c1', 't', ?, ?)", (db.now_iso(), db.now_iso()))
@@ -213,7 +212,7 @@ class OriginGateTests(Base):
         self.assertEqual(len(saved), 1)
 
     def test_turn_runner_passes_the_source_to_extraction(self):
-        with mock.patch.object(learning, "review_after_turn", return_value=[]), mock.patch.object(memory_extract, "extract_and_store", return_value=[]) as extract:
+        with mock.patch.object(memory_extract, "extract_and_store", return_value=[]) as extract:
             learning_turn.run("m", "a", [("web_search", True)], [], "c1")
             learning_turn.run("m", "a", [("run_shell", True)], [], "c1")
         self.assertEqual([c.kwargs["source_kind"] for c in extract.call_args_list], ["web", None])

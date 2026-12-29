@@ -16,12 +16,15 @@ prompt sama byte demi byte dengan rekaman; rekam ulang hanya bila teks SENGAJA d
 
 `AI_CONTEXT_PROFILE=lean` (bawaan `classic`; belum ada tampilan) mengganti teks prompt dengan `rules/core/`, `styles/`,
 `modes/`, dan `language/`. `assembler.assemble_lean` menaruh bagian tetap sebelum batas cache dan bagian berubah
-sesudahnya; tanggal selalu paling akhir. Subagen juga menerima `core/`. `core/find.md` baru dikirim mulai 31e.7.
+sesudahnya; tanggal selalu paling akhir. Subagen juga menerima `core/` (tanpa `core/find.md`, 31e.7a).
 `prompt_version` = `lean-1`. Uji: `test_agent_context_lean.py` (rekaman `evaluation/prompt_recording_lean_31e6.json.gz`).
 
-- Tool dan gerbang sama dengan `classic`. `response_plan` tetap dibuat (`depth_policy="lean"`): cek bentuk khusus `rich`
+- Gerbang sama dengan `classic`; tool juga, ditambah `open` (31e.7a). `response_plan` tetap dibuat (`depth_policy="lean"`): cek bentuk khusus `rich`
   dan perbaikannya mati, `completion_checks` dan `explicit_limits` tetap.
 - Bahasa jawaban: `account_memory.response_language()`; kosong = ikut bahasa pesan.
+- Fitur (31e.7a): bagian tetap memuat `core/find.md` dan satu baris per fitur yang tersedia untuk giliran itu (paling banyak 350
+  token), hanya bila tool `open` ditawarkan. Panduannya `rules/guides/<nama>.md` (paling banyak 500 token; `artifact.md` = aturan
+  bersama panduan artifact). Kata kunci yang menyiapkan fitur belum ada (31e.7b).
 - Belum ringkas (teks modul lama, masih Indonesia): blok lingkungan, folder kerja, tujuan `/goal`, persona, tentang
   pengguna, daftar skill, panduan `calc`, dan instruksi profil subagen Summarizer.
 

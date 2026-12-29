@@ -11,6 +11,7 @@ import compaction
 import folder_gate
 import conversation_summary
 import learning
+import learning_turn
 import memory_extract
 import provider_router
 import tools_todo
@@ -424,6 +425,7 @@ async def list_messages(conversation_id: str) -> dict:
 async def active_path(conversation_id: str) -> dict:
     conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
     messages = await asyncio.to_thread(chat_data.active_path, conversation_id)
+    await asyncio.to_thread(learning_turn.flush_soon, except_conversation=conversation_id)  # 31e.9b: membuka chat = chat lain ditinggalkan
     chapters = await asyncio.to_thread(chapters_store.for_path, conversation_id, [str(message["id"]) for message in messages])  # cabang tidak aktif tidak ikut (14b.B3c)
     learned = await asyncio.to_thread(learning.learned_for_messages, [str(message["id"]) for message in messages if message.get("role") == "assistant"])
     for message in messages:

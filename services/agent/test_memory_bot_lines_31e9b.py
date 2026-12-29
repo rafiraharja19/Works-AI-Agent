@@ -47,6 +47,14 @@ class BotLineTests(BotLineCase):
         self.assertEqual(before, self.doc())
         self.assertEqual(404, TestClient(main.app).delete(f"/api/memories/{undo_id}?undo=true").status_code)
 
+    def test_an_update_that_only_adds_words_leaves_the_line_and_stores_the_fact(self):
+        before = self.doc()
+        new = "Pengguna rapat tim setiap hari Senin lewat Zoom."
+        self.bot_review(model(idea(new, "update", "OLD"), old=f"- {OLD}"), "rapat tim setiap hari Senin lewat Zoom")
+        self.assertEqual(before, self.doc())
+        self.assertEqual([new], self.current())
+        self.assertEqual([], self.pending())
+
     def test_undo_refuses_after_the_document_changed(self):
         [decided] = self.bot_review(model(idea(NEW, "update", "OLD"), old=f"- {OLD}"))
         self.write(self.doc() + "\n- tambahan pemilik", "owner")
