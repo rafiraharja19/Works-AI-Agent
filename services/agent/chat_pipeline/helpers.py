@@ -33,6 +33,7 @@ from tools_subagent_profiles import dispatch_propose_subagent_profile_call
 from tools_execute_code import dispatch_execute_code_tool_call
 from tools_vault import dispatch_vault_tool_call
 from tools_todo import dispatch_todo_tool_call
+from tools_open import dispatch as dispatch_open_tool_call
 from tools_plan import dispatch as dispatch_plan_tool_call
 from tools_side_chat import dispatch as dispatch_side_tool_call
 from tools_secret import dispatch as dispatch_secret_tool_call
@@ -176,6 +177,7 @@ _HANDLERS = {
     "browser": lambda name, args: dispatch_browser_tool_call(name, args),
     "plan": lambda name, args: dispatch_plan_tool_call(name, args),
     "side": lambda name, args: dispatch_side_tool_call(name, args),
+    "open": lambda name, args: dispatch_open_tool_call(name, args),
     "secret": lambda name, args: dispatch_secret_tool_call(name, args),
     "connect": lambda name, args: dispatch_connect_tool_call(name, args),
     "local": lambda name, args: dispatch_local_tool_call(name, args),
