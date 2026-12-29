@@ -20,8 +20,8 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 1 | Rule text for an agent lives only in `agent_context/rules/*.md`. No new prompt text in Python. Internal task prompts (summaries, judges, learning) are exempt | test | partial (31e.4), see below |
 | 2 | Rule files are English, one topic each, with no conditions or loops. Placeholders come from the loader's allowlist | test, review for wording | partial (31e.4), see below |
 | 3 | One rule has one home. Link or select it; never copy it | review | now (`rules/classic/` exempt until 31e.15) |
-| 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 |
-| 5 | Token limits are fixed per file kind. Raising the `core/` or core-tool limit needs the owner's approval | test | 31e.6 |
+| 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 (`lean` only; `core/find.md` is sent from 31e.7) |
+| 5 | Token limits are fixed per file kind. Raising the `core/` (600, owner 2026-12-29) or core-tool limit needs the owner's approval | test | 31e.6 (`lean` rule files; the core-tool limit is not tested yet) |
 | 6 | Permission is enforced in Python, never by rule text | test | now |
 | 7 | Every tool has one row in `tool_registry.py`. No other module keeps its own list of tool names for permission decisions | test | partial (31e.3), see below |
 | 8 | A new tool is on demand by default. Making it core needs a reason in the PR and must fit the limit | test | 31e.8 |
@@ -36,7 +36,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test (`test_import_cycles.py`) | now |
 | 18 | A changed fact replaces the old one and keeps its history. Never replace what the owner wrote or pinned without asking | test | partial (31e.9b), see below |
 | 19 | Never store an inference as a fact. Only what was said or confirmed is saved | review, memory test set | partial (31e.9b), see below |
-| 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
+| 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 (`lean` only) |
 | 21 | Never drop a new fact because its wording is similar | test | now |
 
 **Rule 17 exception.** Splitting a module that is already inside the cycle is allowed: the recorded `modules` may rise by the new modules only, imports inside functions must not rise, and the PR names the new modules.
