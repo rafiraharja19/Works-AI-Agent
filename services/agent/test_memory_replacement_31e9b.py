@@ -1,9 +1,12 @@
 """31e.9b: penggantian fakta, riwayat, kedaluwarsa, dan asal ingatan (rencana §2.4, §4.10, AC-11, AC-12)."""
 
+import io
 import re
 import sqlite3
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,6 +31,7 @@ PAIRS = [
     ("Pengguna suka minum kopi.", "Pengguna tidak suka minum kopi.", "aku sekarang tidak suka minum kopi"),
 ]
 OLD, NEW, SAID = PAIRS[0]
+MIDDLE = "Pengguna rapat tim setiap hari Rabu."
 
 
 def idea(content, operation="add", target=None, **extra):
@@ -171,12 +175,59 @@ class LearnedReplacementTests(Case):
         self.assertEqual(agent_memory.restore(third)["id"], third)
         self.assertEqual(self.current(), [NEW])
 
-    def test_deleting_the_newest_brings_the_previous_back(self):
-        before = self.old()
-        self.review(model(idea(NEW, "update", "OLD")))
-        self.assertTrue(agent_memory.delete(self.row(NEW)["id"]))
+    def chain(self):
+        """Dua penggantian beruntun: OLD -> MIDDLE -> NEW."""
+        first = self.old()
+        self.review(model(idea(MIDDLE, "update", "OLD")), message="rapat tim pindah ke hari Rabu")
+        self.review(model(idea(NEW, "update", "OLD"), old=MIDDLE))
+        return first, self.row(MIDDLE)["id"], self.row(NEW)["id"]
+
+    def test_forget_erases_every_version(self):
+        for index in range(3):
+            with self.subTest(forgotten=index):
+                db.execute("DELETE FROM agent_memories")
+                db.execute("DELETE FROM learning_proposals")
+                self.old("Pengguna memakai Windows.")
+                ids = self.chain()
+                self.assertTrue(agent_memory.delete(ids[index]))
+                self.assertEqual([r["content"] for r in db.rows("SELECT content FROM agent_memories")], ["Pengguna memakai Windows."])
+
+    def test_undo_brings_one_version_back_at_a_time(self):
+        first, second, third = self.chain()
+        self.assertTrue(agent_memory.delete(third, undo=True))
+        self.assertEqual(self.current(), [MIDDLE])
+        self.assertTrue(agent_memory.delete(second, undo=True))
         self.assertEqual(self.current(), [OLD])
-        self.assertEqual(agent_memory.get(before)["superseded_by"], None)
+        self.assertIsNone(agent_memory.get(first)["superseded_by"])
+        self.assertIsNone(agent_memory.get(first)["superseded_at"])
+
+    def test_undo_of_a_middle_version_keeps_the_newest(self):
+        first, second, third = self.chain()
+        self.assertTrue(agent_memory.delete(second, undo=True))
+        self.assertEqual(self.current(), [NEW])
+        self.assertEqual(agent_memory.get(first)["superseded_by"], third)
+        self.assertFalse(agent_memory.delete(second, undo=True))
+
+    def test_undo_gives_the_pin_back(self):
+        before = self.old()
+        agent_memory.pin("global", "", before)
+        [proposal] = self.review(model(idea(NEW, "update", "OLD")))
+        after = learning.approve(proposal["id"])["result"]["memory_id"]
+        self.assertEqual(agent_memory.pinned_keys("global", ""), {after})
+        agent_memory.delete(after, undo=True)
+        self.assertEqual(agent_memory.pinned_keys("global", ""), {before})
+
+    def test_replacement_the_owner_did_not_say_is_only_proposed(self):
+        before = self.old()
+        [proposal] = self.review(model(idea(NEW, "update", "OLD")), message="makasih ya")
+        self.assertEqual((proposal["status"], proposal["payload"]["replaces"]), ("pending", before))
+        self.assertEqual(self.current(), [OLD])
+
+    def test_a_changed_word_the_owner_did_not_say_is_only_proposed(self):
+        before = self.old()
+        [proposal] = self.review(model(idea("Pengguna rapat tim setiap hari Jumat.", "update", "OLD")), message=SAID)
+        self.assertEqual((proposal["status"], proposal["payload"]["replaces"]), ("pending", before))
+        self.assertEqual(self.current(), [OLD])
 
     def test_broken_model_answer_changes_nothing(self):
         self.old()
@@ -252,6 +303,28 @@ class MemorySaveTests(Case):
         self.assertEqual(self.row(NEW)["origin"], "outside")
         self.assertEqual(len(learning.list_proposals()), 1)
 
+    def test_replacement_the_owner_did_not_say_is_only_proposed(self):
+        before = self.old()
+        self.call("memory_search", query="rapat tim")
+        saved = self.call("memory_save", content="Pengguna rapat tim setiap hari Jumat.", replaces=before)
+        self.assertNotIn("replaced", saved)
+        self.assertIsNone(agent_memory.get(before)["superseded_by"])
+        [proposal] = learning.list_proposals()
+        self.assertEqual(proposal["payload"]["replaces"], before)
+
+    def test_replaces_never_reaches_into_another_scope(self):
+        db.execute("INSERT INTO bots (id, team_id, name, slug) VALUES ('b1', 'umum', 'Bot', 'bot')")
+        db.execute("INSERT INTO conversations (id, title, bot_id) VALUES ('cb', 't', 'b1')")
+        db.execute("INSERT INTO messages (id, conversation_id, role, content, origin) VALUES ('u2', 'cb', 'user', ?, 'owner')", (SAID,))
+        shared = self.old(NEW)  # global, terbaca Bot
+        own = self.old(conversation="cb")
+        self.addCleanup(run_context._current.reset, run_context.set_current(replace(self.context, conversation_id="cb", team_id="umum", bot_id="b1")))
+        self.call("memory_search", query="rapat tim")
+        saved = self.call("memory_save", content=NEW, replaces=own)
+        self.assertEqual(saved["id"], shared)  # prasyarat: isi yang sama terbaca dari scope lain
+        self.assertNotIn("replaced", saved)
+        self.assertIsNone(agent_memory.get(own)["superseded_by"])
+
     def test_expires_at(self):
         until = (datetime.now() + timedelta(days=2)).date().isoformat()
         self.assertTrue(self.call("memory_save", content=NEW, expires_at=until)["ok"])
@@ -275,6 +348,17 @@ class ApiTests(Case):
         created = client.post("/api/memories", json={"content": "Pengguna memakai Windows."}).json()
         self.assertEqual(created["origin"], "owner_said")
 
+    def test_delete_route_forgets_unless_undo(self):
+        client = TestClient(main.app)
+        for suffix, left in (("?undo=true", [OLD]), ("", [])):
+            with self.subTest(suffix=suffix):
+                db.execute("DELETE FROM agent_memories")
+                db.execute("DELETE FROM learning_proposals")
+                self.old()
+                self.review(model(idea(MIDDLE, "update", "OLD")), message="rapat tim pindah ke hari Rabu")
+                self.assertEqual(client.delete(f"/api/memories/{self.row(MIDDLE)['id']}{suffix}").status_code, 200)
+                self.assertEqual([r["content"] for r in db.rows("SELECT content FROM agent_memories")], left)
+
 
 class MigrationTests(unittest.TestCase):
     def test_old_rows_keep_unknown_origin(self):
@@ -290,6 +374,34 @@ class MigrationTests(unittest.TestCase):
         migrate.migrate(conn)
         row = conn.execute("SELECT content, superseded_by, superseded_at, expires_at, origin FROM agent_memories").fetchone()
         self.assertEqual(tuple(row), ("lama", None, None, None, None))
+
+
+class EvalScriptTests(unittest.TestCase):
+    """Skrip uji 28 kasus: hanya model palsu."""
+
+    def test_scoring_with_a_fake_model_and_no_call_without_run(self):
+        from scripts.manual import eval_memory_ops as ev
+
+        answers = iter(ev.CASES)
+
+        def perfect(**_):
+            case = next(answers)
+            memories = [idea("Pengguna contoh ingatan.", case.op, case.target or None)] if case.op in ("add", "update", "extend") else []
+            return SimpleNamespace(parsed={"memories": memories})
+
+        quiet = redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+        self.assertEqual(len(ev.CASES), 28)
+        self.assertEqual(ev.run(perfect, "palsu"), {"calls": 28, "correct": 28, "wrong_replace": 0, "errors": 0})
+        greedy = ev.run(lambda **_: SimpleNamespace(parsed={"memories": [idea("Pengguna contoh ingatan.", "update", "m1")]}), "palsu")
+        self.assertEqual(greedy["wrong_replace"], sum(1 for c in ev.CASES if not (c.op == "update" and c.target == "m1")))
+        self.assertEqual(ev.run(lambda **_: SimpleNamespace(parsed=None), "palsu")["errors"], 28)
+        with mock.patch.object(learning, "_default_generate", side_effect=AssertionError("model dipanggil")):
+            self.assertEqual(ev.main([]), 0)
+        plan = ev.estimate(3)
+        self.assertEqual(plan["calls"], 84)
+        self.assertLess(plan["usd"], 0.2)
 
 
 if __name__ == "__main__":

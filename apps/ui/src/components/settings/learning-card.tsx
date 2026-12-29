@@ -8,7 +8,7 @@ import { PANE_SELECT } from "@/components/settings/pane-form";
 import { Select } from "@/components/ui/select";
 import { Badge, Checkbox, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
-import { memoryApi } from "@/lib/knowledge-api";
+import { memoriesApi } from "@/lib/activity/learned";
 import { learningApi, type LearningMode, type LearningProposal } from "@/lib/settings-api";
 
 const TRIGGER_LABEL: Record<string, string> = {
@@ -133,7 +133,7 @@ export function LearningCard() {
                   proposal={proposal}
                   busy={busy}
                   onUndo={async (memoryId) => {
-                    if (await run(() => memoryApi.remove(memoryId), "Memory removed")) await refresh();
+                    if (await run(() => memoriesApi.undo(memoryId), "Memory removed")) await refresh();
                   }}
                 />
               ))}

@@ -26,7 +26,8 @@
 - "Dilindungi" (AC-12) = `source = 'user'` atau disemat.
 - Tanda luar lemah (`ext:`) juga memblokir penggantian: hanya usulan.
 - Fakta sementara tidak pernah mengganti fakta tetap.
-- Menghapus versi terbaru menghidupkan versi sebelumnya, jadi tombol Undo yang sudah ada memulihkan fakta lama.
+- Lupakan (`DELETE /api/memories/{id}`, bawaan) menghapus seluruh riwayat; Undo (`?undo=true`, kartu belajar dan Learned recently) hanya membatalkan versi itu dan menghidupkan sebelumnya, pin ikut kembali.
+- Ganti otomatis hanya bila pemilik mengucapkan kata yang berubah (`change_said`); penghapusan kata saja pun menjadi usulan. Penggantian tidak menyeberang scope.
 - `memory_extract` membiarkan `origin` NULL.
 - `test_tool_table.py`: pengecualian baru `learning.OWNER_SAFE_TOOLS` (daftar asal isi, bukan izin).
 - Rute baru: `GET /api/memories/{id}/history`, `POST /api/memories/{id}/restore`.

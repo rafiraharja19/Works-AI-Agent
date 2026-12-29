@@ -68,8 +68,9 @@ async def update_memory(memory_id: str, body: MemoryUpdate) -> dict:
 
 
 @router.delete("/api/memories/{memory_id}")
-async def delete_memory(memory_id: str) -> dict:
-    if not await asyncio.to_thread(agent_memory.delete, memory_id):
+async def delete_memory(memory_id: str, undo: bool = False) -> dict:
+    """Bawaan = lupakan beserta riwayatnya; ``undo`` hanya membatalkan versi ini (31e.9b)."""
+    if not await asyncio.to_thread(agent_memory.delete, memory_id, undo=undo):
         raise api_error(404, "memory_not_found", "Memory not found.")
     return {"removed": True}
 

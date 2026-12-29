@@ -165,22 +165,28 @@ def _save_origin(content: str, context: "run_context.RunContext", approved: bool
         return "outside"
     if context.is_side_chat:  # pesan side chat tidak ada di tabel messages: asal dibiarkan tidak diketahui
         return None
+    return "owner_said" if agent_memory.grounded(content, _owner_message(context)) else None
+
+
+def _owner_message(context: "run_context.RunContext") -> str:
     row = db.row(
         "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' AND origin = 'owner' ORDER BY created_at DESC LIMIT 1",
         (context.conversation_id,),
     )
-    return "owner_said" if row and agent_memory.grounded(content, str(row["content"] or "")) else None
+    return str(row["content"] or "") if row else ""
 
 
-def _replacement(memory: dict[str, Any], args: dict[str, Any], context: "run_context.RunContext", approved: bool) -> dict[str, Any]:
-    """``replaces`` dari model: hanya id hasil pencarian tugas ini, masih berlaku, dan satu scope. Yang dilindungi atau giliran dengan isi luar menjadi usulan."""
+def _replacement(memory: dict[str, Any], args: dict[str, Any], context: "run_context.RunContext", origin: Optional[str]) -> dict[str, Any]:
+    """``replaces`` dari model: hanya id hasil pencarian tugas ini, masih berlaku, dan satu scope. Yang dilindungi, atau isinya tidak terbukti diucapkan pemilik di giliran bersih, menjadi usulan."""
     target = str(args.get("replaces") or "").strip()
     old = agent_memory.replaceable(target, context.conversation_id) if target in _seen.get(context.task_id or "", ()) else None
     if old is None or old["id"] == memory["id"]:
         return {"note": "Saved as a new memory. replaces was ignored: use an id that memory_search returned in this task, from the same scope."}
+    if agent_memory.replaceable(memory["id"], context.conversation_id) is None:  # isi yang sama sudah ada di scope lain: rantai tidak menyeberang
+        return {"note": "That text is already saved in another scope, so the older memory stays."}
     if memory["expires_at"] and not old["expires_at"]:
         return {"note": "Saved as a temporary fact. The permanent one stays."}
-    if approved or run_context.turn_taint() or agent_memory.protected(old):
+    if origin != "owner_said" or not agent_memory.change_said(memory["content"], old["content"], _owner_message(context)) or agent_memory.protected(old):
         import learning
 
         learning.propose_replacement(memory["content"], memory["kind"], memory["importance"], "tool", context.conversation_id, old, memory["expires_at"])
@@ -310,6 +316,7 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             approved = bool(taint) and _use_owner_approval(args)
             if taint and not approved:  # 35.9 B1: sama seperti ekstraksi otomatis, menunggu persetujuan pemilik
                 return _hold_memory(content, args, context, taint, expires_at), None
+            origin = _save_origin(content, context, approved)
             memory = agent_memory.add(
                 content,
                 str(args.get("kind") or "fact"),
@@ -317,10 +324,10 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 source="agent",
                 conversation_id=context.conversation_id,
                 task_id=context.task_id,
-                origin=_save_origin(content, context, approved),
+                origin=origin,
                 expires_at=expires_at,
             )
-            outcome = _replacement(memory, args, context, approved) if args.get("replaces") else {}
+            outcome = _replacement(memory, args, context, origin) if args.get("replaces") else {}
             key = context.task_id or ""
             _saves[key] = _saves.get(key, 0) + 1
             while len(_saves) > 500:

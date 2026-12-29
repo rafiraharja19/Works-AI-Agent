@@ -498,7 +498,9 @@ def _auto_save_memory(
         return None
     if source_kind:  # sebelum penguatan parafrase: teks luar tidak boleh mengubah memori yang ada
         return hold_memory(content, kind, idea.importance, trigger, conversation_id, source_kind, expires_at)
-    if replaced is not None and (external or agent_memory.protected(replaced)):
+    origin = "owner_said" if said and agent_memory.grounded(content, said) else ("outside" if external else None)
+    # Ganti otomatis hanya untuk yang benar-benar diucapkan pemilik; kesimpulan model (mis. dari jawaban lama) hanya usulan.
+    if replaced is not None and (origin != "owner_said" or not agent_memory.change_said(content, replaced["content"], said) or agent_memory.protected(replaced)):
         return propose_replacement(content, kind, idea.importance, trigger, conversation_id, replaced, expires_at)
     if aggressive() and replaced is None:
         similar = agent_memory.find_similar(content, conversation_id)
@@ -507,7 +509,6 @@ def _auto_save_memory(
             agent_memory.reinforce(similar["id"], idea.importance)
             _reject(idea, "paraphrase_merged", trigger, conversation_id)
             return None
-    origin = "owner_said" if said and agent_memory.grounded(content, said) else ("outside" if external else None)
     proposal = _store("memory", {"content": content, "kind": kind, "importance": idea.importance}, trigger, conversation_id)
     memory = agent_memory.add(content, kind, importance=idea.importance, source="extraction", conversation_id=conversation_id, origin=origin, expires_at=expires_at)
     result = {"memory_id": memory["id"], "duplicate": memory["duplicate"], "auto": True}

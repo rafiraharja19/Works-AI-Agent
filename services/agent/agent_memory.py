@@ -4,7 +4,7 @@
   768 dimensi) bila ekstensi tersedia. Tanpa vektor atau tanpa embedding, pencarian memakai FTS saja.
 * Pencarian hibrida: peringkat FTS dan peringkat vektor digabung dengan reciprocal rank fusion.
 * Isi memori diperlakukan sebagai DATA (bukan perintah) oleh pemanggil; pengguna dapat melihat dan menghapus memori kapan saja.
-  Hapus = baris, indeks teks, dan vektor hilang (tidak ada soft delete).
+  Hapus = baris, indeks teks, dan vektor hilang (tidak ada soft delete), beserta seluruh versi lamanya.
 * Fakta yang berubah tidak dihapus: baris lama menunjuk penggantinya (``superseded_by``). Yang dikirim dan dicari hanya yang berlaku
   (``current_sql``: belum diganti dan belum kedaluwarsa). ``origin`` dicatat saat disimpan; NULL = tidak diketahui (31e.9b).
 """
@@ -113,6 +113,13 @@ def grounded(content: str, message: str) -> bool:
         return False
     core = {word for word in words if (len(word) >= 3 or any(ch.isdigit() for ch in word)) and word not in _BOILERPLATE}
     return bool(core) and 3 * len(core & said) >= 2 * len(core)
+
+
+def change_said(content: str, old: str, message: str) -> bool:
+    """Ganti otomatis: kata yang baru dibanding ``old`` ada, dan semuanya diucapkan pemilik (``grounded`` saja meloloskan hari atau nama karangan). Gagal tertutup."""
+    core = lambda text: {w for w in re.findall(r"[\w']+", normalize(text).casefold()) if len(w) >= 3 or any(ch.isdigit() for ch in w)}
+    added = core(content) - core(old) - _BOILERPLATE
+    return bool(added) and added <= core(message)
 
 
 def find_duplicate(content: str, conversation_id: Optional[str]) -> tuple[Optional[dict[str, Any]], bool]:
@@ -430,21 +437,37 @@ def count() -> int:
     return int(db.scalar("SELECT count(*) FROM agent_memories WHERE superseded_by IS NULL") or 0)
 
 
-def delete(memory_id: str) -> bool:
-    """Hapus total: baris, indeks teks (trigger), dan vektor. Versi yang digantikannya pindah ke penggantinya; bila ia yang terbaru, berlaku lagi."""
+def delete(memory_id: str, *, undo: bool = False) -> bool:
+    """Lupakan: semua versi yang tersambung hilang total (baris, indeks teks, vektor).
+
+    ``undo`` (Undo pada kartu belajar) hanya menghapus versi ini: yang digantikannya pindah ke penggantinya; bila ia yang terbaru, berlaku lagi.
+    """
     with db.transaction():
-        rowid = db.scalar("SELECT rowid FROM agent_memories WHERE id = ?", (memory_id,))
-        if rowid is None:
+        row = get(memory_id)
+        if row is None:
             return False
-        if db.vec_available() and db.scalar("SELECT 1 FROM sqlite_master WHERE name = 'agent_memory_vec'"):
-            db.execute("DELETE FROM agent_memory_vec WHERE rowid = ?", (rowid,))
-        following = db.scalar("SELECT superseded_by FROM agent_memories WHERE id = ?", (memory_id,))
+        if not undo:
+            for version in history(memory_id):
+                _erase(version["id"])
+            return True
+        following = row["superseded_by"]
+        if following is None:
+            previous = db.scalar("SELECT id FROM agent_memories WHERE superseded_by = ? ORDER BY superseded_at DESC LIMIT 1", (memory_id,))
+            if previous is not None:
+                _move_pin(memory_id, previous)
         db.execute(
             "UPDATE agent_memories SET superseded_by = ?, superseded_at = CASE WHEN ? IS NULL THEN NULL ELSE superseded_at END WHERE superseded_by = ?",
             (following, following, memory_id),
         )
-        db.execute("DELETE FROM agent_memories WHERE id = ?", (memory_id,))
+        _erase(memory_id)
     return True
+
+
+def _erase(memory_id: str) -> None:
+    rowid = db.scalar("SELECT rowid FROM agent_memories WHERE id = ?", (memory_id,))
+    if db.vec_available() and db.scalar("SELECT 1 FROM sqlite_master WHERE name = 'agent_memory_vec'"):
+        db.execute("DELETE FROM agent_memory_vec WHERE rowid = ?", (rowid,))
+    db.execute("DELETE FROM agent_memories WHERE id = ?", (memory_id,))
 
 
 def backfill_embeddings(limit: int = 50, embedder: Optional[Embedder] = None) -> int:
