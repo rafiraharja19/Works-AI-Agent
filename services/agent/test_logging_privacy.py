@@ -118,7 +118,7 @@ class LogPrivacyTests(unittest.TestCase):
         db.reset(":memory:")
         self.addCleanup(db.close)
         secret_store.set_backend(secret_store.MemoryBackend())
-        self.addCleanup(secret_store.set_backend, secret_store.WindowsCredentialBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
         client = TestClient(main.app)
         body = {"preset_id": "groq", "api_key": SECRET, "models": [{"model_id": "m-1"}]}
         with capture_everything() as logs:

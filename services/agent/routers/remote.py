@@ -9,6 +9,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import push_web
+import secret_store
 from store import audit, remote
 
 router = APIRouter()
@@ -128,7 +129,10 @@ def _paired_device(request: Request) -> str:
 @router.get("/api/remote/push-public-key")
 async def get_push_public_key(request: Request) -> dict:
     _paired_device(request)
-    return {"public_key": await asyncio.to_thread(push_web.public_key)}
+    try:
+        return {"public_key": await asyncio.to_thread(push_web.public_key)}
+    except (push_web.PushError, secret_store.SecretError) as exc:
+        raise api_error(409, "push_key_unavailable", str(exc)) from None
 
 
 @router.post("/api/remote/push-subscription")

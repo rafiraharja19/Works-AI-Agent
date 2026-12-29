@@ -369,6 +369,9 @@ def main(argv: list[str] | None = None) -> int:
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
         return 2
+    import secret_store
+
+    secret_store.set_backend(secret_store.MemoryBackend())  # tes tidak menyentuh Credential Manager
     directory: Path = Path(__file__).resolve().parent
     paths: list[Path] = sorted(
         (path for path in directory.glob("test_*.py") if arguments.k in path.stem),
