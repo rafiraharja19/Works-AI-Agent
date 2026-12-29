@@ -173,7 +173,7 @@ describe("BotDocs Long Soul", () => {
   const LONG = "a".repeat(3497);
   const soulDocs = { soul: { content: SHORT, version: 2 }, memory: docs.memory };
   const warning = () => screen.queryByText(/Long Soul: about/);
-  const announcements = () => screen.getAllByRole("status").filter((node) => node.textContent?.includes("Long Soul"));
+  const announcements = () => [...document.querySelectorAll<HTMLElement>("[aria-live=polite]")].filter((node) => node.textContent?.includes("Long Soul"));
 
   beforeEach(() => {
     vi.spyOn(botTeamsApi, "botHistory").mockResolvedValue({ entries: [], revisions: [] });

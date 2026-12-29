@@ -219,7 +219,7 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
             maxLength={65536}
             onChange={(event) => setDraft(event.target.value === soul ? null : { text: event.target.value, base: draft?.base ?? soulVersion })}
           />
-          <p role="status" className="sr-only">
+          <p aria-live="polite" className="sr-only">
             {announce}
           </p>
           {longSoul ? (
