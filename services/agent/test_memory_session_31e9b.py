@@ -39,6 +39,8 @@ def answering(*per_call):
 class SessionCase(Case):
     def setUp(self):
         super().setUp()
+        # Konteks bersih: side_chat_id sisa modul lain membuat giliran side chat dibuang sebagai tab yang sudah dihapus.
+        self.addCleanup(run_context._current.reset, run_context.set_current(run_context.RunContext()))
         self.cid = db.insert("conversations", {})["id"]
         self.other = db.insert("conversations", {})["id"]
 

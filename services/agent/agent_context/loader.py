@@ -14,9 +14,9 @@ from typing import Mapping, Optional
 RULES_DIR = Path(__file__).resolve().parent / "rules"
 HEADER_FIELDS = frozenset({"name", "summary", "keywords", "max_tokens"})
 PLACEHOLDERS = frozenset(
-    {"bot_name", "bot_role", "clarify_policy", "content", "count", "error", "failed_code", "language", "team_name", "warning"}
+    {"bot_name", "bot_role", "clarify_policy", "content", "count", "error", "failed_code", "language", "path", "step", "steps", "system", "team_name", "warning"}
 )
-_PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")  # "{" JSON biasa tidak cocok
+_PLACEHOLDER_RE = re.compile(r"(?<!@)\{([a-z_]+)\}")  # "{" JSON biasa tidak cocok, juga "@{id}" LaTeX calc
 
 
 class RuleError(RuntimeError):
@@ -89,6 +89,18 @@ def text(name: str, *, rules: Optional[Mapping[str, Rule]] = None) -> str:
     if rule is None:
         raise RuleError(f"berkas aturan tidak ditemukan: {name}.md")
     return rule.body
+
+
+def sent_in(prompt: str, *, lean: bool) -> list[str]:
+    """Nama berkas aturan yang teksnya ada di ``prompt``: seluruh potongan tetapnya cocok (31e.7b). Hanya nama."""
+    found = []
+    for name, rule in RULES.items():
+        if name.startswith("classic/") == lean:
+            continue
+        pieces = [piece.strip() for piece in _PLACEHOLDER_RE.split(rule.body)[::2]]
+        if sum(map(len, pieces)) >= 20 and all(piece in prompt for piece in pieces):
+            found.append(name)
+    return found
 
 
 def render(name: str, *, rules: Optional[Mapping[str, Rule]] = None, **values: object) -> str:

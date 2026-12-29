@@ -462,6 +462,51 @@ def count() -> int:
     return int(db.scalar("SELECT count(*) FROM agent_memories WHERE superseded_by IS NULL") or 0)
 
 
+def owner_view(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """31e.11b1: baris daftar pemilik + ``pinned``, ``in_profile``, dan ``version_count`` (versi yang tersambung)."""
+    pinned = pinned_keys("global", "")
+    # Fungsi profil yang sama dengan yang dikirim ke model. shortcut: lingkup chat biasa; di chat Bot yang profilnya penuh,
+    # baris global bisa terdesak. Bila itu terjadi, iriskan dengan profil tiap Bot.
+    sent = profile()[1] if autoinject_enabled() else frozenset()
+    replaced: dict[str, list[str]] = {}
+    for row in db.rows("SELECT id, superseded_by FROM agent_memories WHERE superseded_by IS NOT NULL"):
+        replaced.setdefault(row["superseded_by"], []).append(row["id"])
+
+    def versions(memory_id: str) -> int:
+        seen, queue = set(), [memory_id]
+        while queue:
+            current = queue.pop()
+            if current not in seen:
+                seen.add(current)
+                queue.extend(replaced.get(current, ()))
+        return len(seen)
+
+    return [{**item, "pinned": item["id"] in pinned, "in_profile": item["id"] in sent, "version_count": versions(item["id"])} for item in items]
+
+
+def _owner_current(memory_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT * FROM agent_memories WHERE id = ? AND superseded_by IS NULL", (memory_id,))
+
+
+def set_pinned(memory_id: str, pinned: bool) -> Optional[dict[str, Any]]:
+    """Semat atau lepas satu ingatan umum (hanya versi terbaru). None bila tidak ada."""
+    with db.transaction():
+        if _owner_current(memory_id) is None:
+            return None
+        (pin if pinned else unpin)("global", "", memory_id)
+        return owner_view([get(memory_id)])[0]
+
+
+def set_expiry(memory_id: str, value: Optional[str]) -> Optional[dict[str, Any]]:
+    """Until milik pemilik: ``None`` = tanpa batas; tanggal lewat atau tidak sah = ``MemoryError_``."""
+    expires_at = parse_expiry(value)
+    with db.transaction():
+        if _owner_current(memory_id) is None:
+            return None
+        db.execute("UPDATE agent_memories SET expires_at = ?, updated_at = ? WHERE id = ?", (expires_at, db.now_iso(), memory_id))
+        return owner_view([get(memory_id)])[0]
+
+
 def delete(memory_id: str, *, undo: bool = False) -> bool:
     """Lupakan: semua versi yang tersambung hilang total (baris, indeks teks, vektor).
 

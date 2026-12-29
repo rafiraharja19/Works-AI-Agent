@@ -24,7 +24,13 @@ sesudahnya; tanggal selalu paling akhir. Subagen juga menerima `core/` (tanpa `c
 - Bahasa jawaban: `account_memory.response_language()`; kosong = ikut bahasa pesan.
 - Fitur (31e.7a): bagian tetap memuat `core/find.md` dan satu baris per fitur yang tersedia untuk giliran itu (paling banyak 350
   token), hanya bila tool `open` ditawarkan. Panduannya `rules/guides/<nama>.md` (paling banyak 500 token; `artifact.md` = aturan
-  bersama panduan artifact). Kata kunci yang menyiapkan fitur belum ada (31e.7b).
+  bersama panduan artifact).
+- Penyiapan (31e.7b, `agent_context/selector.py`): kata kunci di kepala `rules/guides/` hanya untuk pesan pemilik saat ini
+  (bukan lampiran, hasil web, riwayat, atau kanal tak tepercaya). Paling banyak 3 fitur yang tersedia; panduannya ikut di
+  bagian berubah dengan `rules/lean/prepared.md`. Nama benda perlu kata suruh ("grafik penjualan bagus ya" tidak
+  menyiapkan grafik); kata kunci berakhiran `!` sudah berupa permintaan. Bila ragu, kosong: model tetap bisa `open`.
+- Catatan per jawaban (31e.7b, `messages.context_log`): profil, nama berkas aturan, fitur disiapkan dan dibuka, nama tool.
+  Tanpa isi pesan atau ingatan. Juga untuk `classic`; side chat dan incognito tidak disimpan.
 - Belum ringkas (teks modul lama, masih Indonesia): blok lingkungan, folder kerja, tujuan `/goal`, persona, tentang
   pengguna, daftar skill, panduan `calc`, dan instruksi profil subagen Summarizer.
 

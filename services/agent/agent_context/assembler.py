@@ -7,7 +7,7 @@ depan bagian tetap. Profil ``lean`` (``AI_CONTEXT_PROFILE=lean``) menyusun selur
 from __future__ import annotations
 
 import os
-from typing import Mapping, Optional
+from typing import Iterable, Mapping, Optional
 
 from agent_context.loader import text as rule_text
 
@@ -34,6 +34,7 @@ CLASSIC: tuple[tuple[str, bool], ...] = (
 _LEAN_STABLE = ("core", "role", "style", "language", "features", "soul", "persona", "project", "user", "preferences", "environment", "learning")
 _LEAN_CHANGING = (
     "interview", "plan", "side_chat",  # mode
+    "prepared",  # panduan fitur yang disiapkan kata kunci (31e.7b)
     "goal", "global_memory", "team_notes", "bot_memory", "skills", "coding_rules", "terse", "calc",
     "summary", "stored_files", "file", "current_search", "git", "work_folder", "repair",
     "datetime",  # selalu paling akhir
@@ -46,8 +47,16 @@ def context_profile() -> str:
     return "lean" if os.getenv("AI_CONTEXT_PROFILE", "").strip().lower() == "lean" else "classic"
 
 
-def core_text() -> str:
-    return "\n\n".join(rule_text(f"core/{name}") for name in CORE_SENT)
+def is_lean() -> bool:
+    return context_profile() == "lean"
+
+
+def core_text(tool_names: Iterable[str] = (), web_search_available: bool = True) -> str:
+    """``core/`` yang selalu dikirim; kalimat penyebut tool menyusul di bawah Act hanya bila tool-nya ditawarkan."""
+    offered = set(tool_names)
+    extra = [rule_text("core/search")] if "web_search" in offered and web_search_available else []
+    extra += [rule_text("core/calculate")] if "calculate" in offered else []
+    return "\n".join(["\n\n".join(rule_text(f"core/{name}") for name in CORE_SENT), *extra])
 
 
 def assemble_lean(sections: Mapping[str, Optional[str]]) -> tuple[str, str]:

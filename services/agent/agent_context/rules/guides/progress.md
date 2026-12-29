@@ -1,6 +1,7 @@
 ---
 name: progress
 summary: Progress tracker for a plan
+keywords: [progress tracker, pelacak progres, tracker progres]
 max_tokens: 500
 ---
 Progress

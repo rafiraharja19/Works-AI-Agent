@@ -1,6 +1,7 @@
 ---
 name: diagram
 summary: Large flow or architecture diagram
+keywords: [diagram, flowchart, bagan alur, diagram alur]
 max_tokens: 500
 ---
 Diagram

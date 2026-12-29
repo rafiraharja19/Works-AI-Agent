@@ -1265,7 +1265,7 @@ def _run_agentic_loop(
                 cause=(ResponseTerminationCause.TOOL_CALL if function_calls else None),
             )
             for function_call in function_calls:
-                telemetry.record_tool_call(function_call["name"])
+                telemetry.record_tool_call(function_call["name"], function_call.get("args"))
 
         if not function_calls:
             yield ("__staged__", staged_operations)

@@ -1,6 +1,7 @@
 ---
 name: kpi
 summary: Summary card of key figures
+keywords: [kpi, kartu kpi, kpi card, kpi summary card]
 max_tokens: 500
 ---
 Key figures

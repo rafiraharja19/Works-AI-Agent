@@ -484,6 +484,19 @@ def drop_answer_length(block: str, key: str = "response_length") -> str:
     return "\n".join(kept) if any(line.startswith("- ") for line in kept) else ""
 
 
+_ENGLISH_LABELS = {
+    "response_language": "answer language", "response_length": "answer length", "tone": "tone", "emoji_use": "emoji use",
+    "format_preference": "answer format", "expertise_level": "explanation level", "units": "unit system",
+}
+
+
+def english_labels(block: str) -> str:
+    """31e.6b: label butir preferensi dalam bahasa Inggris untuk profil ``lean`` (label asli dipakai tampilan)."""
+    for key, label in _ENGLISH_LABELS.items():
+        block = block.replace(f"- {ALLOWED_KEYS[key].label.lower()}: ", f"- {label}: ")
+    return block
+
+
 def preferences_block_for(memory: Optional[AccountMemory] = None) -> str:
     """Blok prompt preferensi, kosong bila fitur mati/gagal (memory tidak boleh menggagalkan chat)."""
 

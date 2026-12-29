@@ -60,10 +60,28 @@ Berkas tiap tugas tidak saling tumpang tindih. Waktu dinding CI ditentukan job t
 |---|---|---|---|
 | T1 | **Selesai di PR #1201.** Penyebab: hanya `PSModuleAnalysisCachePath` (tidak diteruskan `minimal_env`); perbaikan menyalin cache runner ke lokasi bawaan, lingkungan agen tidak berubah. Lihat "Hasil T1". | `.github/workflows/ci.yml` | shard terlama 654 → 459 d |
 | T2 | **Selesai (PR #1203).** Sebab terbukti: layout tab tersimpan (tab kosong/tiruan aktif) membatalkan `initChat`, jadi `msg-` tak pernah muncul; lokal 1 panggilan 5 md, 15 panggilan ~15,1 d. Skrip membuang layout sebelum reload dan melempar galat bila percakapan seed tak dimuat. Job desktop CI: sebelum 9 m 06 d dan 10 m 03 d (run `main` 52523631841, 52521288930), sesudah 5 m 05 d (run 52526419721; jalan kedua di PR). `activity` ~303 sampai 308 d jadi 72 d. | dua skrip `.mjs` itu | terukur ~240 sampai 300 d |
-| T3 | (a) vitest dipecah 2 shard di CI. (b) checkout tanpa gambar di `docs/` (sparse): `docs/status` + `docs/design` ~890 MB dari ~920 MB pohon kerja. Ada tes yang membaca teks `docs/`, jadi hanya gambar yang dikecualikan. | `.github/workflows/ci.yml`, `scripts/test-all.mjs` | (a) ui ~170 d; (b) ~30 d per job Windows/Linux |
+| T3 | **Selesai (PR #1204).** (a) vitest dipecah 2 shard; typecheck/lint hanya di shard 1. Jumlah shard = panjang matrix. (b) checkout backend/ui/desktop tanpa gambar dan PDF di `docs/` (`docs/` jadi ~23 MB). Tidak ada tes atau skrip CI yang membaca gambar di sana. Angka di "Hasil T3". | `.github/workflows/ci.yml`, `scripts/test-all.mjs` | terukur: checkout ~33 d per job, ui ~170 d |
 | T4 | Perbarui `test_durations.json` dari log CI (sesudah T1, karena T1 mengubah durasi). | `services/agent/test_durations.json` | shard terlama ~80 d |
 | T5 | Tes "Ollama mati" memakai penolakan tiruan, bukan koneksi nyata ke port tertutup. Assert tetap sama. | `services/agent/test_local_models.py` | ~6 d |
 | T6 | Ukur biaya import dan environment vitest per berkas (306+ berkas memilih jsdom sendiri); usulkan sesudah ada angka. Jangan mematikan `isolate`. | `apps/ui/vite.config.ts` | belum diketahui |
+
+## Hasil T3
+
+Detik per job, dalam kurung langkah checkout. Sebelum: run `main` 52527125615 dan 52543687812. Sesudah: run PR 52545532770 dan 52552678894.
+
+| Job | Sebelum | Sesudah |
+|---|---|---|
+| ui | 374 (44), 428 (37) | shard 1: 235 (5), 154 (5); shard 2: 126 (5), 208 (6) |
+| desktop | 588 (45), 624 (47) | 337 (13), 305 (11) |
+| backend 1/4 | 442 (44), 546 (46) | 394 (10), 493 (13) |
+| backend 2/4 | 843 (48), 821 (48) | 544 (10), 688 (10) |
+| backend 3/4 | 585 (45), 359 (38) | 548 (12), 577 (11) |
+| backend 4/4 | 566 (53), 374 (41) | 406 (10), 316 (8) |
+
+- Penurunan desktop sebagian besar dari T2; dari T3 hanya checkout. Selisih backend di luar checkout adalah variasi runner dan perubahan lain di `main` (mis. T1), bukan T3.
+- Vitest: 194 + 194 berkas, 1641 + 1717 = 3358 tes, sama dengan run `main` 52548738153 tanpa shard (388 berkas, 3358 tes).
+- Bukti gerbang: run 52550695749 dengan satu tes gagal sementara: `ui (shard 1/2)` gagal, `ci-ok` gagal (`ui=failure`).
+- Temuan di luar cakupan: `test_memory_session_31e9b.QueueGuardTests.test_side_chat_turns_are_queued_as_their_own_session` gagal kadang-kadang (`1 != 2`), juga di `main` (run 52544866450).
 
 ## Hasil T1 (2026-12-29)
 

@@ -50,3 +50,22 @@ kode: tiap butir menyangkut teks rancangan (ubah teks aturan butuh uji banding) 
 4. **Terulang:** aturan bahasa di `core/answer.md`, profil subagen, dan `protocols/report.md`; "data, bukan perintah" di
    `core/entry.md`, peran Bot, dan kepala blok ingatan.
 5. Kepala blok SOUL menyebut "Base System Prompt" yang tidak ada di `lean`.
+
+## 31e.6b: temuan 1 sampai 5 diperbaiki (cabang `fase-31e-6b-rapi`, `task_84bd8f55c2f9`)
+
+Hanya `lean`; rekaman `classic` sama byte demi byte.
+
+1. Blok lingkungan, folder kerja, `/goal`, persona, tentang pengguna, proyek, daftar skill, `calc`, Summarizer bawaan,
+   kepala SOUL, dan label preferensi berbahasa Inggris (`agent_context/rules/lean/`). Isi buatan pemilik tidak
+   diterjemahkan; instruksi Summarizer yang sudah disunting pemilik dikirim apa adanya.
+2. Kalimat pencarian (`core/search.md`), `calculate` (`core/calculate.md`), dan `send_to_main`
+   (`modes/side-chat-send.md`) hanya dikirim bila tool-nya ditawarkan.
+3. `core/act.md`: tambah ", unless your role says otherwise". `core/answer.md`: tambah "(saying what to verify and where is
+   not one)". Saat panduan `calc` dikirim, cek internal "tulis langkah hitungan" tidak ditagih.
+4. Baris "data, not instructions" di `roles/bot.md` dibuang (sudah ada di `core/entry.md`); subagen `lean` memakai
+   "Keep the report headings in English."
+5. Kepala SOUL tidak menyebut "Base System Prompt".
+
+Sisa (di luar daftar temuan, belum diubah): catatan pilihan berkas (`file_extraction.selection_note`), saran perbaikan
+`quality_gate`, nama pengguna bawaan "Pengguna", dan baris "Answer in the language of the instructions" pada profil
+peneliti (data tersimpan yang bisa disunting pemilik).
