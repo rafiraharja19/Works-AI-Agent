@@ -27,22 +27,26 @@ class LearnedFixture(unittest.TestCase):
 class LearnedOnMessageTests(LearnedFixture):
     def test_run_links_new_proposals_and_extraction_rows_to_the_message(self):
         db.execute("INSERT INTO learning_proposals (kind, trigger_kind, payload, conversation_id) VALUES ('memory', 'old', '{\"content\": \"lama\"}', ?)", (self.cid,))
-        with mock.patch("learning.enabled", return_value=True), mock.patch("learning.review_after_turn", side_effect=self.fake_review), \
-                mock.patch("memory_extract.enabled", return_value=True), \
+        with mock.patch("learning.enabled", return_value=True), mock.patch("learning.review_turns", side_effect=self.fake_review), \
+                mock.patch("learning.detect_trigger", return_value="correction"), mock.patch("memory_extract.enabled", return_value=True), \
                 mock.patch("memory_extract.extract_and_store", return_value=[{"id": "mem-2", "content": "Suka kopi", "duplicate": False}, {"id": "mem-3", "content": "dup", "duplicate": True}]):
             learning_turn.run("namaku Budi", "Halo Budi", [], [], self.cid, message_id=self.answer)
+            learning_turn.flush(idle_seconds=0)  # 31e.9b: tinjauan datang belakangan, per sesi
         path = TestClient(main.app).get(f"/api/conversations/{self.cid}/active-path").json()["messages"]
         learned = path[-1]["learned"]
-        self.assertEqual([(item["kind"], item["summary"]) for item in learned], [("memory", "Nama pengguna Budi"), ("skill", "buat-laporan"), ("memory", "Suka kopi")])
-        self.assertEqual(learned[0]["memory_id"], "mem-1")
-        self.assertEqual(learned[2]["status"], "approved")
+        self.assertEqual([(item["kind"], item["summary"]) for item in learned], [("memory", "Suka kopi"), ("memory", "Nama pengguna Budi"), ("skill", "buat-laporan")])
+        self.assertEqual(learned[1]["memory_id"], "mem-1")
+        self.assertEqual(learned[0]["status"], "approved")
         self.assertEqual(path[0]["role"], "user")
         self.assertNotIn("learned", path[0])
         self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals WHERE message_id IS NULL"), 1)  # usulan lama tidak ikut tertaut
 
     def test_without_message_id_nothing_is_linked(self):
-        with mock.patch("learning.enabled", return_value=True), mock.patch("learning.review_after_turn", side_effect=self.fake_review), mock.patch("memory_extract.enabled", return_value=False):
+        with mock.patch("learning.enabled", return_value=True), mock.patch("learning.review_turns", side_effect=self.fake_review), \
+                mock.patch("learning.detect_trigger", return_value="correction"), mock.patch("memory_extract.enabled", return_value=False):
             learning_turn.run("x", "y", [], [], self.cid)
+            learning_turn.flush(idle_seconds=0)
+        self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals"), 2)
         self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals WHERE message_id IS NOT NULL"), 0)
 
 

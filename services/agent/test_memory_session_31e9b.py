@@ -107,6 +107,23 @@ class SessionTimingTests(SessionCase):
         self.assertEqual(len(model.prompts), 1)
 
 
+class CallCountTests(SessionCase):
+    """Dulu satu panggilan per giliran yang layak (1, 5, 20)."""
+
+    def calls(self, turns, mixed=False):
+        for n in range(turns):
+            self.turn(f"pesan {n}", WEB if mixed and n % 2 else SAFE)
+        model = answering()
+        self.flush(model)
+        return len(model.prompts)
+
+    def test_calls_for_a_session_of_1_5_and_20_turns(self):
+        self.assertEqual([self.calls(n) for n in (1, 5, 20)], [1, 1, 3])
+
+    def test_calls_when_every_other_turn_reads_the_web(self):
+        self.assertEqual([self.calls(n, mixed=True) for n in (1, 5, 20)], [1, 2, 4])
+
+
 class PerTurnOriginTests(SessionCase):
     def test_a_web_turn_is_reviewed_apart_and_cannot_pass_or_taint_the_clean_turn(self):
         self.turn(MRT_SAID)
