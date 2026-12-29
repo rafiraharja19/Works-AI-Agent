@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, FormRow, PaneCard, PaneHeading, QueryState, textareaClass, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, textareaClass, useAction } from "@/components/kit";
 import { LearningCard } from "@/components/settings/learning-card";
+import { PANE_SELECT, PaneQuery } from "@/components/settings/pane-form";
+import { Select } from "@/components/ui/select";
+import { deletePreference, listPreferences, updatePreference } from "@/lib/account-memory";
 import { personalApi, type PersonalDocument, type PersonalKey, type PersonalVersion } from "@/lib/settings-api";
 import { formatWhen } from "@/lib/format-when";
 
@@ -99,10 +102,45 @@ function DocumentCard({ docKey, document }: { docKey: PersonalKey; document: Per
   );
 }
 
+const LANGUAGES = [
+  { value: "same", label: "Same as my message", description: "Works answers in the language you wrote in", wrapDescription: true },
+  { value: "id", label: "Indonesian" },
+  { value: "en", label: "English" },
+];
+
+/** 31e.11a: preferensi `response_language`; "same" = tidak ada preferensi (dihapus, bukan disimpan sebagai teks). */
+function AnswerLanguage() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const query = useQuery({ queryKey: ["account-preferences"], queryFn: listPreferences });
+  const value = query.data?.preferences.find((item) => item.key === "response_language")?.value ?? "same";
+  const off = query.data?.enabled === false;
+  const save = async (next: string) => {
+    if (busy || next === value) return;
+    if (await run(() => (next === "same" ? deletePreference("response_language") : updatePreference("response_language", next)), "Saved")) {
+      await queryClient.invalidateQueries({ queryKey: ["account-preferences"] });
+    }
+  };
+
+  return (
+    <>
+      <PaneHeading>Answers</PaneHeading>
+      <PaneCard>
+        <PaneQuery query={query}>
+          <Row label="Answer language" description={off ? "Turned off: Works is not saving preferences." : "A request in your message always wins. Code, commands, names, and quotes are never translated."}>
+            <Select aria-label="Answer language" className={PANE_SELECT} value={value} options={LANGUAGES} disabled={off || busy} onValueChange={(next) => void save(next)} />
+          </Row>
+        </PaneQuery>
+      </PaneCard>
+    </>
+  );
+}
+
 export function PersonalSection() {
   const query = useQuery({ queryKey: ["personal"], queryFn: personalApi.get });
   return (
     <div className="flex flex-col">
+      <AnswerLanguage />
       <QueryState query={query}>
         {query.data ? (
           <>
