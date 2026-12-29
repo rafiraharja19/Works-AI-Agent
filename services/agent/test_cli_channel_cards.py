@@ -244,6 +244,7 @@ class WhatsAppTests(ChannelCase):
 
         self.gateway = wg.WhatsAppGateway(channel_layer=channels.layer, sleep=no_sleep, clock=lambda: self.now)
         self.gateway.sidecar = self.sidecar
+        self.gateway.request_timeout = 0.05  # sidecar tiruan tak pernah membalas "sent": jangan tunggu 15 d per gelembung progres
 
     async def send(self, body: str, **extra) -> None:
         await self.gateway.handle_event(dm(body, **extra))
