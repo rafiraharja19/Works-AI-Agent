@@ -91,6 +91,18 @@ def text(name: str, *, rules: Optional[Mapping[str, Rule]] = None) -> str:
     return rule.body
 
 
+def sent_in(prompt: str, *, lean: bool) -> list[str]:
+    """Nama berkas aturan yang teksnya ada di ``prompt``: seluruh potongan tetapnya cocok (31e.7b). Hanya nama."""
+    found = []
+    for name, rule in RULES.items():
+        if name.startswith("classic/") == lean:
+            continue
+        pieces = [piece.strip() for piece in _PLACEHOLDER_RE.split(rule.body)[::2]]
+        if sum(map(len, pieces)) >= 20 and all(piece in prompt for piece in pieces):
+            found.append(name)
+    return found
+
+
 def render(name: str, *, rules: Optional[Mapping[str, Rule]] = None, **values: object) -> str:
     """Isi ``{isian}`` dalam satu lintasan, sehingga nilai yang memuat kurung kurawal tidak diisi lagi."""
     body = text(name, rules=rules)

@@ -1,6 +1,7 @@
 ---
 name: chart
 summary: Chart of numeric data
+keywords: [grafik, chart, diagram batang, diagram lingkaran, bar chart, pie chart, line chart, graph]
 max_tokens: 500
 ---
 Chart

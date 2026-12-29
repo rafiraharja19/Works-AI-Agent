@@ -34,6 +34,7 @@ CLASSIC: tuple[tuple[str, bool], ...] = (
 _LEAN_STABLE = ("core", "role", "style", "language", "features", "soul", "persona", "project", "user", "preferences", "environment", "learning")
 _LEAN_CHANGING = (
     "interview", "plan", "side_chat",  # mode
+    "prepared",  # panduan fitur yang disiapkan kata kunci (31e.7b)
     "goal", "global_memory", "team_notes", "bot_memory", "skills", "coding_rules", "terse", "calc",
     "summary", "stored_files", "file", "current_search", "git", "work_folder", "repair",
     "datetime",  # selalu paling akhir

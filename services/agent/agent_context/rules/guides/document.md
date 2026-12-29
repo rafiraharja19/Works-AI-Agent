@@ -1,6 +1,7 @@
 ---
 name: document
 summary: Downloadable document such as DOCX or PDF
+keywords: [dokumen, document, pdf, docx, file docx, file pdf]
 max_tokens: 500
 ---
 Document

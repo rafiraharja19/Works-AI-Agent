@@ -1,6 +1,7 @@
 ---
 name: steps
 summary: Step-by-step tutorial
+keywords: [tutorial, langkah demi langkah, step-by-step guide, step by step guide, panduan langkah]
 max_tokens: 500
 ---
 Steps

@@ -1,6 +1,7 @@
 ---
 name: quiz
 summary: Multiple-choice quiz
+keywords: [kuis, quiz]
 max_tokens: 500
 ---
 Quiz

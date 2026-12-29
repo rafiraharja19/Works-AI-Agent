@@ -250,7 +250,7 @@ def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id
     message = {
         "content": text, "model": actual_model, "route": "ask_user_question_resume", "stages": list(stages),
         "tool_activity": activity or None, "final_status": "stopped", "response_protocol_version": 2 if v2 else None,
-        "fallback_from": fallback_from, "model_switches": switches,
+        "fallback_from": fallback_from, "model_switches": switches, "context_log": usage_summary.get("context_log"),
         "parent_id": resumable_state.get("tree_parent_id"),
     }
     receipt = {

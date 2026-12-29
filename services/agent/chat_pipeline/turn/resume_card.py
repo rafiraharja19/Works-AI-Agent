@@ -327,6 +327,7 @@ async def save(st: ResumeState, deps: ResumeDeps, turn_duration_ms):
                 "duration_ms": turn_duration,
                 "fallback_from": fallback_from,
                 "model_switches": combined_switches,
+                "context_log": usage_summary.get("context_log"),
                 "response_protocol_version": 2 if v2 else None,
                 "parent_id": resumable_state.get("tree_parent_id"),
             },

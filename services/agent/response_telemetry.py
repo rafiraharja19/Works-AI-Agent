@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Optional
 
+from agent_context import assembler, loader
 from request_context import current_request_id, provider_call_counts
 from text_visual_check import measure_text_visuals
 
@@ -297,6 +298,7 @@ class ResponseTelemetry:
         self.attempts: list[GenerationAttempt] = []
         self.model_switches: list[dict[str, str]] = []
         self.tool_calls: list[str] = []
+        self.context_log: dict[str, Any] = {}  # 31e.7b: nama saja, tanpa isi pesan atau ingatan
         self.tool_results = 0
         self.artifact_parse = {
             "status": "not_run",
@@ -424,11 +426,22 @@ class ResponseTelemetry:
             else UNKNOWN
         )
         self.prompt_content_chars = _text_chars(contents)
+        lean = assembler.is_lean()
+        rules = loader.sent_in(system_instruction or "", lean=lean)
+        self.context_log.update(profile="lean" if lean else "classic", rules=rules)
+        if lean:
+            self.context_log["prepared"] = [
+                name.removeprefix("guides/") for name in rules if name.startswith("guides/") and name != "guides/artifact"
+            ]
         self.prompt_turns = len(contents) if isinstance(contents, list) else 0
 
     def record_prompt_modules(self, modules: Any) -> None:
         """Phase 286: modul instruksi dinamis yang dikirim (kosong = teks utuh)."""
         self.prompt_modules = [str(module) for module in (modules or ())]
+
+    def record_tools(self, names: Any) -> None:
+        """31e.7b: nama tool yang dikirim ke model pada giliran ini."""
+        self.context_log["tools"] = [str(name)[:80] for name in names]
 
     def record_capability_repair(self, report: dict[str, Any]) -> None:
         """Phase 288: celah kapabilitas terhadap rencana + hasil perbaikan terarah."""
@@ -548,7 +561,10 @@ class ResponseTelemetry:
         self.model_switches.append(clean)
         return clean
 
-    def record_tool_call(self, name: str) -> None:
+    def record_tool_call(self, name: str, args: Any = None) -> None:
+        feature = args.get("name") if name == "open" and isinstance(args, dict) else None
+        if isinstance(feature, str) and f"guides/{feature}" in loader.RULES:  # nama karangan model tidak disimpan
+            self.context_log.setdefault("opened", []).append(feature)
         safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", str(name))[:80]
         self.tool_calls.append(safe_name or UNKNOWN)
 
@@ -665,6 +681,7 @@ class ResponseTelemetry:
         else:
             fallback_from = None
         return {
+            **({"context_log": dict(self.context_log)} if self.context_log else {}),
             "input_tokens": input_tokens if isinstance(input_tokens, int) else None,
             "output_tokens": output_tokens if isinstance(output_tokens, int) else None,
             "duration_ms": sum(durations) if durations else None,

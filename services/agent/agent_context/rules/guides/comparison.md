@@ -1,6 +1,7 @@
 ---
 name: comparison
 summary: Side-by-side comparison of options
+keywords: [perbandingan, comparison, side by side, bandingkan!, bandingin!, compare!]
 max_tokens: 500
 ---
 Comparison

@@ -939,8 +939,16 @@ FAILED_RESUMES = ("lanjut_izin_galat_v1", "lanjut_izin_galat_penyedia", "lanjut_
                   "lanjut_tanya_bot_dimatikan", "lanjut_tanya_side_chat_galat")
 
 
+def _without_context_log(value):
+    """31e.7b menambah kolom `messages.context_log`, sesudah rekaman ini; isinya diuji di test_agent_context_selector."""
+    if isinstance(value, dict):
+        return {key: _without_context_log(item) for key, item in value.items() if key != "context_log"}
+    return [_without_context_log(item) for item in value] if isinstance(value, list) else value
+
+
 def _stable(name: str, case: dict) -> dict:
     """Status idle penutup (tanpa ``unread``) ditulis dari thread executor, jadi posisinya tidak tentu: taruh di akhir."""
+    case = _without_context_log(case)
     if name == "kartu_izin_tool" or name.startswith(("lanjut_izin", "lanjut_tanya_lalu_izin")):  # kasus dengan folder kerja: panjang dan sha-nya ikut panjang path TEMP mesin
         case = json.loads(re.sub(r'"(args_sha|system_instruction_chars|content_chars)": ("[0-9a-f]+"|\d+)', r'"\1": "<path>"', json.dumps(case)))
     if name in FAILED_RESUMES:
