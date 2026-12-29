@@ -1,0 +1,70 @@
+# Tes lambat: ukur dan daftar (bagian 1)
+- Status: menunggu pemilik
+- Diperbarui: 2026-12-29 (sesi ec0f276b, Sonnet)
+- Branch / worktree: tes-lambat-ukur di D:\Works-AI-Agent\kartu-berkas-rahasia
+- Langkah terakhir selesai: waktu CI diukur, daftar usulan di bawah. Belum ada yang dipercepat.
+- Langkah berikutnya: pemilik memilih tugas T1 sampai T6.
+- Menunggu: keputusan pemilik (T1 bisa menyentuh batas keamanan)
+- Bahan: PR #1199 (CI run 52518664812, `b074d7c`), run `main` 52513475794
+
+## Waktu nyata CI
+
+Run `main` 52513475794 (semua job jalan), total 11,5 menit dinding:
+
+| Job | Total | Persiapan sebelum tes | Langkah terlama |
+|---|---|---|---|
+| desktop | 9 m 57 d | 112 d (checkout 52 d, cache node_modules 18 d, build UI 11 d) | uji Electron 480 d |
+| backend 1/4 | 11 m 14 d | 82 d | tes 588 d |
+| backend 2/4 | 8 m 36 d | 105 d (setup-python 31 d) | tes 405 d |
+| backend 3/4 | 8 m 27 d | 68 d | tes 436 d |
+| backend 4/4 | 8 m 02 d | 75 d | tes 403 d |
+| ui | 7 m 19 d | 46 d (checkout 37 d) | vitest 356 d |
+
+- Pasang paket hampir nol saat cache kena (`ci_prepare.py` ≤ 1 d). Impor modul backend di dalam langkah tes 4 sampai 6 d.
+- **desktop** (480 d): unit 7 d, `activity-interaksi` 316 d, `chat-16-lanjut` 83 d, `terminal-pty` 14 d, `agent-hooks` 7 d, `terminal-tab` 51 d.
+- **ui**: typecheck 21 d, lint 13 d, vitest 356 d (386 berkas; porsi vitest: import 40%, tes 28%, environment 25%).
+
+## Pembagian 4 shard
+
+Dibagi menurut **waktu** (greedy, `test_durations.json`), bukan jumlah. Berkas itu dari 2026-12-16: 77 modul (run `main`) tanpa durasi dan dianggap 0,75 d, termasuk `test_full_access` dan `test_cli_channel_cards`. Akibatnya timpang:
+
+| Run | Shard 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| `main` (waktu modul) | 581 d | 397 d | 430 d | 395 d |
+| PR #1199 | 437 d | 390 d | 324 d | 279 d |
+
+Waktu antar run runner berbeda besar (total modul 1803 d lawan 1431 d), jadi semua penghematan di bawah adalah perkiraan.
+
+## 10 modul teratas (PR #1199, dalam kurung run `main`)
+
+| Modul | Waktu | Sebab | Usulan tanpa melemahkan tes | Perkiraan hemat |
+|---|---|---|---|---|
+| test_smart_approval | 161 d (237) | perintah shell yang lolos dijalankan PowerShell sungguhan; kira-kira 12 d per peluncuran di CI, di komputer pemilik modul ini total 8,6 d | T1 | ~145 d |
+| test_full_access | 85 d (122) | sama; satu tes 49 d = beberapa peluncuran | T1 | ~70 d |
+| test_approval_policy | 84 d (93) | sama; satu tes 35 d | T1 | ~70 d |
+| test_cli_channel_cards | 81 d (82) | sama; tes WhatsApp 15 atau 30 d | T1 | ~70 d |
+| test_tool_hooks | 69 d (111) | sama (perintah shell sungguhan sesudah hook) | T1 | ~55 d |
+| test_cli_works_mcp | 50 d (58) | satu tes 20 d (peluncuran shell), satu `sleep(6.0)` | T1 | ~15 d |
+| test_coding_agent | 38 d (42) | repo git sungguhan per tes, banyak proses `git` | biarkan | 0 |
+| test_local_models | 33 d (33) | 3 tes @2,5 d (Ollama "mati", diduga Windows mengulang koneksi yang ditolak), 2 tes @1 d (batas waktu) | T5 | ~6 d |
+| test_worktrees | 25 d (25) | git sungguhan, ~2 d per tes | biarkan | 0 |
+| test_auto_mode | 23 d (38) | satu tes 20 d = peluncuran shell | T1 | ~15 d |
+
+**Dugaan untuk 12 d (belum dibuktikan):** `executor.minimal_env` tidak meneruskan `LOCALAPPDATA` dan `PSModulePath`, sehingga Windows PowerShell di runner membangun ulang cache analisis modul tiap kali diluncurkan. Yang terbukti hanya polanya: waktu tes lambat berkelipatan ~12 d, dan tidak terjadi di komputer pemilik.
+
+## Tugas usulan, urut manfaat
+
+Berkas tiap tugas tidak saling tumpang tindih. Waktu dinding CI ditentukan job terlama, jadi T1 dan T2 harus keduanya selesai agar totalnya turun banyak.
+
+| Tugas | Isi | Berkas | Perkiraan hemat |
+|---|---|---|---|
+| T1 | Buktikan dugaan PowerShell di CI (ukur peluncuran dengan lingkungan minimal lawan penuh), lalu perbaiki. Menambah nama ke `SAFE_ENV_NAMES` mengubah apa yang dilihat perintah agent: **butuh persetujuan pemilik**. | `services/agent/executor.py` + tesnya | ~450 d menit-job; shard terlama ~2 menit |
+| T2 | `resetToNewChat` menunggu `[id^=msg-]` sampai batas 15 d (`activity-interaksi.mjs:262`), 8 panggilan × 2 tema. Ganti dengan tanda `initChat` selesai yang benar-benar muncul. Buktikan dulu dengan mencatat waktu; cek pola sama di `chat-16-lanjut-interaksi.mjs:131`. | dua skrip `.mjs` itu | ~200 d dari job desktop |
+| T3 | (a) vitest dipecah 2 shard di CI. (b) checkout tanpa gambar di `docs/` (sparse): `docs/status` + `docs/design` ~890 MB dari ~920 MB pohon kerja. Ada tes yang membaca teks `docs/`, jadi hanya gambar yang dikecualikan. | `.github/workflows/ci.yml`, `scripts/test-all.mjs` | (a) ui ~170 d; (b) ~30 d per job Windows/Linux |
+| T4 | Perbarui `test_durations.json` dari log CI (sesudah T1, karena T1 mengubah durasi). | `services/agent/test_durations.json` | shard terlama ~80 d |
+| T5 | Tes "Ollama mati" memakai penolakan tiruan, bukan koneksi nyata ke port tertutup. Assert tetap sama. | `services/agent/test_local_models.py` | ~6 d |
+| T6 | Ukur biaya import dan environment vitest per berkas (306+ berkas memilih jsdom sendiri); usulkan sesudah ada angka. Jangan mematikan `isolate`. | `apps/ui/vite.config.ts` | belum diketahui |
+
+## Cara mengulang pengukuran
+
+Log CI backend kini memuat `MODUL_DURASI` (semua modul), `MODUL_TERLAMBAT` (25 teratas per shard), dan "Slowest test durations" (25 tes per shard).

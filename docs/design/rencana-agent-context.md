@@ -177,7 +177,7 @@ Daftar tool yang dikirim ke penyedia tidak berubah di tengah percakapan, supaya 
 
 | Bagian | Batas |
 |---|---|
-| `core/` | 400 |
+| `core/` | 600 (termasuk `find.md`; semula 400, dinaikkan pemilik 2026-12-29) |
 | Daftar fitur | 350, paling banyak 30 baris |
 | Satu peran | 150 |
 | Satu gaya atau mode | 80 |

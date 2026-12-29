@@ -1,12 +1,18 @@
-"""Urutan tempelan sesudah prompt dasar giliran chat (31e.5). Kerangka rancangan §4.3: bagian tetap dulu, bagian berubah sesudahnya.
+"""Urutan bagian prompt giliran chat (31e.5, 31e.6). Kerangka rancangan §4.3: bagian tetap dulu, bagian berubah sesudahnya.
 
-``CLASSIC`` adalah urutan lama, dipertahankan byte demi byte. Aturan 15 BELUM dipenuhi olehnya: bagian berubah berada di
-depan bagian tetap. Profil ``lean`` (31e.6) memakai ``stable_first``.
+``CLASSIC`` adalah urutan tempelan lama, dipertahankan byte demi byte. Aturan 15 BELUM dipenuhi olehnya: bagian berubah berada di
+depan bagian tetap. Profil ``lean`` (``AI_CONTEXT_PROFILE=lean``) menyusun seluruh prompt menurut ``LEAN``.
 """
 
 from __future__ import annotations
 
+import os
 from typing import Mapping, Optional
+
+from agent_context.loader import text as rule_text
+
+CORE_MAX_TOKENS = 600  # seluruh core/, termasuk find.md; dinaikkan dari 400 oleh pemilik (2026-12-29)
+CORE_SENT = ("entry", "answer", "act")  # find.md menyuruh memanggil ``open``: dikirim mulai 31e.7
 
 # (nama, tetap). "Tetap" = tidak berubah menurut pesan atau percakapan.
 CLASSIC: tuple[tuple[str, bool], ...] = (
@@ -23,6 +29,37 @@ CLASSIC: tuple[tuple[str, bool], ...] = (
     ("side_chat_no_calc", False),
     ("repair", False),
 )
+
+
+_LEAN_STABLE = ("core", "role", "style", "language", "soul", "persona", "project", "user", "preferences", "environment", "learning")
+_LEAN_CHANGING = (
+    "interview", "plan", "side_chat",  # mode
+    "goal", "global_memory", "team_notes", "bot_memory", "skills", "coding_rules", "terse", "calc",
+    "summary", "stored_files", "file", "current_search", "git", "work_folder", "repair",
+    "datetime",  # selalu paling akhir
+)
+LEAN: tuple[tuple[str, bool], ...] = (*((name, True) for name in _LEAN_STABLE), *((name, False) for name in _LEAN_CHANGING))
+
+
+def context_profile() -> str:
+    """``lean`` atau ``classic`` (bawaan, juga untuk nilai tak dikenal). Belum ada tampilan: untuk pengembangan dan uji."""
+    return "lean" if os.getenv("AI_CONTEXT_PROFILE", "").strip().lower() == "lean" else "classic"
+
+
+def core_text() -> str:
+    return "\n\n".join(rule_text(f"core/{name}") for name in CORE_SENT)
+
+
+def assemble_lean(sections: Mapping[str, Optional[str]]) -> tuple[str, str]:
+    """``(bagian tetap, bagian berubah)`` menurut ``LEAN``; bagian kosong dilewati. Pemanggil menaruh batas cache di antaranya."""
+    unknown = set(sections) - {name for name, _ in LEAN}
+    if unknown:
+        raise KeyError(f"bagian prompt tidak dikenal: {sorted(unknown)}")
+    stable, changing = (
+        "\n\n".join(sections[name].strip() for name, fixed in LEAN if fixed is wanted and (sections.get(name) or "").strip())
+        for wanted in (True, False)
+    )
+    return stable, changing
 
 
 def stable_first(order: tuple[tuple[str, bool], ...]) -> tuple[tuple[str, bool], ...]:

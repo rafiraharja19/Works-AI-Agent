@@ -1,5 +1,6 @@
 """Susun: daftar tool dasar dan isi tempelan prompt giliran (31e.5); urutannya di ``agent_context/assembler.py``."""
 
+import account_memory
 import asyncio
 import bot_kickoff
 import bot_policy as bot_policy_mod
@@ -71,25 +72,6 @@ async def run(st: TurnState, deps: TurnDeps):
     if st.side_chat_mode and st.side_chat_id and not st.incognito:
         st.base_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
 
-    st.prompt = deps.build_prompt(
-        tool_names=[d.name for tool in allowed_tools(st, st.base_tools) for d in tool.function_declarations or []],
-        message=st.message,
-        route=st.route,
-        context=st.context,
-        user_name=st.user_name,
-        file_context=st.file_context,
-        stored_files_text=format_stored_files_block(st.stored_files),
-        account_preferences_text=st.account_preferences_text,
-        web_search_available=deps.web_search_configured(),
-        coding_rules_text=coding_rules.block() if st.rules_applied else "",
-        terse_text=st.terse_text,
-        answer_style=st.style_setting,
-        bot_context=st.bot_prompt_ctx,
-        global_memory_text=st.caps.memory_block,
-        persona_text=st.caps.persona_block,
-        about_text=st.caps.about_block,
-        project_text=st.caps.project_block,
-    )
     blocks: dict[str, str] = {}  # urutannya milik ``agent_context/assembler.py``
     if st.policy is not None and st.policy.bot_id:
         blocks["interview"] = await asyncio.to_thread(bot_kickoff.prompt_block, st.policy.bot_id, run_context.current().conversation_id)
@@ -111,21 +93,46 @@ async def run(st: TurnState, deps: TurnDeps):
     if st.caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
         blocks["learning"] = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
     blocks["skills"] = st.caps.skills_block
+    if st.side_chat_mode:
+        blocks["side_chat"] = side_chat.SIDE_CHAT_INSTRUCTION
+    # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
+    blocks["repair"] = st.repair_block
+    lean = assembler.context_profile() == "lean"
+    lean_arguments = (
+        {"blocks": blocks, "response_language": "" if st.incognito else account_memory.response_language()} if lean else {}
+    )
+    st.prompt = deps.build_prompt(
+        tool_names=[d.name for tool in allowed_tools(st, st.base_tools) for d in tool.function_declarations or []],
+        message=st.message,
+        route=st.route,
+        context=st.context,
+        user_name=st.user_name,
+        file_context=st.file_context,
+        stored_files_text=format_stored_files_block(st.stored_files),
+        account_preferences_text=st.account_preferences_text,
+        web_search_available=deps.web_search_configured(),
+        coding_rules_text=coding_rules.block() if st.rules_applied else "",
+        terse_text=st.terse_text,
+        answer_style=st.style_setting,
+        bot_context=st.bot_prompt_ctx,
+        global_memory_text=st.caps.memory_block,
+        persona_text=st.caps.persona_block,
+        about_text=st.caps.about_block,
+        project_text=st.caps.project_block,
+        **lean_arguments,
+    )
     # Prompt modules berasal dari build_prompt, bukan dari tempelan.
     st.calc_tool_mode = (
         calc_model.tool_enabled() and "calc.interactive" in getattr(st.prompt, "prompt_modules", ())
     )
     st.calc_session = calc_tool.CalcSession(compare_hint=calc_tool.wants_comparison(st.message)) if st.calc_tool_mode else None
-    if st.side_chat_mode:
-        blocks["side_chat"] = side_chat.SIDE_CHAT_INSTRUCTION
-        if st.calc_tool_mode:
+    if not lean:  # lean sudah menaruh tempelan di dalam prompt, sebelum atau sesudah batas cache
+        if st.side_chat_mode and st.calc_tool_mode:
             # Side chat tidak menawarkan tool define_calculation: cegah function call hantu dan token yatim.
             blocks["side_chat_no_calc"] = (
                 "Tool define_calculation TIDAK tersedia di Side Chat: abaikan bagian RUMUS INTERAKTIF, tulis rumus dengan "
                 "$$...$$ dan angka biasa, jangan memakai token [[calc:..]] atau [[val:..]]."
             )
-    # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
-    blocks["repair"] = st.repair_block
-    st.prompt = dataclasses.replace(st.prompt, system_instruction=assembler.assemble(st.prompt.system_instruction, blocks))
+        st.prompt = dataclasses.replace(st.prompt, system_instruction=assembler.assemble(st.prompt.system_instruction, blocks))
     st.telemetry.record_prompt(st.prompt.system_instruction, st.prompt.contents)
     st.telemetry.record_prompt_modules(getattr(st.prompt, "prompt_modules", ()))

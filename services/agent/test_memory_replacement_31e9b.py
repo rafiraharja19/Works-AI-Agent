@@ -92,10 +92,23 @@ STILL_UPDATE = [
     ("The user plays chess.", "The user used to plays chess.", "I used to plays chess"),
     ("Dana manages the user.", "Dana is the former manager who manages the user.", "Dana is the former manager who manages me"),
     ("The user drinks coffee.", "The user doesn’t drinks coffee.", "I doesn’t drinks coffee"),
+    ("Pengguna rapat tim hari Senin.", "Pengguna rapat tim hari Senin, dipindah ke hari Kamis.", "rapat tim hari Senin dipindah ke hari Kamis"),
+    ("Kantor pengguna di Gojek.", "Kantor pengguna pindah dari Gojek ke Tokopedia.", "kantor aku pindah dari Gojek ke Tokopedia"),
+    ("The team meeting is on Monday.", "The team meeting moved from Monday to Thursday.", "the team meeting moved from Monday to Thursday"),
 ]
 
 
 class LearnedReplacementTests(Case):
+    def test_move_and_switch_wording_is_not_an_addition(self):
+        old = "Rapat Senin."
+        words = "pindah dipindah memindahkan ganti diganti berganti berubah diubah menjadi moved changed switched replaced became instead rescheduled"
+        for new in [f"Rapat Senin {word} Kamis." for word in words.split()] + ["Rapat Senin bukan lagi.", "Rapat Senin, dari pagi ke sore.", "Rapat Senin, from 9 to 10."]:
+            with self.subTest(new=new):
+                self.assertFalse(agent_memory.only_adds(new, old))
+        for new in ("Rapat Senin bersama tim pergantian jaga.", "Rapat Senin dari rumah.", "Rapat Senin, kembali ke kantor."):
+            with self.subTest(new=new):
+                self.assertTrue(agent_memory.only_adds(new, old))
+
     def test_an_update_that_only_adds_words_keeps_both_facts(self):
         for old, new, said in ADDS_ONLY:
             with self.subTest(new=new):

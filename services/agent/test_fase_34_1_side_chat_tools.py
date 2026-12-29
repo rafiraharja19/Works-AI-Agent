@@ -666,6 +666,7 @@ class PlanModePerRunAndD8D9D11Tests(unittest.TestCase):
                         message_id=None,
                         tainted_by="web_search",
                     )
+                    learning_turn.flush(idle_seconds=0)  # 31e.9b: tinjauan per sesi
             finally:
                 run_context._current.reset(tok)
         prop = db.row("SELECT status, payload, message_id FROM learning_proposals WHERE conversation_id = ? ORDER BY id DESC LIMIT 1", (self.cid,))
