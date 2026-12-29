@@ -133,3 +133,19 @@ Memakai master key yang sama, jadi bila kuncinya memang berganti, semuanya tidak
   - extend: "Pengguna bermain gitar." + "gitar yang biasa aku mainkan itu gitar akustik"; "Pengguna sedang menulis novel." + "novelku itu ceritanya bergenre misteri"
   - update: "Pengguna biasanya olahraga pagi hari." + "sekarang olahragaku pindah jadi malam hari"; "Pengguna memakai ponsel Android." + "aku sekarang sudah pakai iPhone, bukan Android lagi"
 - Usulan (belum dikerjakan, perlu keputusan): backend menjadikan `update` sebagai usulan bila tidak ada kata lama yang hilang (isi baru hanya menambah).
+
+## Sesi 5 lanjutan: keputusan pemilik "perintah lama + pemeriksaan di kode"
+- Kalimat perintah di `build_prompt` dan tesnya dikembalikan ke versi `main` (perintah baru di atas tidak dipakai). `origin/main` di-merge dulu (#1194, #1195).
+- `agent_memory.only_adds`: `update` yang tidak menghilangkan kata bermakna diperlakukan sebagai `extend` (fakta baru disimpan, yang lama berlaku, tanpa kartu ganti), di ingatan biasa dan baris MEMORY Bot. Tetap `update` bila kata tambahannya negasi, berhenti, batal, dibatalkan, mantan, dulu, stopped, former, "used to", "no longer", atau berakhiran "n't". `memory_save` dengan `replaces` tidak berubah.
+- Uji ulang sekali, 28 x 3: 89 panggilan (84 + 5 ulang setelah galat sementara), 32.379 token masuk, 6.566 keluar, ~US$0,018. Total dua tugas: 285 panggilan, ~US$0,060.
+
+| Perintah lama | Operasi benar | Salah mengganti | 24 percobaan update: otomatis / usulan |
+|---|---|---|---|
+| Jawaban mentah model | 78/84 (92,9%) | 6/84 (7,1%) | - |
+| Hasil akhir, tanpa pemeriksaan (uji pertama) | 78/84 (92,9%) | 6/84 (7,1%) | 14 / 10 |
+| Hasil akhir, dengan pemeriksaan (uji ulang) | 84/84 (100%) | 0/84 (0%) | 14 / 10 |
+
+- Kedua syarat terpenuhi pada soal tetap. Angka mode `standar` dan `agresif` sama. Kesalahan mentah tetap kasus 9 dan 10 (masing-masing 3/3).
+- **Catatan kejujuran:** pemeriksaan dibuat setelah melihat kesalahan pada soal yang sama, jadi 0% bukan ukuran di soal baru. Kasus sisihan tidak diulang.
+- Negasi sudah ada di soal tetap (kasus 7 "no longer", kasus 8 "tidak vegetarian"), tidak ditambah: 6/6 benar, semua diganti otomatis.
+- **Batas diketahui:** perubahan yang masih menyebut nilai lama terbaca sebagai tambahan, mis. "rapat hari Senin, dipindah ke Kamis": kedua ingatan berlaku dan bertentangan. Urutan kata berbeda saja juga disimpan sebagai fakta kedua (mode agresif dapat menggabungkannya).
