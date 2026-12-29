@@ -32,9 +32,9 @@ function Names({ title, names }: { title: string; names: string[] }) {
   return (
     <div className="mt-2">
       <p className="text-footnote text-muted-foreground">{`${title} (${names.length})`}</p>
-      <ul className="font-mono text-footnote">
+      <ul className="font-mono text-footnote md:columns-2 md:gap-x-4">
         {names.map((name) => (
-          <li key={name} className="break-all">
+          <li key={name} className="break-inside-avoid break-all">
             {name}
           </li>
         ))}
