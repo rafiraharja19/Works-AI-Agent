@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UnsavedDialog } from "@/components/file-preview/unsaved-dialog";
-import { discardEdit, unsavedCount } from "@/lib/docx-edit";
+import { discardEdit, startEdit, unsavedCount } from "@/lib/docx-edit";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { FileTab } from "./file-tab";
 import { remembered } from "./remembered";
@@ -222,6 +222,30 @@ describe("mode edit CSV", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByText("CSV files over 5 MB are read-only in Works.")).toBeTruthy();
     expect(files.edit).not.toHaveBeenCalled();
+  });
+
+  it("ditutup tepat setelah tabel tergambar, sebelum effect jalan: dibongkar tanpa error", async () => {
+    const errors: string[] = [];
+    const record = (event: ErrorEvent) => errors.push(event.message);
+    window.addEventListener("error", record);
+    // Di luar act: React harus menjadwalkan commit dan effect sendiri, seperti di aplikasi.
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+    const created = vi.spyOn(document, "createElement");
+    await startEdit(tab.id, PATH, null);
+    const host = created.mock.results[0]!.value as HTMLElement;
+    created.mockRestore();
+    await new Promise<void>((done) => {
+      new MutationObserver((_, observer) => {
+        if (!host.querySelector('[role="grid"]')) return;
+        observer.disconnect();
+        discardEdit(tab.id);
+        done();
+      }).observe(host, { childList: true, subtree: true });
+    });
+    await new Promise((done) => setTimeout(done));
+    vi.unstubAllGlobals();
+    window.removeEventListener("error", record);
+    expect(errors).toEqual([]);
   });
 
   it("hanya menggambar baris yang terlihat pada berkas besar", async () => {
