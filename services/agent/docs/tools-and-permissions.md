@@ -299,7 +299,7 @@ Hanya pada profil `lean`. `open(name)` mengembalikan panduan fitur (`agent_conte
 (`tool_registry.FEATURE_TOOLS`) nama tool-nya yang ditawarkan pada giliran itu. Hanya-baca, tanpa kartu, boleh di Plan, tidak untuk
 subagen, selalu boleh untuk Bot. Fitur yang tersedia diikat per giliran dari daftar tool yang sudah disaring (Plan, kebijakan Bot,
 incognito); panduan artifact tidak ada di Telegram, WhatsApp, dan email. Nama tak dikenal dan fitur yang tidak tersedia dijawab sama
-(`unknown_feature`). Semua tool lain tetap dikirim seperti biasa sampai `use_tool` ada (31e.8).
+(`unknown_feature`). Semua tool lain tetap dikirim seperti biasa sampai daftarnya dikurangi (31e.8c2).
 
 ## Pencarian katalog: `find` (31e.8b, `agent_context/lookup.py`)
 Hanya pada profil `lean`. `find(query, limit)` mencari tool sesuai kebutuhan, tool MCP, skill, dan panduan di katalog `agent_context/registry.py`,
@@ -308,6 +308,18 @@ jenis, asal, satu kalimat. Entri terlarang dijawab persis seperti yang tidak ada
 penanda data tidak tepercaya. Hanya mencari: tidak menjalankan, memuat, atau mengubah apa pun, dan tidak menghubungi server MCP. Tidak untuk
 subagen, selalu boleh untuk Bot. Peringkatnya kata dan padanan Indonesia-Inggris, tanpa kemiripan makna. `find_skill` dan `tool_search`
 tetap berjalan sampai 31e.15. `main` menyuntikkan `registry.build` ke `lookup.catalog` supaya `lookup` tidak ikut lingkaran impor.
+
+## Menjalankan tool yang tidak tampil: `use_tool` (31e.8c1, `agent_context/lookup.py`)
+Hanya pada profil `lean`. `use_tool(name, arguments)` menjalankan tool bawaan atau MCP yang boleh dipakai pada giliran itu, termasuk MCP di balik
+katalog malas. Ia tidak punya jalur izin sendiri: nama dan argumen diurai di loop tool sebelum telemetri, event, kartu, dan dispatch (dan di
+dispatcher untuk pemanggil lain), sehingga mode Plan, kebijakan Bot, amplop jadwal, kanal, hook, kartu izin, aturan "selalu izinkan", penanda
+sumber luar, batas ulang, dan audit bekerja pada tool sebenarnya. Nama `use_tool` hanya tersisa pada riwayat panggilan model dan part hasilnya
+(provider memasangkan lewat nama; kartu menyimpannya sebagai `approval.call_name`).
+
+* Nama tak dikenal, tidak diizinkan, server MCP mati, `use_tool`, `dispatch_action`, dan `ask_user_question` dijawab sama (`tool_unavailable`).
+* Argumen kurang atau salah tipe pada tool yang boleh dipakai dijawab dengan skemanya (`invalid_arguments`) tanpa menjalankannya. Yang diperiksa
+  hanya tipe dan kunci wajib; nilai tetap diperiksa penangan tool.
+* Tidak untuk subagen dan mesin CLI. Daftar "boleh" = deklarasi giliran itu ditambah `registry.reachable`, disuntikkan `main` ke `lookup.reachable`.
 
 ## Katalog tool malas (15.8-b)
 Bila tool MCP yang tersedia melebihi 40 (`WORKS_LAZY_TOOLS_THRESHOLD`), model tidak menerima puluhan deklarasi MCP; ia melihat tiga tool: `tool_search(query)` (nama dan deskripsi singkat),

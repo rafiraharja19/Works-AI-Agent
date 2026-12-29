@@ -15,6 +15,7 @@
     "test_agent_context_loader.py": 0.75,
     "test_agent_context_prompts.py": 8.98,
     "test_agent_context_selector.py": 0.3,
+    "test_agent_context_use_tool.py": 28.0,
     "test_agent_import.py": 3.34,
     "test_agent_runs.py": 1.25,
     "test_agent_runs_api.py": 6.09,

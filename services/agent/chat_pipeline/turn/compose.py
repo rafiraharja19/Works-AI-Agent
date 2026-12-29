@@ -24,7 +24,7 @@ from chat_pipeline.turn.state import TurnDeps, TurnState
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_open import OPEN_TOOL
-from agent_context.lookup import FIND_TOOL
+from agent_context.lookup import FIND_TOOL, USE_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_side_chat import SEND_TO_MAIN_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -72,7 +72,7 @@ async def run(st: TurnState, deps: TurnDeps):
         CALCULATOR_TOOL,
     ]
     if lean:
-        st.base_tools += [OPEN_TOOL, FIND_TOOL]  # 31e.7a/8b: panduan dibuka dan katalog dicari saat perlu
+        st.base_tools += [OPEN_TOOL, FIND_TOOL, USE_TOOL]  # 31e.7a/8b/8c1: panduan, katalog, dan tool yang tidak tampil saat perlu
     if not st.incognito:
         st.base_tools.append(ASK_USER_QUESTION_TOOL)
         st.base_tools.extend(st.caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP

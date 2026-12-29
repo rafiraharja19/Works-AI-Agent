@@ -42,6 +42,7 @@ import steer_inbox
 import tool_output
 from request_context import record_provider_call
 from compaction import prune_tool_results
+from agent_context import lookup
 from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifacts, validate_call as validate_render_call
 from config import GEMINI_API_KEY
 from response_telemetry import (
@@ -1259,6 +1260,10 @@ def _run_agentic_loop(
         model = recovery.model
         attempt_id = recovery.attempt_id
 
+        # 31e.8c1: ``use_tool`` diurai sebelum telemetri, event, kartu, dan dispatch. ``model_parts`` tetap apa adanya (riwayat model).
+        if "use_tool" in declaration_names(tools):
+            function_calls = [lookup.unwrap(call, tools) for call in function_calls]
+
         if telemetry and attempt_id is not None:
             telemetry.finish_generation_attempt(
                 attempt_id,
@@ -1383,7 +1388,12 @@ def _run_agentic_loop(
 
         for call_index, function_call in enumerate(function_calls):
             name = function_call["name"]
+            if "refusal" in function_call:  # 31e.8c1: ``use_tool`` ditolak; tidak ada yang dijalankan
+                render_only = False
+                response_parts.append(tool_result_part(name, function_call["refusal"]))
+                continue
             call_args = dict(function_call["args"] or {})
+            result_name = function_call.get("call_name", name)  # provider memasangkan hasil dengan panggilan lewat nama
             if name in RENDER_TOOL_NAMES and name not in unavailable_dispatch_names:
                 diagram_call = name == "render_diagram"
                 if diagram_call:
@@ -1413,10 +1423,10 @@ def _run_agentic_loop(
                         telemetry.record_render_failure(name)
                 if diagram_call:
                     yield ("__diagram_progress__", False)
-                response_parts.append(tool_result_part(name, render_response))
+                response_parts.append(tool_result_part(result_name, render_response))
                 continue
             render_only = False
-            if name in unavailable_dispatch_names:
+            if name in unavailable_dispatch_names and "call_name" not in function_call:
                 # Penolakan tetap mengikuti urutan panggilan tanpa mencapai dispatcher.
                 response_parts.append(
                     tool_result_part(
@@ -1446,7 +1456,7 @@ def _run_agentic_loop(
                 slot = len(response_parts)
                 response_parts.append(None)
                 for later in function_calls[call_index + 1:]:
-                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Deferred: waiting for approval of the previous action. Call it again if it is still needed."}))
+                    response_parts.append(tool_result_part(later.get("call_name", later["name"]), {"error": "deferred", "message": "Deferred: waiting for approval of the previous action. Call it again if it is still needed."}))
                 paused_question = approval.pop("question")
                 remaining_fallbacks = list(recovery.remaining_fallbacks())
                 resumable_state = {
@@ -1458,7 +1468,8 @@ def _run_agentic_loop(
                     "max_output_tokens": max_output_tokens,
                     "fallback_models": remaining_fallbacks,
                     "fallback_model": remaining_fallbacks[0] if remaining_fallbacks else None,
-                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
+                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts),
+                                 **({"call_name": function_call["call_name"]} if "call_name" in function_call else {})},
                 }
                 yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
@@ -1473,7 +1484,7 @@ def _run_agentic_loop(
             if telemetry:
                 telemetry.record_tool_result()
 
-            response_parts.append(tool_result_part(name, function_response))
+            response_parts.append(tool_result_part(result_name, function_response))
             tool_compression.measure(name, function_response, model)  # 15.10-b: hanya mengukur (mode bayangan); part ke model sudah final dan tidak berubah
 
             if staged is not None:
@@ -1656,7 +1667,7 @@ def resume_agentic_stream(
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
         resumed_artifact = approved_result.pop("__artifact__", None) if isinstance(approved_result, dict) else None  # mis. write_file -> kartu berkas (7.8)
-        parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
+        parts[approval["slot"]] = tool_result_part(approval.get("call_name") or approval["tool"], approved_result)
         tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)

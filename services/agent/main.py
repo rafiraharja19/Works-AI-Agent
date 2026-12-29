@@ -151,7 +151,7 @@ from routers.stt import router as stt_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
 
-lookup.catalog = registry.build  # 31e.8b: katalog disuntikkan supaya ``find`` tidak ikut lingkaran impor
+lookup.catalog, lookup.reachable = registry.build, registry.reachable  # 31e.8b/8c1: disuntikkan supaya ``lookup`` tidak ikut lingkaran impor
 install_log_record_factory()
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",

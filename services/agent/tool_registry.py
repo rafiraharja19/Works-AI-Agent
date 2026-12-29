@@ -113,7 +113,7 @@ _ROWS: tuple[Tool, ...] = (
     Tool("run_tool", UNLISTED, "agent_tools", "skills", "exec", plan=False, keywords="run tool, jalankan tool"),
     # --- alur kerja ---
     Tool("delegate", LOCKED, "delegate", "delegate", keywords="subagent, parallel, paralel", reason="Subagents cannot create more subagents."),
-    Tool("ask_user_question", LOCKED, "interaction", core=True, marks="bot_global", reason="Subagents do not talk to the user directly."),
+    Tool("ask_user_question", LOCKED, "interaction", core=True, marks="bot_global not_via_use_tool", reason="Subagents do not talk to the user directly."),
     Tool("render_*", LOCKED, "artifacts", keywords="table, chart, quiz, diagram, tabel, grafik, kuis",
          reason="Artifacts and diagrams are only for the main model."),
     Tool("todo", LOCKED, "planning", "todo", plan=False, core=True, marks="bot_global",
@@ -129,9 +129,11 @@ _ROWS: tuple[Tool, ...] = (
          marks="approval no_session hide_session taint side_write", reason="External coding agents are started only by the main model, after your approval."),
     Tool("open", LOCKED, "catalog", "open", core=True, marks="bot_always", reason="Features are only opened by the main model."),
     Tool("find", LOCKED, "catalog", "find", core=True, marks="bot_always", reason="The catalog is only searched by the main model."),
+    # Tanpa penangan: diurai menjadi tool sebenarnya sebelum semua penjaga (``agent_context/lookup.resolve``).
+    Tool("use_tool", LOCKED, "catalog", core=True, marks="bot_always not_via_use_tool", reason="Only the main model runs tools this way."),
     Tool("tool_search", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
     Tool("tool_describe", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
-    Tool("dispatch_action", LOCKED, "catalog", marks="mcp_meta", reason="The lazy tool catalog is only for the main model."),
+    Tool("dispatch_action", LOCKED, "catalog", marks="mcp_meta not_via_use_tool", reason="The lazy tool catalog is only for the main model."),
     Tool("execute_code", LOCKED, "coding", "execute_code", "exec", card=True, plan=False, keywords="run code, python, jalankan kode",
          marks="approval no_session hide_session taint side_write", reason="Code is run only by the main model, with your approval."),
     Tool("plugins_list", LOCKED, "capabilities", "plugins", keywords="plugin", reason="The plugin list is only for the main model."),
