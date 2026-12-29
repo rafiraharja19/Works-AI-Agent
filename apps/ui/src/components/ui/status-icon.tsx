@@ -1,13 +1,12 @@
-import { CircleQuestionMark, LoaderCircle, Shield, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleQuestionMark, Shield, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { HTMLAttributes } from "react";
 import { statusLabel, type StatusState } from "@/lib/conversation-status";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<Exclude<StatusState, "idle" | "unread">, LucideIcon> = {
+const ICONS: Record<Exclude<StatusState, "idle" | "unread" | "working">, LucideIcon> = {
   approval: Shield,
   question: CircleQuestionMark,
   failed: TriangleAlert,
-  working: LoaderCircle,
 };
 
 type StatusIconProps = HTMLAttributes<HTMLSpanElement> & {
@@ -25,7 +24,7 @@ type StatusIconProps = HTMLAttributes<HTMLSpanElement> & {
 export function StatusIcon({ state, count = 1, budget, size = "row", still, className, ...rest }: StatusIconProps) {
   if (state === "idle") return null;
   const label = statusLabel(state, count, { budget });
-  const Icon = state === "unread" ? null : ICONS[state];
+  const Icon = state === "unread" || state === "working" ? null : ICONS[state];
   return (
     <span
       {...rest}
@@ -35,7 +34,7 @@ export function StatusIcon({ state, count = 1, budget, size = "row", still, clas
       data-status={state}
       className={cn("status-icon", `status-icon--${state}`, `status-icon--${size}`, still && "status-icon--still", className)}
     >
-      {Icon ? <Icon aria-hidden="true" /> : <span aria-hidden="true" className="status-icon__dot" />}
+      {Icon ? <Icon aria-hidden="true" /> : <span aria-hidden="true" className={state === "working" ? "status-icon__ring" : "status-icon__dot"} />}
     </span>
   );
 }
