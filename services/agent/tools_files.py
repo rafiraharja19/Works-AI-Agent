@@ -358,11 +358,12 @@ def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[d
                 resolved.append(Path(exc.real))  # 21.6-2 (B-F4): ejaan asli, bukan path kanonik berhuruf kecil
                 outside.append(exc.path)
         source, dest = resolved
-        if not source.is_file():
+        away = core.permissions_module.uncontacted  # komputer lain belum disetujui: diperiksa saat ``_do_move`` merencanakan ulang
+        if not away(source) and not source.is_file():
             return None, core._error("source_missing", f"The source is not an existing file: {item['from']}"), []
-        if core.permissions_module.is_link_like(source):
+        if not away(source) and core.permissions_module.is_link_like(source):
             return None, core._error("invalid_arguments", f"Symlinks and junctions are not moved: {item['from']}"), []
-        if dest.exists():
+        if not away(dest) and dest.exists():
             return None, core._error("exists", f"The destination already exists and is not replaced: {item['to']}"), []
         if str(dest).lower() in seen_dest:
             return None, core._error("duplicate_destination", f"Two files go to the same destination: {item['to']}"), []
@@ -377,7 +378,9 @@ def _prepare_move(args: dict) -> dict:
     plan, error, outside = core._plan_moves(args.get("moves"))
     if error or plan is None:
         return error or core._error("invalid_arguments", "The plan is not valid.")
-    total = sum(source.stat().st_size for source, _ in plan)
+    away = core.permissions_module.uncontacted
+    remote = any(away(path) for pair in plan for path in pair)
+    total = sum(source.stat().st_size for source, _ in plan if not away(source))
     listed = len(plan) if outside else 40  # ke luar folder: semua pemindahan harus terbaca di kartu
     lines = [f"{source} -> {dest}" for source, dest in plan[:listed]]
     if len(plan) > listed:
@@ -385,8 +388,10 @@ def _prepare_move(args: dict) -> dict:
     notes = []
     if outside:
         notes.append(f"{len(outside)} path(s) are outside your allowed folders (approving this card allows ONLY this move).")
+    if remote:
+        notes.append("Some files are on another computer on the network: Works looks at them only after you approve.")
     notes.append("Each file is copied first so it can be restored by a rollback." if total <= core.MOVE_CHECKPOINT_MAX_BYTES else f"Total {total // (1024 * 1024)} MB: NO copy for rollback (too large).")
-    summary = f"Move {len(plan)} file(s)" + (" (some outside your allowed folders)" if outside else "")
+    summary = f"Move {len(plan)} file(s)" + (" (some outside your allowed folders)" if outside else "") + (" on another computer on the network" if remote else "")
     clean = {"moves": [{"from": str(source), "to": str(dest)} for source, dest in plan]}  # kartu memakai jalur kanonik yang sudah diperiksa
     return core._too_many_outside("move_files", clean) or core.request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
 
