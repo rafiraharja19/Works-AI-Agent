@@ -252,6 +252,8 @@ def _granted(canonical: str, access: str = "read") -> bool:
 def uncontacted(path: Path | str) -> bool:
     """True bila ``path`` ada di komputer lain yang belum boleh dihubungi: belum disetujui lewat kartu dan bukan di folder yang diizinkan."""
     canonical = audit.normalize(str(path))
+    if canonical.startswith(audit._DEVICE_PREFIXES):
+        return True  # alias perangkat bisa menuju server (``GLOBALROOT\Device\Mup``): tidak pernah dilihat, ``forbidden_reason`` menolaknya
     if not audit.is_network(canonical) or _granted(canonical):
         return False
     return not any(_is_within(canonical, folder["path"]) for folder in audit.list_folders())
@@ -366,7 +368,7 @@ def is_secret_path(path: Path | str) -> bool:
         return True
     try:
         real = audit.real_path(text)  # jalur lokal: sudah realpath; jalur jaringan: olah teks saja
-        if audit.is_network(real) and uncontacted(real):
+        if uncontacted(real):
             return False  # nama sudah diperiksa; tujuan sebenarnya baru dilihat sesudah disetujui
         if real.startswith("\\\\"):
             real = os.path.realpath(text)

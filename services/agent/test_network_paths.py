@@ -114,6 +114,13 @@ class NetworkTests(Base):
         self.assertEqual(calls, [])
         self.check_cards(str(link), links=(link,))
 
+    def test_device_alias_of_a_share_is_not_touched(self):
+        path = "\\\\?\\GLOBALROOT\\Device\\Mup\\nas.invalid\\share\\a.txt"
+        with no_network() as calls:
+            self.assertFalse(permissions.is_secret_path(path))
+            self.assertFalse(permissions.is_protected(path))
+        self.assertEqual(calls, [])
+
     def test_secret_name_on_a_share_is_refused_without_contact(self):
         with no_network() as calls:
             result = self.call("read_file", {"path": SHARE + "\\.env"})

@@ -39,7 +39,7 @@ class FileAccessTests(unittest.TestCase):
         chat_data.set_work_folder(cls.conversation, str(cls.work))
 
     def test_file_in_allowed_folder_is_inside(self):
-        self.assertEqual(ask(self.allowed / "note.txt"), {"inside": True, "forbidden": False, "canonical": True})
+        self.assertEqual(ask(self.allowed / "note.txt"), {"inside": True, "forbidden": False, "canonical": True, "network": False})
 
     def test_work_folder_counts_only_for_its_conversation(self):
         self.assertTrue(ask(self.work / "note.txt", self.conversation)["inside"])
