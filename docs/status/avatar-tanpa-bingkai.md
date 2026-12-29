@@ -16,12 +16,8 @@ Sebelumnya (2026-12-30): 20 avatar baru, 10 avatar lama tanpa latar, [mockup](..
 - Vitest `components/bots` + `tab-meta`: 91 lulus, 0 gagal. Lint: 0 error, 98 warning. Typecheck dan build UI lulus.
 - Python `test_bot_avatars` + `test_bots_teams_store`: 21/21.
 - Electron `35-6g-avatar-interaksi.mjs`: 29/29.
-- Electron `35-6f-avatar-interaksi.mjs`: 23/24. `bot created` gagal karena skrip menunggu layar pertama bot, sedangkan aplikasi membuka chat setup. Belum dijalankan di `origin/main`. Satu run sebelumnya berhenti karena timeout CDP.
+- Electron `35-6f-avatar-interaksi.mjs`: 24/24. Cek `bot created` juga gagal di `origin/main` (`ec1257e3a`, 23/24): sejak 35.6e (`c9cb51a9a`, #1065) Bot baru membuka chat setup. Skrip kini menunggu chat itu.
 
 ## Gambar
 
 [screenshots/35-6g-avatar/](../design/screenshots/35-6g-avatar/)
-
-## Sisa
-
-- Perbarui cek `bot created` di skrip 35.6f (di luar irisan ini).

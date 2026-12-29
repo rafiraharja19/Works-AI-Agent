@@ -277,7 +277,9 @@ try {
   await setTheme("light");
 
   await clickSelector('[data-create-bot-modal] button[type="submit"]');
-  check("bot created", (await gone("[data-create-bot-modal]")) && (await see("[data-bot-first-screen] video")));
+  // Sejak 35.6e (#1065) Bot non-boss membuka chat setup, bukan layar pertama.
+  const setupOpen = () => ev(`Array.from(document.querySelectorAll("button")).some((b) => b.textContent.trim() === "Skip setup")`);
+  check("bot created", (await gone("[data-create-bot-modal]")) && Boolean(await waitFor(setupOpen)));
   check("sidebar shows the moving photo", await see('[data-team-bots="umum"] video'));
 
   // Bertahan setelah muat ulang
