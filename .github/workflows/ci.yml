@@ -92,17 +92,24 @@ jobs:
           print("nama ada di runner:", [n for n in ("LOCALAPPDATA", "PSModulePath", "PSModuleAnalysisCachePath", "APPDATA", "ProgramData") if n in os.environ])
           print("PSModuleAnalysisCachePath=", os.environ.get("PSModuleAnalysisCachePath"))
           def add(*names): return {**base, **{n: os.environ[n] for n in names if n in os.environ}}
-          variants = [("minimal", base), ("+LOCALAPPDATA", add("LOCALAPPDATA")), ("+PSModulePath", add("PSModulePath")),
-                      ("+PSModuleAnalysisCachePath", add("PSModuleAnalysisCachePath")),
-                      ("+ketiganya", add("LOCALAPPDATA", "PSModulePath", "PSModuleAnalysisCachePath")), ("penuh", dict(os.environ)), ("minimal lagi", base)]
-          for command in ("echo hi", "Get-ChildItem | Out-Null"):
-              for label, env in variants:
-                  times = []
-                  for _ in range(3):
-                      start = time.perf_counter()
-                      done = subprocess.run(executor._shell_argv(command), env=env, capture_output=True, timeout=120, stdin=subprocess.DEVNULL)
-                      times.append(f"{time.perf_counter() - start:.2f}({done.returncode})")
-                  print(f"UKUR {command!r} {label}: {' '.join(times)}", flush=True)
+          import shutil
+          source = os.environ["PSModuleAnalysisCachePath"]
+          target = os.path.join(os.environ["LOCALAPPDATA"], "Microsoft", "Windows", "PowerShell", "ModuleAnalysisCache")
+          def state():
+              for p in (source, target):
+                  print("UKUR berkas", p, os.path.getsize(p) if os.path.exists(p) else "tidak ada")
+          def measure(label):
+              for command in ("echo hi", "Get-ChildItem | Out-Null"):
+                  start = time.perf_counter()
+                  done = subprocess.run(executor._shell_argv(command), env=base, capture_output=True, timeout=120, stdin=subprocess.DEVNULL)
+                  print(f"UKUR {command!r} {label}: {time.perf_counter() - start:.2f}({done.returncode})", flush=True)
+          state()
+          measure("minimal sebelum salin")
+          os.makedirs(os.path.dirname(target), exist_ok=True)
+          shutil.copyfile(source, target)
+          state()
+          measure("minimal sesudah salin")
+          measure("minimal sesudah salin, ulang")
       - name: "Tes backend (offline, shard ${{ matrix.shard }}/4)"
         env:
           TEMP: ${{ runner.temp }}
