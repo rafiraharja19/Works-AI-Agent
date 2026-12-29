@@ -111,6 +111,7 @@ class TurnState:
     response_outline: Any = None
     rollout_cohort: Any = None
     route: Any = None
+    shown_names: Any = None  # lean: nama tool yang boleh dideklarasikan (31e.8c2); None = semua
     rules_applied: Any = None
     save_failed: Any = None
     stages: Any = None

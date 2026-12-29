@@ -81,13 +81,13 @@ _ROWS: tuple[Tool, ...] = (
     Tool("process_manage", UNLISTED, "shell", "local", "read", plan=("stop",), keywords="process, server, proses"),
     Tool("view_image", UNLISTED, "files", "local", "read", keywords="image, screenshot, gambar", secret="View", outside="View the image",
          marks="secret_read"),
-    Tool("open_file", LOCKED, "files", "open_file", keywords="attachment, attached file, lampiran", marks="bot_global",
+    Tool("open_file", LOCKED, "files", "open_file", keywords="attachment, attached file, lampiran", marks="bot_global mode_shown",
          reason="Attached files are opened by the main model."),
     # --- web dan hitung ---
     Tool("web_search", SELECTABLE, "web", "web_search", core=True, marks="bot_global"),
     Tool("web_extract", UNLISTED, "web", "local", "read", core=True),
     Tool("calculate", SELECTABLE, "math", "calculator", core=True, marks="bot_global"),
-    Tool("define_calculation", LOCKED, "math", keywords="formula, simulation, rumus, simulasi", marks="bot_global",
+    Tool("define_calculation", LOCKED, "math", keywords="formula, simulation, rumus, simulasi", marks="bot_global mode_shown",
          reason="Interactive formulas are only for the main model."),
     # --- memori dan profil ---
     Tool("memory_search", SELECTABLE, "memory", "memory", core=True),
@@ -163,8 +163,8 @@ _ROWS: tuple[Tool, ...] = (
     Tool("mcp", RESERVED, "catalog"),
     Tool("mcp_call", RESERVED, "catalog", effect="exec", secret="Open or upload in the browser", marks="approval"),
     # --- di luar katalog subagent ---
-    Tool("propose_plan", INTERNAL, "planning", "plan", card=True, keywords="plan, rencana", marks="approval no_session hide_session bot_global"),
-    Tool("send_to_main", INTERNAL, "messaging", "side", keywords="side chat, main chat", marks="bot_global"),
+    Tool("propose_plan", INTERNAL, "planning", "plan", card=True, keywords="plan, rencana", marks="approval no_session hide_session bot_global mode_shown"),
+    Tool("send_to_main", INTERNAL, "messaging", "side", keywords="side chat, main chat", marks="bot_global mode_shown"),
     Tool("request_secret", INTERNAL, "vault", "secret", card=True, plan=False, keywords="api key, token, secret", marks="input_card bot_global"),
     Tool("request_connection", INTERNAL, "capabilities", "connect", card=True, plan=False, keywords="connect, integration, sambungkan", marks="input_card bot_global"),
     Tool("generate_image", INTERNAL, "media", plan=False),  # tidak dideklarasikan; tetap diblokir di Plan seperti sebelumnya
@@ -193,6 +193,10 @@ FEATURE_TOOLS: dict[str, tuple[str, ...]] = {
     "connection": ("request_connection", "request_secret"),
     "delegate": ("delegate",),
 }
+
+
+# Kunci di ``RunContext.outcome`` dan state kartu izin: nama yang dideklarasikan ke model (31e.8c2, ``tools_open.narrow``).
+SHOWN_KEY = "shown_tools"
 
 
 def marked(mark: str) -> tuple[str, ...]:
