@@ -1,0 +1,241 @@
+"""31e.6: profil ``lean`` (aturan ringkas berbahasa Inggris). ``classic`` dijaga rekaman 31e.4 dan 31e.5.
+
+Rekaman ``lean`` memakai skenario yang sama dengan rekaman 31e.4 (semua peran, mode, dan kanal, subagen, cabang build_prompt)
+dengan ``AI_CONTEXT_PROFILE=lean``. Ganti hanya bila teks ``lean`` SENGAJA berubah, dengan alasan di commit:
+    python test_agent_context_lean.py --record
+"""
+
+from __future__ import annotations
+
+import difflib
+import gzip
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import account_memory
+import prompt_builder
+import test_agent_context_prompts as recording
+from agent_context import assembler, documents, loader
+from providers.common import CACHE_BOUNDARY
+from schemas import ContextResult, FileContext, RouteResult
+
+HERE = Path(__file__).resolve().parent
+RECORDING = HERE / "evaluation" / "prompt_recording_lean_31e6.json.gz"
+LEAN = {"AI_CONTEXT_PROFILE": "lean"}
+LIMITS = {"roles/": 150, "styles/": 80, "modes/": 80, "language/": 80}
+RULE_FILES = (
+    "core/entry", "core/answer", "core/act", "core/find",
+    "styles/short", "styles/balanced", "styles/detailed",
+    "modes/plan", "modes/side-chat", "modes/first-chat",
+    "language/fixed", "roles/bot",
+)
+BOT = {
+    "bot_id": "bot-x", "bot_name": "Peneliti", "team_name": "Tim Uji", "team_id": "tim-x", "bot_role": "analis",
+    "bot_soul": "SOUL-TEXT", "team_notes": "TEAM-NOTES", "bot_memory": "BOT-MEMORY",
+}
+
+
+def build(message: str = "halo", *, summary=None, history=(), **kwargs):
+    with mock.patch.dict(os.environ, LEAN):
+        return prompt_builder.build_prompt(
+            message,
+            RouteResult(intent="chat", complexity="simple", model="model-uji"),
+            ContextResult(recent_history=list(history), summary=summary),
+            **kwargs,
+        )
+
+
+def stable(result) -> str:
+    return result.system_instruction.split(CACHE_BOUNDARY)[0]
+
+
+def changing(result) -> str:
+    return result.system_instruction.split(CACHE_BOUNDARY)[1]
+
+
+class RuleSizeTests(unittest.TestCase):
+    def test_every_lean_rule_file_exists(self):
+        for name in RULE_FILES:
+            self.assertIn(name, loader.RULES)
+
+    def test_core_fits_the_limit_including_find(self):
+        sizes = {name: documents.estimate_tokens(rule.body) for name, rule in loader.RULES.items() if name.startswith("core/")}
+        self.assertEqual(assembler.CORE_MAX_TOKENS, 600)  # pemilik, 2026-12-29
+        self.assertLessEqual(sum(sizes.values()), assembler.CORE_MAX_TOKENS, sizes)
+
+    def test_each_rule_fits_the_limit_of_its_kind(self):
+        for name, rule in loader.RULES.items():
+            for prefix, limit in LIMITS.items():
+                if name.startswith(prefix):
+                    self.assertEqual(rule.max_tokens, limit, name)
+                    self.assertLessEqual(documents.estimate_tokens(rule.body), limit, name)
+
+
+class ProfileTests(unittest.TestCase):
+    def test_classic_is_the_default_and_unknown_values_fall_back(self):
+        for value, expected in (("", "classic"), ("classic", "classic"), ("ringkas", "classic"), (" Lean ", "lean")):
+            with mock.patch.dict(os.environ, {"AI_CONTEXT_PROFILE": value}):
+                self.assertEqual(assembler.context_profile(), expected, value)
+
+    def test_response_language_reads_the_account_preference(self):
+        for values, expected in (({}, ""), ({"response_language": "id"}, "Indonesian"), ({"response_language": "en"}, "English")):
+            with mock.patch.object(account_memory.AccountMemory, "active_values", return_value=values):
+                self.assertEqual(account_memory.response_language(), expected)
+        with mock.patch.object(account_memory.AccountMemory, "active_values", side_effect=RuntimeError("rusak")):
+            self.assertEqual(account_memory.response_language(), "")
+
+
+class AssemblyTests(unittest.TestCase):
+    def test_core_opens_every_prompt_and_find_waits_for_open(self):
+        for message in ("halo", "dosis obat ini untuk anak berapa?", "hitung 12% dari 850000"):
+            result = build(message)
+            self.assertTrue(result.system_instruction.startswith(assembler.core_text()), message)
+            self.assertIn("health, safety, law, or money", stable(result))
+            self.assertNotIn("`open`", result.system_instruction)
+            self.assertEqual(result.prompt_version, "lean-1")
+
+    def test_nothing_before_the_cache_boundary_changes_with_the_message(self):
+        preferences = account_memory.render_preferences_block({"response_length": "short", "response_language": "en"})
+        messages = ("halo", "dosis obat ini untuk anak berapa?", "hitung 12% dari 850000", "apa berita terbaru hari ini?", "jelaskan secara rinci")
+        prefixes = {
+            stable(build(message, account_preferences_text=preferences, answer_style="short", bot_context=BOT, terse_text="TERSE",
+                         response_language="English"))
+            for message in messages
+        }
+        self.assertEqual(len(prefixes), 1)
+        only = prefixes.pop()
+        self.assertEqual(build("halo", account_preferences_text=preferences).stable_prefix_chars, len(stable(build("halo", account_preferences_text=preferences))))
+        self.assertNotIn("TERSE", only)
+
+    def test_fixed_sections_come_first_then_changing_ones_and_the_date_is_last(self):
+        result = build(
+            "halo", bot_context=BOT, persona_text="PERSONA", project_text="PROJECT", about_text="ABOUT", user_name="Uji",
+            answer_style="balanced", summary="SUMMARY", global_memory_text="GLOBAL", stored_files_text="STORED", coding_rules_text="CODING",
+            blocks={"environment": "ENVIRONMENT", "plan": "x", "goal": "GOAL", "work_folder": "WORKFOLDER", "skills": "SKILLS",
+                    "discipline": "DISCIPLINE", "repair": "REPAIR", "git": "GITLINE", "learning": "LEARNING"},
+        )
+        fixed = ["You are Works", "You are Peneliti, a Bot", "Style: balanced.", "SOUL-TEXT", "PERSONA", "PROJECT", "ENVIRONMENT"]
+        moving = ["Mode: plan.", "GOAL", "GLOBAL", "TEAM-NOTES", "BOT-MEMORY", "SKILLS", "CODING", "SUMMARY", "STORED", "GITLINE",
+                  "WORKFOLDER", "REPAIR", "Current date/time"]
+        for text, markers in ((stable(result), fixed), (changing(result), moving)):
+            positions = [text.index(marker) for marker in markers]
+            self.assertEqual(positions, sorted(positions), markers)
+        self.assertIn("Ask the owner only when", stable(result))
+        self.assertTrue(stable(result).endswith("\n\n"))  # penyedia membuang penanda: kedua bagian tidak boleh menempel
+        self.assertTrue(result.system_instruction.splitlines()[-1].startswith("Current date/time"))
+        self.assertNotIn("DISCIPLINE", result.system_instruction)  # isinya ada di core/act.md
+
+    def test_one_style_is_sent_and_balanced_is_the_default(self):
+        for setting, expected in (("", "balanced"), ("short", "short"), ("balanced", "balanced"), ("detailed", "detailed")):
+            text = stable(build("jelaskan vaksin", answer_style=setting))
+            for name in ("short", "balanced", "detailed"):
+                self.assertEqual(loader.text(f"styles/{name}") in text, name == expected, (setting, name))
+
+    def test_response_language(self):
+        preferences = account_memory.render_preferences_block({"response_language": "id", "default_currency": "IDR"})
+        same = stable(build(account_preferences_text=preferences))
+        self.assertIn("Reply in the language of the user's message", same)
+        self.assertNotIn("Answer language setting", same)
+        fixed = stable(build(account_preferences_text=preferences, response_language="Indonesian"))
+        self.assertIn(loader.render("language/fixed", language="Indonesian"), fixed)
+        self.assertIn("unless the user asks for another", fixed)  # permintaan di pesan tetap menang
+        self.assertNotIn("- bahasa jawaban", fixed)
+        self.assertIn("- default currency: IDR", fixed)
+
+    def test_modes_use_the_english_rule_in_the_changing_part(self):
+        for name, rule in (("interview", "modes/first-chat"), ("plan", "modes/plan"), ("side_chat", "modes/side-chat")):
+            result = build(blocks={name: "TEKS LAMA"})
+            self.assertIn(loader.text(rule), changing(result))
+            self.assertNotIn(loader.text(rule), stable(result))
+            self.assertNotIn("TEKS LAMA", result.system_instruction)
+        self.assertNotIn("Mode:", build().system_instruction)
+
+    def test_side_chat_keeps_the_calculator_but_drops_its_formula_guide(self):
+        message = "hitung cicilan pinjaman 50 juta bunga 1% per bulan selama 24 bulan"
+        main, side = build(message), build(message, blocks={"side_chat": "x"})
+        self.assertEqual(main.prompt_modules, ("calc.interactive",))
+        self.assertEqual(side.prompt_modules, ("calc.interactive",))
+        self.assertGreater(len(changing(main)), len(changing(side)))
+
+    def test_tools_are_still_chosen_from_a_plan_but_rich_shape_checks_stay_off(self):
+        plan = build("jelaskan cara kerja vaksin").response_plan
+        self.assertIsNotNone(plan)
+        self.assertNotEqual(plan.depth_policy, "rich")
+
+    def test_no_search_is_said_only_when_the_message_needs_it(self):
+        warning = loader.text("classic/runtime-current-no-search")
+        self.assertIn(warning, changing(build("apa berita terbaru hari ini?", web_search_available=False)))
+        self.assertNotIn(warning, build("halo", web_search_available=False).system_instruction)
+        self.assertNotIn(warning, build("apa berita terbaru hari ini?").system_instruction)
+
+    def test_file_and_empty_parts(self):
+        empty = build().system_instruction
+        for absent in ("No summary available", "No file was provided", "STORED FILES", "<global_memory>"):
+            self.assertNotIn(absent, empty)
+        with_file = build(file_context=FileContext(available=True, name="laporan.pdf", mime_type="application/pdf"))
+        self.assertIn("laporan.pdf", changing(with_file))
+
+
+# ------------------------------------------------------------------ rekaman
+
+def _record() -> dict[str, str]:
+    return recording.record_current(extra_env=LEAN)
+
+
+class LeanRecordingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.actual = _record()
+        cls.expected = recording._load(RECORDING)
+        # "cek/", "repair/", dan "teks/" = potongan classic yang dipanggil langsung, bukan prompt yang dikirim.
+        cls.sent = {name: text for name, text in cls.actual.items() if not name.startswith(("cek/", "repair/", "teks/"))}
+
+    def test_prompts_are_byte_identical(self):
+        self.assertEqual(sorted(self.actual), sorted(self.expected))
+        different = [name for name in self.expected if self.actual[name] != self.expected[name]]
+        if different:
+            name = different[0]
+            diff = difflib.unified_diff(self.expected[name].splitlines(), self.actual[name].splitlines(), "rekaman", "sekarang", lineterm="", n=2)
+            self.fail(f"{len(different)} dari {len(self.expected)} prompt berbeda; contoh {name}:\n" + "\n".join(list(diff)[:40]))
+
+    def test_core_is_in_every_role_mode_and_channel(self):
+        core = assembler.core_text()
+        groups = {name.split("/")[0] for name in self.sent}
+        self.assertLessEqual(
+            {"chat", "side", "desktop", "plan", "telegram", "whatsapp", "jadwal", "bot", "bos", "bot-jadwal", "subagen", "build"}, groups,
+        )
+        self.assertEqual([name for name, text in self.sent.items() if core not in text], [])
+
+    def test_no_classic_base_prompt_is_sent(self):
+        marker = prompt_builder.BASE_SYSTEM_PROMPT.splitlines()[0]
+        self.assertEqual([name for name, text in self.sent.items() if marker in text], [])
+
+    def test_modes_and_roles_reach_the_model(self):
+        for prefix, rule in (("plan/", "modes/plan"), ("side/", "modes/side-chat")):
+            names = [name for name in self.sent if name.startswith(prefix)]
+            self.assertTrue(names)
+            self.assertEqual([name for name in names if loader.text(rule) not in self.sent[name]], [], rule)
+        for prefix in ("bot/", "bos/", "bot-jadwal/"):
+            names = [name for name in self.sent if name.startswith(prefix)]
+            self.assertEqual([name for name in names if "a Bot in Works. Team: Tim Uji." not in self.sent[name]], [], prefix)
+
+    def test_prefix_of_plain_chats_is_the_same_for_every_message(self):
+        prefixes = {text.split(CACHE_BOUNDARY)[0] for name, text in self.sent.items() if name.startswith("chat/")}
+        self.assertEqual(len(prefixes), 1)
+
+
+def _save() -> None:
+    recorded = _record()
+    RECORDING.write_bytes(gzip.compress(json.dumps(recording._pack(recorded), ensure_ascii=False).encode("utf-8"), mtime=0))
+    print(len(recorded), "prompt direkam ->", RECORDING.name, RECORDING.stat().st_size, "byte")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--record"]:
+        _save()
+    else:
+        unittest.main()

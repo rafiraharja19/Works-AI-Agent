@@ -21,10 +21,11 @@ import os
 import hashlib
 import re
 import json
+from dataclasses import replace
 from datetime import datetime
 
 from providers.common import CACHE_BOUNDARY
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 from schemas import (
     RouteResult,
@@ -34,6 +35,7 @@ from schemas import (
     ResponsePlan,
 )
 from secret_redaction import redact_secrets
+import account_memory
 import agent_memory
 import bot_memory
 import calc_model
@@ -52,7 +54,7 @@ from response_planner import (
     response_planner_enabled,
 )
 from response_profile import resolve_answer_style
-from agent_context import documents
+from agent_context import assembler, delivery, documents
 from agent_context.loader import render as render_rule, text as rule_text
 
 
@@ -666,6 +668,74 @@ def memory_sections(global_memory_text: str, bot_context: Any, message: str, can
     return [_format_global_memory(global_memory_text), _format_team_notes(bot_context, message, can_search), _format_bot_memory(bot_context, message, can_search)]
 
 
+# ============================================================
+# PROFIL LEAN (31e.6)
+# ============================================================
+
+_LEAN_PROMPT_VERSION = "lean-1"
+_LEAN_MODES = {"interview": "modes/first-chat", "plan": "modes/plan", "side_chat": "modes/side-chat"}
+
+
+def _lean_role(bot_context: Any) -> str:
+    if bot_context is None or not _bot_ctx_field(bot_context, "bot_id"):
+        return ""
+    return delivery.standing_rules(
+        "bot",
+        bot_name=bot_memory.escape_attr(_bot_ctx_field(bot_context, "bot_name") or "Bot"),
+        team_name=bot_memory.escape_attr(_bot_ctx_field(bot_context, "team_name") or _bot_ctx_field(bot_context, "team_id") or "umum"),
+    )
+
+
+def _lean_prompt(
+    message: str,
+    route: RouteResult,
+    context: ContextResult,
+    response_plan: Optional[ResponsePlan],
+    blocks: Mapping[str, Optional[str]],
+    sections: Dict[str, str],
+    web_search_available: bool,
+) -> PromptResult:
+    """``sections`` = bagian yang sudah dibentuk ``build_prompt``; ``blocks`` = tempelan giliran dari ``compose``.
+
+    ``response_plan`` hanya memilih tool dan menjaga gerbang keamanan, sama seperti ``classic``; teksnya tidak dikirim.
+    """
+    sections = {"core": assembler.core_text(), **sections, **blocks}
+    for name, rule in _LEAN_MODES.items():
+        sections[name] = rule_text(rule) if blocks.get(name) else ""
+    sections.pop("discipline", None)  # sudah ada di core/act.md
+
+    prompt_modules: tuple = ()
+    if calc_model.wants_calc(message, route):
+        prompt_modules = ("calc.interactive",)  # tool kalkulasi sama seperti classic
+        if not blocks.get("side_chat"):  # side chat tidak menawarkan define_calculation
+            directive, guide = (
+                (calc_model.TOOL_PLAN_DIRECTIVE, calc_model.TOOL_PROMPT_TEXT)
+                if calc_model.tool_enabled()
+                else (calc_model.PLAN_DIRECTIVE, calc_model.PROMPT_TEXT)
+            )
+            sections["calc"] = f"{directive.strip()}\n\n{guide.strip()}"
+
+    needs_current = _has_temporal_signal(message) or getattr(response_plan, "currentness", "") == "current_required"
+    if needs_current and not web_search_available:
+        sections["current_search"] = rule_text("classic/runtime-current-no-search")
+    sections["datetime"] = _format_datetime_line()
+
+    stable_part, changing_part = assembler.assemble_lean(sections)
+    stable_part += "\n\n"  # penyedia membuang penanda batas: kedua bagian tidak boleh menempel
+    system_instruction = stable_part + CACHE_BOUNDARY + changing_part
+    return PromptResult(
+        system_instruction=system_instruction,
+        stable_prefix_chars=len(stable_part),
+        contents=_build_contents_payload(history=context.recent_history, message=message),
+        # depth_policy bukan "rich": cek bentuk jawaban (dan perbaikan lewat model) tidak menagih yang tidak pernah diminta.
+        response_plan=replace(response_plan, depth_policy="lean") if response_plan is not None else None,
+        response_outline=None,
+        prompt_version=_LEAN_PROMPT_VERSION,
+        prompt_hash=hashlib.sha256(system_instruction.encode("utf-8")).hexdigest(),
+        prompt_modules=prompt_modules,
+    )
+
+
 def build_prompt(
     message: str,
     route: RouteResult,
@@ -687,6 +757,8 @@ def build_prompt(
     project_text: str = "",
     tool_names: Iterable[str] = (),
     answer_style: str = "",
+    blocks: Optional[Mapping[str, Optional[str]]] = None,
+    response_language: str = "",
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -768,6 +840,7 @@ def build_prompt(
         else ""
     )
 
+    style_setting = answer_style
     # 31c.4: kosong = pemanggil tanpa gaya (perilaku lama). Topik berisiko tinggi tidak pernah diringkas.
     if answer_style:
         answer_style = "" if _risk_groups(message) else resolve_answer_style(message, bot_style=answer_style)
@@ -793,6 +866,31 @@ def build_prompt(
         if planner_active
         else None
     )
+    if assembler.context_profile() == "lean":
+        # Sebelum batas cache tidak boleh ada yang berubah per pesan: gaya = pengaturan (core menjaga topik berisiko),
+        # dan baris panjang serta bahasa jawaban diganti berkas aturannya.
+        preferences = account_memory.drop_answer_length(account_preferences_text)
+        if response_language:
+            preferences = account_memory.drop_answer_length(preferences, "response_language")
+        sections = {
+            "role": _lean_role(bot_context),
+            "style": rule_text(f"styles/{style_setting if style_setting in ('short', 'detailed') else 'balanced'}"),
+            "language": render_rule("language/fixed", language=response_language) if response_language else "",
+            "soul": _format_bot_soul(bot_context),
+            "persona": persona_text,
+            "project": project_text,
+            "user": f"{user_name_line}{about_section}",
+            "preferences": preferences,
+            "global_memory": _format_global_memory(global_memory_text),
+            "team_notes": _format_team_notes(bot_context, message, can_search),
+            "bot_memory": _format_bot_memory(bot_context, message, can_search),
+            "coding_rules": coding_rules_text,
+            "terse": terse_text,
+            "summary": summary_context if (context.summary or "").strip() else "",
+            "stored_files": stored_files_section,
+            "file": file_context_text if file_context and file_context.available else "",
+        }
+        return _lean_prompt(message, route, context, response_plan, blocks or {}, sections, web_search_available)
     base_system_prompt = (
         (RICH_BASE_SYSTEM_PROMPT if rich_active else BASE_SYSTEM_PROMPT)
         if planner_active

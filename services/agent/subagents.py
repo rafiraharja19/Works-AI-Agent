@@ -29,7 +29,7 @@ import skill_requirements
 import tool_registry
 import untrusted
 import work_mode
-from agent_context import delivery, handoff
+from agent_context import assembler, delivery, handoff
 from tool_activity import ActivityTracker
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -702,6 +702,8 @@ def run_subagent(
         lend = bool(lazy) and "use_skill" not in tool_names  # pembuka skill profil saja, bukan izin baru
         allowed = tool_names + ["use_skill"] if lend else tool_names
         system = profile["instruction"] + "\n\n" + delivery.standing_rules("subagent")
+        if assembler.context_profile() == "lean":
+            system = assembler.core_text() + "\n\n" + system  # aturan 4: core/ juga untuk subagen
         if lazy:
             system += "\n\nAvailable skills:\n" + "\n".join(f"- {name}: {about}" for name, about in lazy.items())
         index = _declaration_index()

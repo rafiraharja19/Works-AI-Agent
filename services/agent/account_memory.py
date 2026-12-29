@@ -463,10 +463,23 @@ def render_preferences_block(values: dict[str, str]) -> str:
     )
 
 
-def drop_answer_length(block: str) -> str:
-    """31c.4: buang baris "Answer length" dari blok preferensi saat Bot/Team menimpanya; blok tanpa butir lain = kosong."""
+def response_language() -> str:
+    """Bahasa jawaban tetap dari preferensi akun (rancangan §4.8); "" = sama dengan pesan (bawaan) atau tidak bisa dibaca."""
 
-    prefix = f"- {ALLOWED_KEYS['response_length'].label.lower()}: "
+    if not enabled():
+        return ""
+    try:
+        value = AccountMemory().active_values().get("response_language", "")
+    except Exception:  # noqa: BLE001 - preferensi tidak boleh menggagalkan chat
+        logger.warning("response language unreadable; skipping", exc_info=True)
+        return ""
+    return _VALUE_TEXT["response_language"].get(value, "")
+
+
+def drop_answer_length(block: str, key: str = "response_length") -> str:
+    """31c.4: buang baris preferensi ``key`` (bawaan: panjang jawaban) saat sudah diatur di tempat lain; tanpa butir lain = kosong."""
+
+    prefix = f"- {ALLOWED_KEYS[key].label.lower()}: "
     kept = [line for line in block.split("\n") if not line.startswith(prefix)]
     return "\n".join(kept) if any(line.startswith("- ") for line in kept) else ""
 
