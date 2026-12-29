@@ -124,7 +124,7 @@ def _record(kind: str, decision: str, summary: str, path: str, access: str, conv
 def snapshot(conn: Any) -> tuple[list[dict[str, str]], dict[str, str], dict[str, set[tuple[str, str]]]]:
     """Izin yang berlaku SEBELUM database ditimpa; yang tidak terbaca dianggap tidak ada."""
     try:
-        grants = [{"path": path, "access": access} for path, access in conn.execute("SELECT path, access FROM allowed_folders")]
+        grants = [{"path": audit.stored(path), "access": access} for path, access in conn.execute("SELECT path, access FROM allowed_folders")]
     except sqlite3.Error:
         grants = []
     try:

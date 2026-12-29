@@ -116,7 +116,7 @@ def check_folder(raw: str) -> Optional[str]:
     # UNC/device ditolak SEBELUM menyentuh disk: jalur dari model tidak boleh memicu akses jaringan (SMB).
     if unified.startswith("//") or ".." in unified.split("/") or not os.path.isabs(raw):
         return None
-    real = os.path.realpath(raw)
+    real = audit.real_path(raw)
     canonical = audit.normalize(real)
     if canonical.startswith(("\\\\", "//")):
         return None
