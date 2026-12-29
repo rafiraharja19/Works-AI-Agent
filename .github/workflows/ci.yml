@@ -64,6 +64,17 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
+        with: &checkout
+          # Tanpa gambar di docs/ (~890 MB); teksnya tetap ada karena tes membacanya.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/**/*.png
+            !/docs/**/*.jpg
+            !/docs/**/*.jpeg
+            !/docs/**/*.gif
+            !/docs/**/*.webp
+            !/docs/**/*.pdf
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
@@ -94,12 +105,19 @@ jobs:
           TMP: ${{ runner.temp }}
         run: node scripts/test-all.mjs backend --shard ${{ matrix.shard }}/4
 
+  # Jumlah shard = panjang matrix (job-total), jadi tidak ada bagian vitest yang bisa hilang diam-diam.
   ui:
+    name: ui (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
+        with: *checkout
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -112,8 +130,11 @@ jobs:
           key: node-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - name: Siapkan node_modules
         run: python3 scripts/ci_prepare.py node
-      - name: "UI (typecheck, lint, vitest)"
-        run: node scripts/test-all.mjs ui
+      - name: "UI (typecheck, lint)"
+        if: matrix.shard == 1
+        run: node scripts/test-all.mjs typecheck lint
+      - name: "UI (vitest, shard ${{ matrix.shard }}/${{ strategy.job-total }})"
+        run: node scripts/test-all.mjs vitest --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
   desktop:
     needs: changes
@@ -121,6 +142,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with: *checkout
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
