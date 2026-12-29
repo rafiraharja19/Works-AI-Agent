@@ -206,7 +206,6 @@
   --duration-composer: 180ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-spin: linear; /* putaran tanpa henti: kecepatan tetap (36.0h) */
   /* L7.2: `transition-colors`/`transition-opacity` tanpa durasi eksplisit memakai token, bukan 150 ms + kurva bawaan Tailwind. */
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
@@ -821,23 +820,20 @@ svg.lucide {
 .status-icon--badge-team,
 .status-icon--badge-bot {
   position: absolute;
-  border-radius: var(--radius-full);
-  background: var(--status-row);
+  right: -0.25rem;
+  bottom: -0.25rem;
 }
+/* 3 px: rail yang bergulir memotong tonjolan yang lebih besar. */
 .status-icon--badge-team {
-  right: -0.3125rem;
-  bottom: -0.3125rem;
-  width: 1.125rem;
-  height: 1.125rem;
+  right: -0.1875rem;
+  bottom: -0.1875rem;
 }
+.status-icon--badge-team,
 .status-icon--badge-team svg {
   width: 0.9375rem;
   height: 0.9375rem;
 }
-.status-icon--badge-bot {
-  right: -0.375rem;
-  bottom: -0.375rem;
-}
+.status-icon--badge-bot,
 .status-icon--badge-bot svg {
   width: 0.8125rem;
   height: 0.8125rem;
@@ -850,7 +846,15 @@ svg.lucide {
   color: var(--status-danger-text);
 }
 .status-icon--working {
-  color: var(--muted);
+  color: var(--status-success-text);
+  /* Orca `.spinner-layer-bounds`: cincin berputar tidak membuat lapisan sebesar panel. */
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+/* Di atas avatar berwarna: hijau cerah (keputusan pemilik), juga pada kontras tinggi. */
+.status-icon--badge-team.status-icon--working,
+.status-icon--badge-bot.status-icon--working {
+  color: var(--status-success);
 }
 .status-icon--approval path,
 .status-icon--question circle,
@@ -868,8 +872,19 @@ svg.lucide {
   border-radius: var(--radius-full);
   background: var(--status-info-text);
 }
-.status-icon--working svg {
-  animation: status-spin var(--duration-status-spin) var(--ease-spin) infinite;
+/* Cincin "working" dari Orca (MIT, stablyai/orca): jalur samar 25% + busur atas, 12 langkah per detik. */
+.status-icon__ring {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border: 1.75px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: var(--radius-full);
+  animation: status-spin var(--duration-status-spin) steps(12, end) infinite;
+}
+.status-icon--badge-bot .status-icon__ring {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border-width: 1.5px;
 }
 .status-icon--approval svg {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
@@ -948,9 +963,15 @@ svg.lucide {
 :root[data-motion="reduced"] .status-icon * {
   animation: none;
 }
+:root[data-motion="reduced"] .status-icon__ring {
+  border-color: currentColor;
+}
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .status-icon * {
     animation: none;
+  }
+  :root:not([data-motion="full"]) .status-icon__ring {
+    border-color: currentColor;
   }
 }
 

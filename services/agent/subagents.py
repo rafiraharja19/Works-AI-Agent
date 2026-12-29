@@ -27,6 +27,7 @@ from typing import Any, Callable, Optional
 
 import run_context
 import skill_requirements
+from bot_memory import neutralize
 import tool_registry
 import untrusted
 import work_mode
@@ -479,7 +480,7 @@ def _openable_skills(names: list[str]) -> dict[str, str]:
             skills_store.load(name, count=False)
             row = skills_store.get(name)
             if row and not row.get("disable_model_invocation") and skills_store.requirements_status(row)["met"]:
-                openable[name] = " ".join(str(row["description"]).split())
+                openable[name] = " ".join(neutralize(row["description"]).split())
         except skills_store.SkillError:
             continue
     return openable
