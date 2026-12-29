@@ -109,7 +109,7 @@ export function CardButton({ line = CARD_LINE, className, ...props }: ComponentP
 }
 
 // Baris menjorok sendiri (mx-5), bukan lewat padding badan kartu: isi tulisan tangan yang sudah berpadding tidak jadi ganda.
-const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-callout first:border-t-0";
+export const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-callout first:border-t-0";
 
 /**
  * Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 1 px di atas kecuali baris pertama.
