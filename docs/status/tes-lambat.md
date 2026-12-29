@@ -101,3 +101,19 @@ Sisa: `test_cli_channel_cards` lambat bukan karena PowerShell (belum diselidiki)
 ## Cara mengulang pengukuran
 
 Log CI backend kini memuat `MODUL_DURASI` (semua modul), `MODUL_TERLAMBAT` (25 teratas per shard), dan "Slowest test durations" (25 tes per shard).
+
+## Hasil T4 dan T5 (PR #1212, 2026-12-29)
+
+Sebelum: run `main` 52557198983. Sesudah: run PR 52561726778. Detik per job (dalam kurung jumlah waktu modul).
+
+| Job | Sebelum | Sesudah |
+|---|---|---|
+| backend 1/4 | 255 (164) | 355 (306) |
+| backend 2/4 | 605 (526) | 370 (310) |
+| backend 3/4 | 449 (330) | 364 (317) |
+| backend 4/4 | 496 (414) | 426 (379) |
+| total dinding CI | 627 | 450 |
+
+- `test_cli_channel_cards` 84 -> 10 d (`FakeSidecar` tak membalas `sent`, tiap gelembung progres menunggu 15 d); `test_local_models` 33 -> 26 d.
+- `test_tool_permission_matrix` 24 d di CI (< 60 d), tidak diubah.
+- Ulangi pembaruan durasi: `python run_offline_tests.py --durations-from-run <RUN_ID>` (di `services/agent`, `gh` sudah masuk). Modul tanpa catatan memakai rata-rata.
