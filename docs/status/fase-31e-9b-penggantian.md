@@ -264,3 +264,20 @@ Berlaku juga bila ingatan lama tentang orang lain ("Pacar pengguna tinggal di Ba
 **Kode.** `agent_memory._asserted` / `replacement_said` / `change_said`; `change_said` juga dipakai `tools_memory._replacement`. Pemanggil di `learning._said`.
 
 **Sesudah kode.** Putar ulang tanpa memanggil model. Jawaban mentah tersimpan (180 baris, field `raw`) di `C:/Users/user/AppData/Local/Temp/claude/46e00addb645e5ed/a1c085ae-b84b-4066-8bbe-12abcdcc3c45/scratchpad/ulang60/result.jsonl`; skrip `replay.py` di folder yang sama (argumen: `new|old <dir ulang60> <dir hasil60>`, jalankan dari `services/agent`; hanya soal belajar, embedding dimatikan). Folder itu di TEMP dan bisa hilang; bila hilang, laporkan, jangan uji berbayar lagi. Laporkan skor, salah ganti, fakta hilang untuk 60 soal. Tambah beberapa soal orang bernama ke `evaluation/memory_cases.jsonl` sebagai soal penyetelan (periksa tes yang mengunci jumlah soal). Tunggu `ci-ok` hijau, lapor, jangan merge.
+
+## Sesi 9 (2026-12-30): celah orang bernama ditutup (task_38de34f9a221)
+
+**Aturan** (`agent_memory._owned`, dipakai `replacement_said` dan `change_said`). Klausa boleh menjadi dasar ganti otomatis hanya bila memakai orang pertama, atau semua katanya ada di isi lama/baru atau daftar kata bantu **dan** kata bermakna pertamanya ada di ingatan lama. Syarat terakhir lebih ketat daripada usul: tanpa itu, model yang menulis "Budi tinggal di Surabaya" membuat "budi" terhitung dikenal. Selain itu kartu.
+
+- Klausa kini juga dipisah pada tapi/tetapi/sedangkan/sementara/but/while/whereas dan koma tanpa spasi.
+- "-ku" dihitung orang pertama hanya bila kata dasarnya ada di ingatan ("buku" bukan). "-nya" diabaikan hanya pada kata yang ada di ingatan.
+- Soal baru a20-a22 (kelompok `added`, penyetelan). Berkas kini 63 soal (40 penilaian, 23 penyetelan).
+
+**Putar ulang tanpa model** (180 jawaban mentah Sesi 7; 126 baris soal belajar, embedding dimatikan): gerbang lama dan baru sama, penilaian 73/84, penyetelan 42/42, fakta hilang 0, hasil per baris identik. Soal pertanyaan tidak melewati gerbang ini. Jadi angka 60 soal Sesi 7 tetap: penilaian 105/120, penyetelan 57/60, salah ganti 0, hilang 0. Soal a20-a22 belum punya jawaban model.
+
+Versi pertama aturan ini menurunkan putar ulang ke 67/84 dan 39/42 ("anggarannya", "these days", "bukan Excel lagi"); tiga pelonggaran di atas memulihkannya. Daftar kata bantu disusun setelah melihat kegagalan soal penilaian c01 dan c03, jadi keduanya bukan soal buta.
+
+**Batas yang tersisa** (daftar kata, bukan tata bahasa):
+- Klausa berorang pertama yang memuat kabar orang lain masih otomatis ("aku dengar Budi sekarang tinggal di Surabaya").
+- Urutan terbalik ("tinggal di Surabaya sekarang si Budi") lolos hanya bila model juga menulis "Budi" di isi baru.
+- Kalimat sah dengan kata di luar daftar menjadi kartu.

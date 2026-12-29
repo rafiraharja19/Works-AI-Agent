@@ -45,6 +45,55 @@ class GateRules(unittest.TestCase):
         self.assertFalse(agent_memory.replacement_said("Pengguna tinggal di Surabaya Timur sejak kuliah.", HOME, SAID))
         self.assertFalse(agent_memory.replacement_said("Pengguna punya motor Avanza.", "Pengguna punya motor Vario.", "mobilku sekarang Avanza"))
 
+    def test_a_named_person_or_another_subject_never_replaces(self):
+        for message in (
+            "Budi sekarang tinggal di Surabaya",
+            "budi sekarang tinggal di surabaya",
+            "Ed sekarang tinggal di Surabaya",
+            "Budi now tinggal di Surabaya",
+            "Budi sekarang tinggal di Surabaya, aku masih di Bandung",
+            "Budi sekarang tinggal di Surabaya,aku masih di Bandung",
+            "Budi sekarang tinggal di Surabaya tapi aku masih di Bandung",
+            "Budi bilang dia tinggal di Surabaya",
+            "kantor pusat pindah ke Surabaya",
+            "buku itu sekarang di Surabaya",
+            "kantornya pindah ke Surabaya",
+            "bukan Budi, tinggal di Surabaya si Budi",
+        ):
+            # Model bisa menulis subjek apa adanya atau menggantinya dengan "Pengguna": keduanya harus jadi kartu.
+            for new in (MOVED, "Budi tinggal di Surabaya.", "Ed tinggal di Surabaya."):
+                with self.subTest(message, new=new):
+                    self.assertFalse(agent_memory.replacement_said(new, HOME, message))
+
+    def test_a_named_person_in_english_never_replaces(self):
+        old, new = "The user lives in Bandung.", "The user lives in Surabaya."
+        for message in ("Budi lives in Surabaya now", "budi lives in surabaya now", "Budi lives in Surabaya now but I am still in Bandung", "The head office moved to Surabaya"):
+            for text in (new, "Budi lives in Surabaya."):
+                with self.subTest(message, new=text):
+                    self.assertFalse(agent_memory.replacement_said(text, old, message))
+        for message in ("my home is in Surabaya now", "we made Surabaya our home"):
+            with self.subTest(message):
+                self.assertTrue(agent_memory.replacement_said("The user's home is in Surabaya.", "The user's home is in Bandung.", message))
+
+    def test_a_memory_about_someone_else_is_not_replaced_by_a_stranger(self):
+        old = "Pacar pengguna tinggal di Bandung."
+        for new in ("Pacar pengguna tinggal di Surabaya.", "Budi tinggal di Surabaya."):
+            with self.subTest(new):
+                self.assertFalse(agent_memory.replacement_said(new, old, "Budi pindah ke Surabaya"))
+
+    def test_first_person_or_fully_explained_clauses_still_replace(self):
+        for old, new, message in (
+            (HOME, MOVED, "aku dan Budi sekarang tinggal di Surabaya"),
+            (HOME, MOVED, "gue udah tinggal di Surabaya"),
+            (HOME, MOVED, "sekarang tinggal di Surabaya"),
+            (HOME, MOVED, "tinggalnya sekarang di Surabaya, bukan Bandung lagi"),
+            ("Rapat anggaran pengguna setiap hari Rabu.", "Rapat anggaran pengguna setiap hari Kamis.", "rapat anggarannya sekarang Kamis"),
+            ("The user's standup starts at 9.", "The user's standup starts at 11.", "standup is at 11 these days"),
+            ("Nama panggilan pengguna Rudi.", "Nama panggilan pengguna Tono.", "namaku sekarang Tono"),
+        ):
+            with self.subTest(message):
+                self.assertTrue(agent_memory.replacement_said(new, old, message))
+
     def test_a_negation_dropped_by_the_model_never_replaces(self):
         old = "Pengguna tidak suka minum kopi hitam."
         self.assertFalse(agent_memory.replacement_said("Pengguna suka minum kopi susu.", old, "kopi favoritku sekarang kopi susu"))

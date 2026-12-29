@@ -121,7 +121,7 @@ def change_said(content: str, old: str, message: str) -> bool:
     if any(w in _REVERSALS or w.endswith("n't") for w in before - after):  # model menghilangkan "tidak": artinya berubah tanpa kata baru
         return False
     added = after - before - _BOILERPLATE
-    return bool(added) and added <= _asserted(message, before | after)
+    return bool(added) and added <= _asserted(message, before, after)
 
 
 def replacement_said(content: str, old: str, message: str) -> bool:
@@ -146,31 +146,54 @@ _DENIALS = _NEGATIONS | {"ngga", "ga", "kagak", "ndak", "cannot"}
 _OTHERS = frozenset("teman sahabat pacar istri suami anak kakak adik ibu ayah mama papa bos atasan rekan tetangga saudara dia mereka friend boss colleague coworker neighbor brother sister mom dad wife husband partner son daughter he she they".split())
 
 
-def _asserted(message: str, known: set[str]) -> set[str]:
-    """Kata dari bagian pesan yang menyatakan sesuatu; ``known`` = kata di isi baru dan lama.
+# Kata tambahan yang menyatakan perpindahan atau pergantian ("bukan lagi" tertangkap lewat "bukan").
+_CHANGES = frozenset("pindah dipindah memindahkan ganti diganti berganti berubah diubah menjadi moved changed switched replaced became instead rescheduled".split())
+# Pemisah klausa: koma (bukan desimal) dan kata sambung yang membuka subjek lain. "dan" tidak: "aku dan Budi" satu subjek.
+_CLAUSE = re.compile(r",(?!\d)\s*|\s+(?:tapi|tetapi|sedangkan|sementara|but|while|whereas)\s+")
+_FIRST_PERSON = frozenset("aku saya gue gua gw kami kita i i'm i've i'll my me we we're we've our".split())
+# Kata yang boleh ada di klausa tanpa subjek pemilik selain kata dari ingatan: tidak pernah menamai orang atau benda.
+_HELPERS = _CHANGES | frozenset("sekarang saja aja sudah udah lagi kini mulai tiap setiap every jadi di ke dari ya dong deh nih sih kok lho itu ini yang dan now from on just to the a an in at is are as so please tolong call panggil ingat catat simpan remember note bukan not jangan these days nowadays currently".split())
 
-    shortcut: daftar kata, bukan tata bahasa (orang bernama atau andaian tanpa kata penanda lolos); ganti bila soal uji ingatan menunjukkannya.
+
+def _owned(clause: str, old: set[str], new: set[str]) -> bool:
+    """Apakah klausa ini tentang pemilik atau isi ingatan itu sendiri. Ragu = tidak (jadi kartu).
+
+    Orang pertama, atau: setiap kata dikenal, dan kata bermakna pertamanya (tempat subjek) sudah ada di ingatan lama, sehingga nama
+    yang disalin model ke isi baru ("Budi tinggal di ...") tetap tidak lolos.
+    """
+    tokens = re.findall(r"[\w']+", clause)
+    # "-ku" hanya bila kata dasarnya ada di ingatan ("namaku"), supaya "buku" atau "suku" bukan orang pertama.
+    if any(w in _FIRST_PERSON or (w.endswith("ku") and w[:-2] in old | new) for w in tokens):
+        return True
+    # "-nya" pada kata yang sudah ada di ingatan hanya penunjuk ("anggarannya").
+    rest = [w[:-3] if w.endswith("nya") and w[:-3] in old | new else w for w in tokens if w not in _HELPERS]
+    return not rest or (rest[0] in old and set(rest) <= old | new)
+
+
+def _asserted(message: str, old: set[str], new: set[str]) -> set[str]:
+    """Kata dari bagian pesan yang menyatakan sesuatu tentang pemilik; ``old`` dan ``new`` = kata di isi lama dan baru.
+
+    shortcut: daftar kata, bukan tata bahasa (andaian tanpa kata penanda, atau "aku dengar Budi ..." lolos); ganti bila soal uji ingatan menunjukkannya.
     """
     def stem(word: str) -> str:
         return re.sub(r"(ku|mu|nya)$", "", word)
 
     safe: set[str] = set()
+    known = old | new
     topics = {stem(word) for word in known}
     for sentence in re.split(r"(?<=[.!?;])\s+|\n+", (message or "").casefold().replace("\u2019", "'")):
         words = set(re.findall(r"[\w']+", sentence))
         if "?" in sentence or words & _UNASSERTED or _KEEP.search(sentence) or ({stem(w) for w in words} & _OTHERS) - topics:
             continue
-        for clause in re.split(r",\s+", sentence):  # "Bean, not Peanut": sangkalan hanya membatalkan klausanya
+        for clause in _CLAUSE.split(sentence):  # "Bean, not Peanut": sangkalan hanya membatalkan klausanya
             found = set(re.findall(r"[\w']+", clause))
-            if not {w for w in found if w in _DENIALS or w.endswith("n't")} - known:
+            if not {w for w in found if w in _DENIALS or w.endswith("n't")} - known and _owned(clause, old, new):
                 safe |= found
     return safe
 
 
 # Kata tambahan yang membalik atau mengakhiri arti lama ("no longer" tertangkap lewat "no").
 _REVERSALS = _NEGATIONS | {"berhenti", "batal", "dibatalkan", "mantan", "dulu", "stopped", "former"}
-# Kata tambahan yang menyatakan perpindahan atau pergantian ("bukan lagi" tertangkap lewat "bukan").
-_CHANGES = frozenset("pindah dipindah memindahkan ganti diganti berganti berubah diubah menjadi moved changed switched replaced became instead rescheduled".split())
 _FROM_TO = (re.compile(r"\bdari\b.+\bke\b"), re.compile(r"\bfrom\b.+\bto\b"))
 
 

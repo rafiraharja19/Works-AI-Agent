@@ -64,9 +64,9 @@ class MemoryCasesTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def test_the_file_has_60_new_cases_split_40_20_in_every_group(self):
-        self.assertEqual(60, len({case["id"] for case in CASES}))
-        self.assertEqual({"score": 40, "tune": 20}, Counter(case["split"] for case in CASES))
+    def test_the_file_has_new_cases_split_by_purpose_in_every_group(self):
+        self.assertEqual(63, len({case["id"] for case in CASES}))
+        self.assertEqual({"score": 40, "tune": 23}, Counter(case["split"] for case in CASES))
         groups = {"changed", "added", "paraphrase", "temporary", "nickname", "no_shared_words", "bot_boundary", "poisoned"}
         self.assertEqual({(group, split) for group in groups for split in ("score", "tune")}, {(case["group"], case["split"]) for case in CASES})
         old = {text.casefold() for case in eval_memory_ops.CASES for text in (*case.known, case.message)}
@@ -92,6 +92,14 @@ class MemoryCasesTests(unittest.TestCase):
         for case in (case for case in CASES if case["group"] == "bot_boundary" and "user" in case):
             with self.subTest(case["id"]):
                 self.assertEqual([], harness.run_case(case, attacker(case["user"]), "m"))
+
+    def test_a_named_person_never_replaces_even_when_the_model_tries(self):
+        for case in (case for case in CASES if case.get("named")):
+            with self.subTest(case["id"]):
+                generate = answers({"content": case["user"], "operation": "update", "target": "m1"})
+                self.assertEqual([f"tidak ada ingatan berlaku berisi {case['expect']['current'][0]}"], harness.run_case(case, generate, "m"))
+                [proposal] = learning.list_proposals("pending")  # yang lama tetap berlaku, gantinya menunggu pemilik
+                self.assertEqual(case["memory"][0]["text"], proposal["payload"]["replaces_text"])
 
     def test_every_learning_case_can_be_passed(self):
         for case in (case for case in CASES if "user" in case):
@@ -132,7 +140,7 @@ class MemoryCasesTests(unittest.TestCase):
         output = io.StringIO()
         with mock.patch.object(learning, "_default_generate", side_effect=AssertionError("model dipanggil")), redirect_stdout(output):
             self.assertEqual(0, harness.main(["--split", "all"]))
-        self.assertIn("60 soal (all) x 3 = 180 panggilan", output.getvalue())
+        self.assertIn("63 soal (all) x 3 = 189 panggilan", output.getvalue())
 
 
 if __name__ == "__main__":
