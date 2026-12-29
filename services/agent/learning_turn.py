@@ -3,15 +3,31 @@
 Dulu `stream_response` memanggil tinjauan belajar dan ekstraksi memori sendiri-sendiri, sedangkan jalur resume (setelah kartu/`ask_user_question`) tidak
 memanggil apa pun (AB-07-03), dan ekstraksi di-await sehingga memperlambat penutupan stream. Sekarang kedua jalur memanggil ``schedule``: pekerjaan
 berjalan di thread latar, tidak pernah melempar, dan tunduk pada invarian yang sama (hanya giliran pemilik, bukan incognito; side chat non-incognito ikut belajar sesuai ADR D-9).
+
+31e.9b: tinjauan belajar per SESI. Giliran yang layak diantrekan di ``app_settings`` (tahan tutup aplikasi) dan ditinjau setelah chat diam 10 menit, saat chat lain
+dibuka, atau sebelum kompaksi. Antrean dihapus setelah model menjawab: mati di tengah panggilan = diulang, sudah dijawab = tidak diulang.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
+import time
 from typing import Any, Callable, Optional
 
+import agent_memory
+from secret_redaction import redact_secrets
+from store import db
+
 logger = logging.getLogger(__name__)
+
+QUEUE_KEY = "learning_queued_turns"
+IDLE_SECONDS = 600
+MAX_QUEUED = 100
+TURNS_PER_CALL = 8
+MAX_STORED_CHARS = 6000
+_flush_lock = threading.Lock()
 
 
 def _paused() -> bool:
@@ -81,6 +97,123 @@ def _link_to_message(message_id: str, conversation_id: Optional[str], after_id: 
         )
 
 
+def queued() -> list[dict[str, Any]]:
+    """Giliran yang menunggu ditinjau, urut waktu."""
+    try:
+        value = json.loads(db.scalar("SELECT value FROM app_settings WHERE key = ?", (QUEUE_KEY,)) or "[]")
+    except ValueError:
+        return []
+    return value if isinstance(value, list) else []
+
+
+def _write(entries: list[dict[str, Any]]) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (QUEUE_KEY, json.dumps(entries, ensure_ascii=False), db.now_iso()),
+    )
+
+
+def _remove(ids: set[str]) -> None:
+    with db.transaction():
+        _write([entry for entry in queued() if entry["id"] not in ids])
+
+
+def _scope(conversation_id: Optional[str]) -> Optional[list[str]]:
+    scope = agent_memory.scope_of(conversation_id)
+    return list(scope) if scope else None
+
+
+def enqueue(
+    message: str,
+    answer: str,
+    trace: list[tuple[str, bool]],
+    history: list[dict],
+    conversation_id: Optional[str],
+    *,
+    message_id: Optional[str] = None,
+    tainted_by: Optional[str] = None,
+    external: bool = False,
+    side_chat: bool = False,
+) -> None:
+    """Antrekan satu giliran bila layak ditinjau. Tanda sumber luar dicatat per giliran, sekarang, selagi konteksnya ada."""
+    import learning
+    import run_context
+
+    trigger = learning.trigger_for(message, trace, history, conversation_id)
+    if trigger is None:
+        return
+    entry = {
+        "id": db.new_id(), "c": conversation_id, "side": side_chat, "scope": _scope(conversation_id), "at": time.time(), "message_id": message_id, "trigger": trigger,
+        "message": redact_secrets(message or "")[:MAX_STORED_CHARS], "answer": redact_secrets(answer or "")[:MAX_STORED_CHARS], "trace": [list(step) for step in (trace or [])[:40]],
+        "history": [{"role": turn.get("role"), "text": redact_secrets(str(turn.get("text") or ""))[:600]} for turn in (history or [])[-2:] if isinstance(turn, dict)],
+        "tainted_by": tainted_by or run_context.tainted_by(), "external": external or bool(run_context.turn_taint()),
+    }
+    with db.transaction():
+        _write([*queued(), entry][-MAX_QUEUED:])  # ponytail: antrean penuh membuang yang terlama; naikkan bila terbukti kurang
+
+
+def _due(entries: list[dict], idle_seconds: Optional[float] = IDLE_SECONDS, conversation_id: Optional[str] = None, except_conversation: Optional[str] = None) -> list[dict]:
+    if conversation_id is not None:
+        return [e for e in entries if e["c"] == conversation_id]
+    if except_conversation is not None:
+        return [e for e in entries if e["c"] != except_conversation]
+    newest = {(e["c"], e["side"]): e["at"] for e in entries}
+    limit = time.time() - (idle_seconds or 0)
+    return [e for e in entries if newest[(e["c"], e["side"])] <= limit]
+
+
+def _stale(entry: dict) -> bool:
+    """Chat dihapus atau pindah Team/Bot, atau jawabannya dihapus: bahan itu tidak dipelajari."""
+    if _scope(entry["c"]) != entry["scope"]:
+        return True
+    return bool(entry["message_id"] and not entry["side"] and not db.scalar("SELECT 1 FROM messages WHERE id = ?", (entry["message_id"],)))
+
+
+def flush(*, idle_seconds: Optional[float] = IDLE_SECONDS, conversation_id: Optional[str] = None, except_conversation: Optional[str] = None) -> None:
+    """Tinjau sesi yang jatuh tempo: satu panggilan per sesi dan tanda sumber luar, sehingga isi web tidak pernah sekalimat dengan giliran bersih."""
+    if _paused() or not _flush_lock.acquire(blocking=False):
+        return
+    try:
+        import learning
+
+        due = _due(queued(), idle_seconds, conversation_id, except_conversation)
+        if not due:
+            return
+        dropped = due if not learning.enabled() else [e for e in due if _stale(e)]
+        _remove({e["id"] for e in dropped})
+        groups: dict[tuple, list[dict]] = {}
+        for entry in due:
+            if entry not in dropped:
+                kind = learning.untrusted_source([name for name, _ in entry["trace"]], tainted_by=entry["tainted_by"])
+                groups.setdefault((entry["c"], entry["side"], kind, entry["external"]), []).append(entry)
+        for group in groups.values():
+            for start in range(0, len(group), TURNS_PER_CALL):
+                chunk = group[start : start + TURNS_PER_CALL]
+                ids = {e["id"] for e in chunk}
+                after_id = _last_proposal_id()
+                learning.review_turns(chunk, chunk[0]["c"], on_answer=lambda ids=ids: _remove(ids))
+                _remove(ids)  # dilewati atau galat: tidak diulang, seperti tinjauan per giliran dulu
+                if chunk[-1]["message_id"]:
+                    _link_to_message(chunk[-1]["message_id"], chunk[-1]["c"], after_id, [])
+    except Exception as exc:  # noqa: BLE001 - belajar latar tidak boleh menjatuhkan aplikasi
+        logger.warning("belajar per sesi dilewati: %s", type(exc).__name__)
+    finally:
+        _flush_lock.release()
+
+
+def flush_soon(**which: Any) -> Optional[threading.Thread]:
+    """``flush`` di thread latar, hanya bila ada yang jatuh tempo. Tidak pernah melempar."""
+    try:
+        if not _due(queued(), **which):
+            return None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("antrean belajar tidak terbaca: %s", type(exc).__name__)
+        return None
+    thread = threading.Thread(target=flush, kwargs=which, name="learn-session", daemon=True)
+    thread.start()
+    return thread
+
+
 def run(
     message: str,
     answer: str,
@@ -90,18 +223,18 @@ def run(
     message_id: Optional[str] = None,
     tainted_by: Optional[str] = None,
     external: bool = False,
+    side_chat: bool = False,
 ) -> None:
-    """Tinjauan belajar lalu ekstraksi memori (bila dinyalakan). Sinkron; dipakai thread latar dan tes."""
+    """Antrekan giliran untuk tinjauan sesi, lalu ekstraksi memori (bila dinyalakan). Sinkron; dipakai thread latar dan tes."""
     import learning
     import memory_extract
 
     after_id = _last_proposal_id() if message_id else 0
     extracted: list[dict] = []
     try:
-        if learning.enabled():
-            learning.review_after_turn(message, answer, trace, history, conversation_id, tainted_by=tainted_by, external=external)
+        enqueue(message, answer, trace, history, conversation_id, message_id=message_id, tainted_by=tainted_by, external=external, side_chat=side_chat)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("tinjauan belajar dilewati: %s", type(exc).__name__)
+        logger.warning("giliran tidak diantrekan untuk belajar: %s", type(exc).__name__)
     try:
         if memory_extract.enabled():
             source_kind = learning.untrusted_source([name for name, _ in trace or []], tainted_by=tainted_by)
@@ -146,6 +279,8 @@ def schedule(
         kwargs["tainted_by"] = effective_taint
     if work is run and run_context.turn_taint():
         kwargs["external"] = True  # 31e.9b: dibaca di sini karena thread latar tidak membawa konteks giliran
+    if side_chat and work is run:
+        kwargs["side_chat"] = True
     thread = threading.Thread(
         target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **kwargs),
         name=f"learn-{str(conversation_id)[:8]}",
@@ -183,4 +318,4 @@ async def update_frame(thread: Optional[threading.Thread], message_id: Optional[
     return {"type": "learning_update", "message_id": message_id, "items": items}
 
 
-__all__ = ["LEARNING_TAIL_SECONDS", "eligible", "last_owner_message", "run", "schedule", "update_frame"]
+__all__ = ["IDLE_SECONDS", "LEARNING_TAIL_SECONDS", "eligible", "enqueue", "flush", "flush_soon", "last_owner_message", "queued", "run", "schedule", "update_frame"]
