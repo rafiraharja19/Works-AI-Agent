@@ -17,6 +17,7 @@ import side_chat
 import tools_open
 import tools_plan
 from agent_context import assembler
+from agent_context.loader import render
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block
 from chat_pipeline.sse import _sse
 from chat_pipeline.turn.state import TurnDeps, TurnState
@@ -46,6 +47,8 @@ def _work_folder_line(conversation_id: str) -> str:
         from store import chat_data
 
         folder = chat_data.get_work_folder(conversation_id)
+        if folder and assembler.is_lean():
+            return render("lean/work-folder", path=folder)
         return f"Folder kerja percakapan ini: {folder}. Nama berkas tanpa jalur (mis. a.txt) dicari di folder ini, bukan di Downloads atau Home." if folder else ""
     except Exception:  # noqa: BLE001 - info ini hanya membantu
         return ""

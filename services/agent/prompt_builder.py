@@ -46,7 +46,7 @@ import tools_open
 from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
-    _PHYSICAL_COMPLETION_CHECK,
+    _DERIVATION_STEPS_BRIEF_CHECK, _DERIVATION_STEPS_CHECK, _PHYSICAL_COMPLETION_CHECK,
     _risk_groups,
     RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
     RICH_RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
@@ -210,7 +210,7 @@ def build_repair_block(hint: Dict[str, str]) -> str:
     """Instruksi giliran ini untuk membuat ulang SATU diagram Mermaid yang valid. Isi hint diperlakukan sebagai DATA."""
 
     code = hint["failed_code"].replace(_REPAIR_CLOSING_TAG, "")
-    error = hint.get("error") or "(tidak ada pesan galat)"
+    error = hint.get("error") or ("(no error message)" if assembler.is_lean() else "(tidak ada pesan galat)")
     return render_rule("classic/diagram-repair", failed_code=code, error=error.replace("</render_error>", ""))
 
 
@@ -613,7 +613,8 @@ def _format_bot_soul(bot_context: Any) -> str:
     team = bot_memory.escape_attr(_bot_ctx_field(bot_context, "team_name") or _bot_ctx_field(bot_context, "team_id") or "")
     role = bot_memory.escape_attr(_bot_ctx_field(bot_context, "bot_role") or "")
     warning = rule_text("classic/bot-soul-warning") + "\n" if flagged else ""
-    return "\n" + render_rule("classic/bot-soul", bot_name=name, team_name=team, bot_role=role, warning=warning, content=soul_text) + "\n"
+    frame = "lean/bot-soul" if assembler.is_lean() else "classic/bot-soul"
+    return "\n" + render_rule(frame, bot_name=name, team_name=team, bot_role=role, warning=warning, content=soul_text) + "\n"
 
 
 def _format_global_memory(global_memory_text: str) -> str:
@@ -688,6 +689,16 @@ def _lean_role(bot_context: Any) -> str:
     )
 
 
+def _lean_plan(plan: Any, calc_guide: bool) -> Any:
+    """depth_policy bukan "rich": cek bentuk jawaban (dan perbaikan lewat model) tidak menagih yang tidak pernah diminta."""
+    if plan is None:
+        return None
+    checks = plan.completion_checks
+    if calc_guide:  # panduan calc melarang menulis langkah substitusi: perbaikan internal tidak boleh menagihnya
+        checks = tuple(c for c in checks if c not in (_DERIVATION_STEPS_CHECK, _DERIVATION_STEPS_BRIEF_CHECK))
+    return replace(plan, depth_policy="lean", completion_checks=checks)
+
+
 def _lean_prompt(
     message: str,
     route: RouteResult,
@@ -696,26 +707,24 @@ def _lean_prompt(
     blocks: Mapping[str, Optional[str]],
     sections: Dict[str, str],
     web_search_available: bool,
+    tool_names: list,
 ) -> PromptResult:
     """``sections`` = bagian yang sudah dibentuk ``build_prompt``; ``blocks`` = tempelan giliran dari ``compose``.
 
     ``response_plan`` hanya memilih tool dan menjaga gerbang keamanan, sama seperti ``classic``; teksnya tidak dikirim.
     """
-    sections = {"core": assembler.core_text(), **sections, **blocks}
+    sections = {"core": assembler.core_text(tool_names, web_search_available), **sections, **blocks}
     for name, rule in _LEAN_MODES.items():
         sections[name] = rule_text(rule) if blocks.get(name) else ""
     sections.pop("discipline", None)  # sudah ada di core/act.md
+    if blocks.get("side_chat") and "send_to_main" in tool_names:
+        sections["side_chat"] += " " + rule_text("modes/side-chat-send")
 
     prompt_modules: tuple = ()
     if calc_model.wants_calc(message, route):
         prompt_modules = ("calc.interactive",)  # tool kalkulasi sama seperti classic
         if not blocks.get("side_chat"):  # side chat tidak menawarkan define_calculation
-            directive, guide = (
-                (calc_model.TOOL_PLAN_DIRECTIVE, calc_model.TOOL_PROMPT_TEXT)
-                if calc_model.tool_enabled()
-                else (calc_model.PLAN_DIRECTIVE, calc_model.PROMPT_TEXT)
-            )
-            sections["calc"] = f"{directive.strip()}\n\n{guide.strip()}"
+            sections["calc"] = rule_text("lean/calc-tool" if calc_model.tool_enabled() else "lean/calc-fence")
 
     needs_current = _has_temporal_signal(message) or getattr(response_plan, "currentness", "") == "current_required"
     if needs_current and not web_search_available:
@@ -729,8 +738,7 @@ def _lean_prompt(
         system_instruction=system_instruction,
         stable_prefix_chars=len(stable_part),
         contents=_build_contents_payload(history=context.recent_history, message=message),
-        # depth_policy bukan "rich": cek bentuk jawaban (dan perbaikan lewat model) tidak menagih yang tidak pernah diminta.
-        response_plan=replace(response_plan, depth_policy="lean") if response_plan is not None else None,
+        response_plan=_lean_plan(response_plan, "calc" in sections),
         response_outline=None,
         prompt_version=_LEAN_PROMPT_VERSION,
         prompt_hash=hashlib.sha256(system_instruction.encode("utf-8")).hexdigest(),
@@ -874,6 +882,7 @@ def build_prompt(
         preferences = account_memory.drop_answer_length(account_preferences_text)
         if response_language:
             preferences = account_memory.drop_answer_length(preferences, "response_language")
+        preferences = account_memory.english_labels(preferences)
         sections = {
             "role": _lean_role(bot_context),
             "style": rule_text(f"styles/{style_setting if style_setting in ('short', 'detailed') else 'balanced'}"),
@@ -893,7 +902,7 @@ def build_prompt(
             "stored_files": stored_files_section,
             "file": file_context_text if file_context and file_context.available else "",
         }
-        return _lean_prompt(message, route, context, response_plan, blocks or {}, sections, web_search_available)
+        return _lean_prompt(message, route, context, response_plan, blocks or {}, sections, web_search_available, tool_names)
     base_system_prompt = (
         (RICH_BASE_SYSTEM_PROMPT if rich_active else BASE_SYSTEM_PROMPT)
         if planner_active

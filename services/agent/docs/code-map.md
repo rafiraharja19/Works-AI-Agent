@@ -344,7 +344,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | Modul | Peran | Dokumen |
 |---|---|---|
 | `agent_context/documents.py` | 31e.9c: fungsi murni batas SOUL/MEMORY/catatan Team dan penyusun profil singkat (tanpa DB; semat dan saringan milik pemilik di `agent_memory.py`) | [memory.md](memory.md) |
-| `agent_context/assembler.py` | 31e.5: urutan tempelan prompt giliran chat; `CLASSIC` urutan lama (byte demi byte), `assemble_lean` dan `context_profile()` menyusun profil `lean` (31e.6, teksnya di `rules/core/`, `styles/`, `modes/`, `language/`) | [prompt-engineering.md](prompt-engineering.md) |
+| `agent_context/assembler.py` | 31e.5: urutan tempelan prompt giliran chat; `CLASSIC` urutan lama (byte demi byte), `assemble_lean` dan `context_profile()` menyusun profil `lean` (31e.6, teksnya di `rules/core/`, `styles/`, `modes/`, `language/`; 31e.6b: blok dari kode di `rules/lean/`) | [prompt-engineering.md](prompt-engineering.md) |
 | `agent_context/loader.py` | 31e.4: memuat dan memeriksa semua `agent_context/rules/**/*.md` sekali saat Works mulai; `text()` dan `render()` | [prompt-engineering.md](prompt-engineering.md) |
 | `agent_context/handoff.py` | 31e.12: format tugas (tujuan, batasan, lokasi bahan, tanda selesai, bukti) dan laporan (lima bagian) beserta pemeriksaannya; dipakai `delegate` | [subagents.md](subagents.md) |
 | `agent_context/delivery.py` | 31e.12: aturan tetap satu peran (`rules/roles/` + `rules/protocols/`) sebagai satu teks; pemakai nyata saat ini hanya subagent, mesin CLI menyusul (37.4b) | [prompt-engineering.md](prompt-engineering.md) |
