@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict
 from agent_context import assembler
 from store import app_settings, audit, db
 
+assembler.saved_profile = app_settings.context_profile
+
 router = APIRouter()
 
 LIMIT = 20  # mockup: "Show all 20"

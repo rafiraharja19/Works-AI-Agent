@@ -7,7 +7,7 @@ depan bagian tetap. Profil ``lean`` (``AI_CONTEXT_PROFILE=lean``) menyusun selur
 from __future__ import annotations
 
 import os
-from typing import Iterable, Mapping, Optional
+from typing import Callable, Iterable, Mapping, Optional
 
 from agent_context.loader import text as rule_text
 
@@ -48,11 +48,13 @@ def env_profile() -> Optional[str]:
     return ("lean" if raw == "lean" else "classic") if raw else None
 
 
+# Diisi ``routers.agent_instructions``: modul ini tidak boleh mengimpor ``store`` (lingkaran impor, aturan 17).
+saved_profile: Callable[[], str] = lambda: "classic"
+
+
 def context_profile() -> str:
     """``lean`` atau ``classic`` (bawaan). Env menang; selain itu pilihan di Settings › Developer (31e.11c2)."""
-    from store import app_settings  # impor lambat: modul ini dipakai tanpa database
-
-    return env_profile() or app_settings.context_profile()
+    return env_profile() or saved_profile()
 
 
 def is_lean() -> bool:
