@@ -9,6 +9,8 @@ export const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "episode", label: "Episode", hint: "Something that happened" },
 ];
 
+export const DELETE_MEMORY_TEXT = "Works will forget it completely. All its versions are deleted too.";
+
 const PAGE = 500;
 
 // shortcut: memuat semua memori karena backend tidak punya GET per id; paginasi di server bila jumlahnya ribuan.
