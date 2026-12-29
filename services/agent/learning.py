@@ -370,7 +370,7 @@ def learned_for_messages(message_ids: list[str]) -> dict[str, list[dict[str, Any
             result = json.loads(row["result"]) if isinstance(row.get("result"), str) and row["result"] else (row.get("result") or {})
         except ValueError:
             continue
-        if row["status"] == "rejected":
+        if row["status"] == "rejected" or (row["kind"] == "memory" and not payload.get("content")):  # kosong = sudah dilupakan
             continue
         summary = str(payload.get("content") if row["kind"] == "memory" else payload.get("name") or "")[:160]
         item = {"proposal_id": row["id"], "kind": row["kind"], "summary": summary, "status": row["status"]}
@@ -378,6 +378,8 @@ def learned_for_messages(message_ids: list[str]) -> dict[str, list[dict[str, Any
             item["memory_id"] = result["memory_id"]
         if row["status"] == "approved" and payload.get("replaces_text"):
             item["replaced"] = str(payload["replaces_text"])[:160]
+        if isinstance(result, dict) and result.get("undone"):
+            item["undone"] = True
         grouped.setdefault(row["message_id"], []).append(item)
     return grouped
 
@@ -385,7 +387,9 @@ def learned_for_messages(message_ids: list[str]) -> dict[str, list[dict[str, Any
 def learned_for_conversation(conversation_id: str) -> dict[str, list[dict[str, Any]]]:
     """31e.11b4: hasil belajar terbaru percakapan ini, ikut baris percakapan yang dipoll (belajar per sesi selesai sesudah stream ditutup)."""
     rows = db.rows("SELECT message_id FROM learning_proposals WHERE conversation_id = ? AND message_id IS NOT NULL ORDER BY id DESC LIMIT 20", (conversation_id,))
-    return learned_for_messages(sorted({row["message_id"] for row in rows}))
+    ids = sorted({row["message_id"] for row in rows})
+    grouped = learned_for_messages(ids)
+    return {message_id: grouped.get(message_id, []) for message_id in ids}  # kosong = klien menghapus barisnya
 
 
 def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:

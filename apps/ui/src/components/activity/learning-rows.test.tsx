@@ -85,6 +85,16 @@ describe("LearningRows (14b.9f)", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
+  it("yang sudah di-Undo (catatan server) tampil Restored atau Forgot tanpa tombol Undo", async () => {
+    const base = { proposal_id: 1, kind: "memory", status: "approved", memory_id: "m", undone: true };
+    renderWithApp(<LearningRows learned={parseLearned([{ ...base, summary: "Uses pnpm", replaced: "Uses npm" }])} />);
+    expect(await screen.findByText("Restored: Uses npm")).toBeTruthy();
+    cleanup();
+    renderWithApp(<LearningRows learned={parseLearned([{ ...base, summary: "Likes tea" }])} />);
+    expect(await screen.findByText("Forgot: Likes tea")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
   it("kosong tidak merender apa pun", () => {
     const { container } = renderWithApp(<LearningRows preferences={[]} learned={[]} />);
     expect(container.querySelector("[data-learning-rows]")).toBeNull();

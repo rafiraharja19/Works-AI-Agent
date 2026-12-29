@@ -131,7 +131,9 @@ def owner_change(kind: str, scope_id: str, key: Optional[str], text: Optional[st
             if index is None:
                 raise ValueError("line_not_found")
             if text is None:
-                del raw[index]
+                forgotten = raw.pop(index)
+                if kind == "bot" and _find(raw, key) is None:
+                    agent_memory.forget_learned(set(), [forgotten])
             else:
                 marker = _BULLET.match(raw[index]).group(0)  # type: ignore[union-attr]
                 raw[index] = marker + body(text) if marker.strip() else text
@@ -163,4 +165,5 @@ def revert(bot_id: str, version: Any, summary: str) -> Optional[dict[str, Any]]:
         newest = bots.list_bot_doc_revisions(bot_id, "memory", limit=2)
         if len(newest) < 2 or str(newest[0]["version"]) != str(version):
             return None
+        agent_memory.mark_undone(f"bot_line:{bot_id}:{version}")
         return bots.set_bot_doc(bot_id, "memory", newest[1]["content"], source="undo", summary=summary, expected_version=newest[0]["version"])

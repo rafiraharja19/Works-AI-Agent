@@ -152,6 +152,13 @@ try {
   await openChat("Lab report units");
   await sleep(6000);
   check("muat ulang tidak dobel", (await rows()).length === 1);
+
+  // Undo diingat server: sesudah muat ulang tetap Restored, tanpa tombol Undo.
+  await openChat("Set up the new project");
+  await sleep(6000);
+  check("Restored sesudah muat ulang", (await rows())[0] === "Restored: I use npm for every project.");
+  check("tanpa tombol Undo sesudah muat ulang", await ev(`!document.querySelector("[data-learning-rows] button")`));
+  await shots("after-reload");
 } catch (error) {
   failures.push(`galat: ${error.message}`);
   if (page) writeFileSync(join(outDir, "galat.png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
@@ -161,4 +168,5 @@ try {
   try { electron.kill(); } catch { /* sudah mati */ }
   fake.close();
   process.exitCode = failures.length ? 1 : 0;
+  setTimeout(() => process.exit(), 3000).unref(); // soket CDP bisa menahan proses
 }

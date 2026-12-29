@@ -1274,7 +1274,7 @@ function applyLearned(conversationId: string, byMessage: Record<string, unknown>
   for (const [messageId, raw] of Object.entries(byMessage ?? {})) {
     const learned = parseLearned(raw);
     const message = state.messages.find((item) => item.id === messageId);
-    if (learned && message && JSON.stringify(message.learned) !== JSON.stringify(learned)) patchMessage(messageId, { learned }, conversationId);
+    if (message && JSON.stringify(message.learned) !== JSON.stringify(learned)) patchMessage(messageId, { learned }, conversationId);
   }
 }
 
