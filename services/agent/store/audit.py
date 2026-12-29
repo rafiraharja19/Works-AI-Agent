@@ -146,7 +146,10 @@ def refused_spelling(path: str) -> bool:
         return path.startswith(_UNRESOLVED)
     if path.startswith(_DEVICE_PREFIXES):
         return True
-    return path.startswith("\\\\") and _this_computer(path[2:].split("\\")[0])
+    if not path.startswith("\\\\"):
+        return False
+    host = path[2:].split("\\")[0]
+    return not host or _this_computer(host)  # host kosong (tiga garis miring) bukan jalur jaringan yang sah
 
 
 def real_path(path: str) -> str:
@@ -166,6 +169,23 @@ def real_path(path: str) -> str:
 def normalize(path: str) -> str:
     """Path absolut kanonik (``real_path``, huruf kecil di Windows) untuk perbandingan."""
     return os.path.normcase(real_path(path))
+
+
+@functools.lru_cache(maxsize=512)
+def _remembered(path: str) -> str:
+    result = normalize(path)
+    if refused_spelling(result):
+        raise LookupError(path)  # hasil gagal tidak disimpan
+    return result
+
+
+def fixed(path: str) -> str:
+    """``normalize`` untuk jalur tetap (daftar terlindung dan terlarang), sekali per proses. Kuncinya jalur absolut mentah, jadi ``WORKS_DATA_DIR``
+    atau folder rumah yang berubah = kunci baru. shortcut: junction yang dibuat PADA jalur tetap sesudah pemakaian pertama baru terlihat sesudah restart."""
+    try:
+        return _remembered(os.path.abspath(path))
+    except LookupError:
+        return normalize(path)
 
 
 def stored(path: str) -> str:

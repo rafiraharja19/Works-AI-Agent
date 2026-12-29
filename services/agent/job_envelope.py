@@ -402,7 +402,7 @@ def _paths(tool: str, args: dict[str, Any]) -> list[str]:
     return [str(args.get("path") or "")]
 
 
-_PATHLIKE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\|/|\.\.|~)")
+_PATHLIKE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\|\\\?\?\\|/|\.\.|~)")
 
 
 def _shell_ok(envelope: RunEnvelope, args: dict[str, Any]) -> tuple[bool, str]:

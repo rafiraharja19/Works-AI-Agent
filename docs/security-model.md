@@ -466,3 +466,24 @@ Temuan: [status/audit-35-9-b.md](status/audit-35-9-b.md).
 * **Model pekerjaan latar (B4):** look around dan memory upkeep memakai peran `light`, bukan model Bot. Memori Bot (dan untuk look around, isi berkas folder Team) terkirim ke penyedia peran itu; kedua kartu menyebut nama modelnya.
 * **Ekspor templat (B5):** token bot Telegram dan sandi di alamat ikut disensor. Selebihnya SOUL ditulis apa adanya, dan keterangan tombol Export menyebutnya.
 * **Batas yang diketahui:** rahasia tanpa pola yang dikenal tetap terbawa ekspor; hasil `session_search` hanya bertanda `sessions`, bukan taint kuat; tanda `untrusted` dari hasil latar hilang setelah pesannya keluar dari jendela riwayat.
+
+## 28. Ejaan lain untuk jalur yang sama (keputusan pemilik 26 Desember 2026)
+
+Celah: `\\?\C:\...`, `\??\`, `\\localhost\C$\...`, dan `\\127.0.0.1\C$\...` lolos dari larangan jalur, sehingga folder terlarang jatuh menjadi kartu "di luar folder". Di mode Full access panggilan itu sudah ditolak (kartu luar folder tidak dijalankan), jadi tidak ada baca atau tulis tanpa kartu.
+
+`store/audit.real_path` menyamakan ejaan sebelum semua pemeriksaan, hanya dengan olah teks untuk bagian jaringan:
+
+* `\\?\`, `\\.\`, `\??\` diikuti `X:\` atau `UNC\` menjadi bentuk biasa.
+* UNC ke komputer ini (localhost, `*.localhost`, 127.x, `::1`, `0.0.0.0`, nama dan alamat sendiri): `X$` menjadi `X:\`, `admin$` menjadi `SystemRoot`. `\\wsl$\<distro>\mnt\<x>` menjadi `X:\`.
+* Ditolak: jalur perangkat (`PhysicalDrive`, `GLOBALROOT`, `Volume{...}`, pipe), share lain milik komputer ini, UNC tanpa nama host (tiga garis miring), dan jalur yang tidak bisa diselesaikan (`OSError`).
+* Resolusi jalur tetap (daftar terlindung dan terlarang) diingat per proses, kuncinya jalur absolut, sehingga `WORKS_DATA_DIR` atau folder rumah yang berubah menghasilkan kunci baru.
+* Folder izin, folder amplop jadwal, dan salinan izin saat pemulihan yang tersimpan dengan ejaan lama dikenali sebagai ejaan biasa.
+
+### Batas yang diketahui
+
+* UNC ke komputer lain: perilaku tidak berubah. `realpath` masih menghubungi server itu sebelum kartu muncul, jadi server jahat bisa menerima autentikasi Windows (NTLM). Temuan lama, belum ditutup.
+* Nama lain untuk komputer ini lewat DNS atau berkas `hosts` tidak dikenali (butuh kueri jaringan).
+* Alamat IP sendiri dibaca sekali per proses.
+* Folder yang dipasang dari volume tanpa huruf drive (hasil `realpath` berbentuk `\\?\Volume{...}`) kini ditolak.
+* Junction yang dibuat tepat pada jalur tetap (terlindung atau terlarang) sesudah pemakaian pertama baru terlihat sesudah restart.
+* `run_shell` tidak punya pagar jalur sama sekali; bukan soal ejaan.

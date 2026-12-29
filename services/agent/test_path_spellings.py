@@ -82,7 +82,8 @@ class SpellingTests(Base):
 
     def test_devices_and_other_shares_of_this_computer_are_refused(self):
         for spelled in (r"\\.\PhysicalDrive0", r"\\?\GLOBALROOT\Device\HarddiskVolume1", r"\\?\Volume{00000000-0000-0000-0000-000000000000}\x", r"\??\PhysicalDrive0",
-                        r"\\localhost\share\a.txt", r"\\127.0.0.1\print$\x", r"\\localhost@8080\DavWWWRoot\x", r"\\.\pipe\x"):
+                        r"\\localhost\share\a.txt", r"\\127.0.0.1\print$\x", r"\\localhost@8080\DavWWWRoot\x", r"\\.\pipe\x",
+                        r"\\\localhost\C$\x", r"\\?\UNC\\localhost\C$\x"):
             with self.subTest(spelled):
                 self.assertIsNotNone(self.reason(spelled))
 
@@ -136,6 +137,27 @@ class DependentTests(Base):
 
         envelope = job_envelope.RunEnvelope(job_id="j", read_folders=(), write_folders=(audit.normalize(str(self.folder)),), tools=frozenset({"run_shell"}), patterns=(), max_actions=1)
         self.assertTrue(job_envelope.granted(envelope, audit.normalize("\\\\?\\" + str(self.folder / "a.txt")), "readwrite"))
+
+    def test_approved_shell_pattern_does_not_cover_a_spelled_path_outside(self):
+        import re
+
+        import job_envelope
+
+        folder = audit.normalize(str(self.folder))
+        envelope = job_envelope.RunEnvelope(job_id="j", read_folders=(), write_folders=(folder,), tools=frozenset({"run_shell"}), patterns=(re.compile("type"),), max_actions=1)
+        for spelled in spellings(self.secret / "note.txt"):
+            with self.subTest(spelled):
+                self.assertFalse(job_envelope._shell_ok(envelope, {"command": f'type "{spelled}"', "cwd": folder})[0])
+
+    def test_remembered_fixed_paths_follow_the_data_folder_and_home(self):
+        for variable in ("WORKS_DATA_DIR", "USERPROFILE"):
+            for name in ("first", "second"):
+                base = self.outside / variable / name
+                (base / ".ssh").mkdir(parents=True)
+                with self.subTest(variable=variable, name=name), mock.patch.dict(os.environ, {variable: str(base)}):
+                    self.assertIsNotNone(self.reason(base / ".ssh" / "config.txt"))
+                    if name == "second":
+                        self.assertIsNone(self.reason(self.outside / variable / "first" / ".ssh" / "config.txt"))
 
     def test_full_access_denies_every_read_and_write_spelling(self):
         target = str(self.secret / "note.txt")
