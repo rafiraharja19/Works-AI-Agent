@@ -68,7 +68,7 @@ Cabang `fase-31e-5b-lanjutan`.
 - Penyimpangan dari tugas: jalur lanjutan memakai `ResumeDeps` sendiri di `turn/state.py`, bukan `TurnDeps` (39 medan wajibnya khusus jalur utama).
 - Panjang fungsi: `_stream_ask_user_response` 516 jadi 97; `_stream_auto_continue_loop` 347 jadi di bawah 60; terpanjang di hasil pecahan `resume_card.save` 121, `resume_card.context` 73, `resume_loop.save` 69. `_prepare_ask_user_response` tetap 112.
 - Modul baru di lingkaran impor (hasil pecahan): `chat_pipeline.turn.resume_card`, `resume_common`, `resume_loop`, `stream_items`.
-- Dua tes pembaca teks sumber disesuaikan: `test_giliran_sisa_21_7_10.py`, `test_model_provider_21_7_3.py`.
+- Tiga tes pembaca teks sumber disesuaikan: `test_giliran_sisa_21_7_10.py`, `test_model_provider_21_7_3.py`, `test_repair_hint.py` (yang terakhir baru tertangkap CI, di luar daftar terfokus lokal).
 - `8a3c83b10` `agent_context/assembler.py`: `classic` sama byte demi byte. Aturan 15 BELUM dipenuhi `classic`; barisnya di `docs/contracts/agent-context.md` kini berlaku di 31e.6. `stable_first` belum dipakai. Tidak dipindah: tambahan perbaikan diagram di `turn/run.py` `_main_stream` dan tempelan lanjutan di `gemini_client.py`.
 - `services/agent/docs/code-map.md` sudah memuat modul baru.
 
