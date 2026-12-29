@@ -394,7 +394,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* Satu kamus dua bahasa: L('Indonesia','English'), meniru pemilih bahasa 36.0b */
 const L=(id,en)=>S.lang==='id'?id:en;
 const fresh=()=>({screen:'app',theme:'dark',w:'wide',lang:'id',look:'dark',scen:'new',
-  wiz:{open:true,step:0,max:0,outcome:null},skip:false,langMenu:false,busy:false,
+  wiz:{open:true,step:0,max:0,outcome:null},skip:false,langMenu:false,answer:0,ansMenu:false,busy:false,
   prov:null,key:'',test:null,ready:false,local:'off',agents:{claude:['ready',false],codex:['login',false],antigravity:['none',false],gemini:['none',false],hermes:['ready',false],openclaw:['none',false]},
   folders:[],mode:'manual',notif:true,sound:true,tray:true,autostart:false,notifSeen:false,
   teamWay:null,tpl:null,desc:'',teams:[],
@@ -439,14 +439,18 @@ const TOURS={
  card:{n:()=>L('Kartu izin','Approval card'),s:[['card',()=>L('Works menunggu Anda','Works is waiting for you'),()=>L('Baca tindakannya, lalu pilih Allow atau Deny.','Read the action, then choose Allow or Deny.')]]},
  inbox:{n:()=>'Inbox',s:[['inbox',()=>L('Semua yang menunggu Anda','Everything waiting for you'),()=>L('Pertanyaan dan izin dari semua tim terkumpul di sini.','Questions and approvals from every team are here.')]]}
 };
-const I={check:'<path d="M20 6 9 17l-5-5"/>',left:'<path d="m15 18-6-6 6-6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5 5h14l3 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',load:'<path d="M21 12a9 9 0 1 1-6-8.5"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>'};
+const I={down:'<path d="m6 9 6 6 6-6"/>',check:'<path d="M20 6 9 17l-5-5"/>',left:'<path d="m15 18-6-6 6-6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5 5h14l3 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',plus:'<path d="M12 5v14M5 12h14"/>',split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',load:'<path d="M21 12a9 9 0 1 1-6-8.5"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const B=(a,t,c='',x='')=>`<button class="btn l ${c}" data-a="${a}" ${x}>${t}</button>`;
 const SW=(k,label,sub)=>`<div class="set"><div class="grow">${label}${sub?`<small>${sub}</small>`:''}</div><button class="sw ${S[k]?'on':''}" role="switch" aria-checked="${!!S[k]}" aria-label="${label}" data-a="tog:${k}"></button></div>`;
 const ringSvg=()=>{const r=nDone()/TASKS.length,c=2*Math.PI*6;return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--border-emphasis)" stroke-opacity=".4" stroke-width="2.5"/><circle cx="8" cy="8" r="6" fill="none" stroke="var(--fg)" stroke-width="2.5" stroke-dasharray="${r*c} ${c}" transform="rotate(-90 8 8)"/></svg>`};
+/* Bahasa jawaban (31e.11): bawaan mengikuti bahasa pesan; terpisah dari bahasa tampilan */
+const answerRow=()=>{const o=[L('Sama seperti pesan saya','Same as my message'),L('Indonesia','Indonesian'),L('Inggris','English')],name=L('Bahasa jawaban','Answer language');
+ return `<div class="set"><div class="grow">${name}<small>${L('Permintaan di pesan Anda selalu didahulukan. Kode, perintah, nama, dan kutipan tidak diterjemahkan.','A request in your message always wins. Code, commands, names, and quotes are never translated.')}</small></div><div class="langwrap"><button class="btn l" data-a="ansmenu" aria-label="${name}: ${o[S.answer]}" aria-haspopup="menu" aria-expanded="${S.ansMenu}">${o[S.answer]}${ic('down','sm')}</button>${S.ansMenu?`<div class="pop" role="menu">${o.map((t,i)=>`<button class="row" role="menuitemradio" aria-checked="${S.answer===i}" data-a="answer:${i}"><span class="grow">${t}</span>${S.answer===i?ic('check','sm'):''}</button>`).join('')}</div>`:''}</div></div>`};
 const V={};
 V.lang=()=>`<div class="opts two" role="radiogroup" aria-label="${L('Bahasa','Language')}">
  ${[['id','Bahasa Indonesia',L('Sama dengan bahasa Windows Anda','Matches your Windows language')],['en','English',L('Seluruh aplikasi dalam English','The whole app in English')]].map(o=>`<button class="opt" role="radio" aria-checked="${S.lang===o[0]}" data-a="lang:${o[0]}"><b>${o[1]}</b><small>${o[2]}</small></button>`).join('')}</div>
+ ${answerRow()}
  <div class="sec">${L('Tema','Theme')}</div><div class="opts" role="radiogroup" aria-label="${L('Tema','Theme')}">
  ${[['system',L('Ikuti Windows','Match Windows'),'<i class="l"></i><i class="d"></i>'],['light',L('Terang','Light'),'<i class="l"></i>'],['dark',L('Gelap','Dark'),'<i class="d"></i>']].map(o=>`<button class="opt" role="radio" aria-checked="${S.look===o[0]}" data-a="look:${o[0]}"><span class="look">${o[2]}</span><b>${o[1]}</b></button>`).join('')}</div>
  <div class="set"><div class="grow">${L('Pindah dari komputer lain?','Moving from another computer?')}<small>${L('Pulihkan chat, tim, dan pengaturan dari berkas cadangan. Kunci API perlu dimasukkan lagi.','Restore chats, teams, and settings from a backup file. You will enter your API keys again.')}</small></div>${B('restore',L('Pilih cadangan','Choose backup'))}</div>
@@ -536,7 +540,7 @@ function send(t){if(!t.trim())return;S.draft='';S.msgs.push(['u',t]);if(!S.ready
  if(S.folders.length&&S.mode!=='plan'){S.card=S.mode==='manual'?'wait':'ok';if(S.card==='wait')askTour('card')}}
 const SAMPLE=['C:\\Users\\Anda\\Documents\\Laporan','D:\\Proyek\\Website','D:\\Video\\Naskah'];
 const A={
- lang:v=>{S.lang=v;S.langMenu=false},look:v=>{S.look=v;S.theme=v==='light'?'light':'dark'},langmenu:()=>{S.langMenu=!S.langMenu},
+ lang:v=>{S.lang=v;S.langMenu=false},look:v=>{S.look=v;S.theme=v==='light'?'light':'dark'},langmenu:()=>{S.langMenu=!S.langMenu},answer:v=>{S.answer=+v;S.ansMenu=false},ansmenu:()=>{S.ansMenu=!S.ansMenu},
  restore:()=>{S.restored=true;S.folders=[[SAMPLE[0],'w'],[SAMPLE[1],'r']];if(!S.teams.length)S.teams.push({k:'coding',n:'Coding',b:TPL[0][2]})}, agon:k=>{S.agents[k][1]=!S.agents[k][1]},agget:()=>toast(L('Halaman pemasangan dibuka di browser','The install page opened in your browser'),L('Setelah selesai, pilih Periksa lagi.','When it is done, choose Check again.')),
  aglogin:k=>{const g=S.agents[k];g[0]='busy';setTimeout(()=>{if(g[0]==='busy'){g[0]='ready';g[1]=true;render()}},1200)},agscan:()=>{const k=AG.find(a=>S.agents[a[0]][0]==='none');if(k){S.agents[k[0]][0]='login';toast(L('Agen ditemukan','Agent found'),k[1])}else toast(L('Tidak ada agen baru','No new agents'))},prov:v=>{S.goto='key';S.prov=v;S.test=null;S.key=''},test:()=>test(),getkey:()=>toast(L('Halaman kunci dibuka di browser','The key page opened in your browser')),
  startlocal:()=>{S.local='busy';setTimeout(()=>{S.local='on';S.ready=true;render()},1100)},dl:()=>toast(L('Halaman unduh dibuka di browser','The download page opened in your browser')),
@@ -569,19 +573,19 @@ function render(){const act=document.activeElement,fa=act&&act.dataset?act.datas
  let f=S.skip?ap.querySelector('[data-a="skipno"]'):moved?$('#wh'):fi?$('#'+fi):fa?ap.querySelector(`[data-a="${fa}"]`):null;if(f){f.focus({preventScroll:true});if(car!==null&&f.id===fi&&f.setSelectionRange)f.setSelectionRange(car,car)}}
 A.mguide=()=>{S.wiz.open=false;S.skip=false;S.tour=null;S.screen='app';S.guide=firstOpen()};
 function run(k){const i=k.indexOf(':'),n=i<0?k:k.slice(0,i);if(!A[n])return;A[n](i<0?undefined:k.slice(i+1));render()}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t){if(S.langMenu){S.langMenu=false;render()}return}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t){if(S.langMenu||S.ansMenu){S.langMenu=S.ansMenu=false;render()}return}
  if(/^outside/.test(t.dataset.a)&&e.target!==t)return;run(t.dataset.a)});
 document.addEventListener('input',e=>{if(e.target.id==='msg'){S.draft=e.target.value;return}const k=e.target.dataset&&e.target.dataset.in;if(k){S[k]=e.target.value;if(k==='key')S.test=null}});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-ctx]')){e.preventDefault();run('hide')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='msg')return run('send');
- if(e.key==='Escape'){if(S.skip)run('skipno');else if(S.langMenu)run('langmenu');else if(S.wiz.open)run('outside');else if(S.guide)run('gclose');else if(S.tour)run('tskip');return}
+ if(e.key==='Escape'){if(S.skip)run('skipno');else if(S.langMenu)run('langmenu');else if(S.ansMenu)run('ansmenu');else if(S.wiz.open)run('outside');else if(S.guide)run('gclose');else if(S.tour)run('tskip');return}
  /* Seperti Orca: Ctrl+Enter diabaikan saat mengetik di kolom */
- if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&S.wiz.open&&!S.skip&&!S.langMenu&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();run('next')}
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&S.wiz.open&&!S.skip&&!S.langMenu&&!S.ansMenu&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();run('next')}
  if(e.key==='Tab'&&S.wiz.open){const r=$(S.skip?'.dlg':'.wz'),q=[...r.querySelectorAll('button:not(:disabled),input,textarea')];if(!q.length)return;const a=q[0],z=q[q.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 window.addEventListener('resize',place);
-/* #scen=new&step=2&state=bad|ok|skip|guide|settings|tour-card&w=720&theme=light&lang=en&bare=1 */
+/* #scen=new&step=2&state=answer|bad|ok|skip|guide|settings|tour-card&w=720&theme=light&lang=en&bare=1 */
 (function(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('scen'))A.scen(h.get('scen'));if(h.get('lang'))S.lang=h.get('lang')==='en'?'en':'id';if(h.get('theme'))A.look(h.get('theme'));if(h.get('w')==='720')S.w='narrow';if(h.get('step'))A.jump(Math.max(0,Math.min(5,+h.get('step')-1||0)));
- const s=h.get('state')||'';if(s==='bad'||s==='ok'){S.wiz.step=1;S.prov='gemini';S.key='contoh';S.test=s;S.ready=s==='ok'}if(s==='agent'){S.wiz.step=1;S.goto='s-agent'}if(s==='skip')S.skip=true;if(s==='guide')A.mguide();if(s==='settings'){S.wiz.open=false;S.screen='settings'}if(/^tour-/.test(s)&&TOURS[s.slice(5)])A.mplay(s.slice(5));if(h.get('bare'))document.body.classList.add('bare');render()})();
+ const s=h.get('state')||'';if(s==='bad'||s==='ok'){S.wiz.step=1;S.prov='gemini';S.key='contoh';S.test=s;S.ready=s==='ok'}if(s==='agent'){S.wiz.step=1;S.goto='s-agent'}if(s==='answer')S.ansMenu=true;if(s==='skip')S.skip=true;if(s==='guide')A.mguide();if(s==='settings'){S.wiz.open=false;S.screen='settings'}if(/^tour-/.test(s)&&TOURS[s.slice(5)])A.mplay(s.slice(5));if(h.get('bare'))document.body.classList.add('bare');render()})();
 </script>
 </body>
 </html>
