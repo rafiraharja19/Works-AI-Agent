@@ -14,6 +14,7 @@ from providers.anthropic import AnthropicAdapter
 from providers.base import Delta, GenerateResult
 from providers.openai_compat import OpenAICompatAdapter
 from providers.gemini import GeminiAdapter
+from providers.messages import tool_call_part
 from store import db
 
 SMALL = "gemini-3.1-flash-lite"
@@ -143,9 +144,6 @@ class ContextCompareTests(unittest.TestCase):
             for name in features:
                 self.assertGreaterEqual(sum(name in c["guides"] for c in rows), least, (split, name))
         self.assertLessEqual({name for c in guides for name in c["guides"]}, features)
-        # Split penilaian penuh (120) bukan lagi "cakupan kurang".
-        self.assertFalse([gap for gap in cc.coverage([SMALL], cc.load_cases([]), "score", False) if "panduan" in gap])
-        self.assertTrue([gap for gap in cc.coverage([SMALL], [c for c in guides[:5]], "score", False) if "panduan" in gap])
 
     def test_measure_guides_counts_missed_and_false(self):
         def case(message, guides):
@@ -166,6 +164,59 @@ class ContextCompareTests(unittest.TestCase):
         self.assertIn("per panduan", text)
         self.assertIn("US$", text)
         self.assertNotIn("GD-S", text)
+
+    def test_guide_messages_stay_out_of_the_comparison(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(cc.main(["--out", str(self.out)]), 0)
+        self.assertNotIn("guide", out.getvalue())
+        self.assertNotIn("guide", cc.GROUPS)
+        self.assertFalse([gap for gap in cc.coverage([SMALL], cc.comparison_cases([]), "score", False) if "guide" in gap])
+
+    def test_guide_estimate_is_one_lean_call_per_message_and_calls_nothing(self):
+        out = io.StringIO()
+        with mock.patch.object(cc, "pipeline_guide", side_effect=AssertionError("dipanggil")), redirect_stdout(out):
+            self.assertEqual(cc.main(["--guides", "--out", str(self.out), "--model", SMALL]), 0)
+        self.assertIn("~120 panggilan", out.getvalue())
+        self.assertIn(f"US${cc.cost(SMALL, 120 * cc.EST_IN['lean'], 120 * cc.EST_OUT):.2f}", out.getvalue())
+        self.assertEqual(list(self.out.iterdir()), [])
+        with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+            cc.main(["--guides", "--out", str(self.out), "--run"])
+
+    def test_guide_run_has_hard_limits_and_is_required_to_pass(self):
+        cases = [{"id": f"g{i}", "group": "guide", "split": "score", "lang": "id", "guides": needed, "turns": ["x"]}
+                 for i, needed in enumerate((["reminder", "quiz"], [], ["vault"]))]
+        found = {"g0": (["reminder"], ["quiz"]), "g1": (["chart"], ["kpi"]), "g2": ([], [])}
+        calls = []
+
+        def answer(model, case, budget):
+            calls.append(case["id"])
+            budget.reserve(model, 100, 100)
+            prepared, opened = found[case["id"]]
+            return {"prepared": prepared, "opened": opened, "offered": ["reminder", "quiz", "chart", "kpi"], "tokens": 30, "error": None}
+
+        def run(max_calls):
+            budget = cc.Budget(self.out / "records.jsonl", max_calls, 5.0)
+            with redirect_stdout(io.StringIO()):
+                return cc.run_guides([SMALL], cases, self.out, budget, answer=answer)
+
+        def gaps():
+            text = cc.report(cc.load_records(self.out / "records.jsonl"), [SMALL], CASES, [], guide_cases=cases)
+            self.assertNotIn("Keputusan: LULUS", text)
+            return text
+
+        with mock.patch.object(cc, "GUIDE_SCORE_CASES", 3):
+            self.assertTrue(run(2))
+            self.assertIn("panduan 31e.7 baru 2 dari 3 (tidak terukur)", gaps())
+            self.assertFalse(run(10))
+            self.assertEqual(calls, ["g0", "g1", "g2", "g2"])  # g2 pertama ditolak batas; yang selesai tidak diulang
+            text = gaps()
+        self.assertNotIn("panduan 31e.7 baru", text)
+        summary = cc.guide_summary(cc.load_records(self.out / "records.jsonl"), SMALL, cases)
+        # vault tidak ditawarkan di giliran itu: tidak dihitung sebagai terlewat.
+        self.assertEqual(summary, {"measured": 3, "needed": 2, "loaded": 2, "prepared": 1, "opened": 1, "not_offered": 1,
+                                   "false_prepared": 1, "false_opened": 1, "plain": 1, "plain_false_opened": 1, "tokens_per_message": 30.0})
+        self.assertIn("2 dari 2", text)
 
     def test_keyword_selector_holds_on_tune_messages(self):
         # Hanya `tune`: `score` dibekukan sebagai ukuran, bukan sasaran. Sebelum 31e.7c: 8 terlewat, 1 salah siap.
@@ -219,6 +270,50 @@ class RealPipelineTests(unittest.TestCase):
         self.assertIn("MEMO-TIRUAN-77", systems[0])
         self.assertNotEqual(systems[0], systems[-1])
         self.assertLess(len(systems[-1]), len(systems[0]))
+
+    def test_guide_mode_makes_one_call_and_records_open(self):
+        requests = []
+
+        def stream(self, request):
+            requests.append(request)
+            yield Delta(parts=[tool_call_part("open", {"name": "quiz"}, "c1")])
+
+        case = {"id": "g1", "group": "guide", "split": "score", "lang": "id", "guides": ["reminder", "quiz"], "turns": ["ingatkan aku besok jam 9"]}
+        self.addCleanup(db.close)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"GEMINI_API_KEY": "kunci-tiruan"}), \
+             mock.patch.object(GeminiAdapter, "stream", stream), mock.patch.object(GeminiAdapter, "generate", side_effect=AssertionError("panggilan kedua")), \
+             mock.patch.object(GeminiAdapter, "embed", side_effect=AssertionError("panggilan kedua")), mock.patch.object(GeminiAdapter, "decide", side_effect=AssertionError("panggilan kedua")):
+            budget = cc.Budget(Path(tmp) / "records.jsonl", 20, 5.0)
+            with cc.pipeline(budget):
+                record = cc.pipeline_guide(SMALL, case, budget)
+                self.assertIsNone(record["error"], record)
+                self.assertEqual((record["prepared"], record["opened"]), (["reminder"], ["quiz"]))
+                self.assertLessEqual({"reminder", "quiz"}, set(record["offered"]))
+                self.assertGreater(record["tokens"], 0)
+                self.assertEqual((len(requests), budget.calls), (1, 1))
+                from chat_pipeline import helpers
+
+                opened, _ = helpers._dispatch_any_tool_call("open", {"name": "quiz"})
+                self.assertNotEqual(opened.get("error"), "unavailable")  # `open` hanya-baca: lean harus bisa memuat panduan
+                with mock.patch.object(GeminiAdapter, "stream", side_effect=RuntimeError("penyedia mati")):
+                    self.assertTrue(cc.pipeline_guide(SMALL, case, budget)["error"])  # galat tidak boleh tercatat sebagai jawaban
+
+    def test_guide_cli_run_writes_report_and_needs_keys(self):
+        def stream(self, request):
+            yield Delta(text="ok", parts=[{"type": "text", "text": "ok"}])
+
+        self.addCleanup(db.close)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(GeminiAdapter, "stream", stream):
+            argv = ["--guides", "--out", tmp, "--run", "--max-calls", "5", "--max-usd", "1", "--model", SMALL, "--limit", "2"]
+            out = io.StringIO()
+            with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}), redirect_stdout(out):
+                self.assertEqual(cc.main(argv), 2)
+                self.assertEqual(cc.main(["--out", tmp, "--run", "--max-calls", "5", "--max-usd", "1", "--model", SMALL]), 2)
+            self.assertIn("belum diisi: GEMINI_API_KEY, TAVILY_API_KEY", out.getvalue())
+            with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "kunci-tiruan"}), redirect_stdout(io.StringIO()):
+                self.assertEqual(cc.main(argv), 0)
+            self.assertIn("| 2/2 |", (Path(tmp) / "guides.md").read_text(encoding="utf-8"))
+            self.assertEqual(sum(r["kind"] == "call" for r in cc.load_records(Path(tmp) / "records.jsonl")), 2)
 
     def test_other_providers_reach_their_own_adapter(self):
         def stream(self, request):
