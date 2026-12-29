@@ -58,12 +58,27 @@ Berkas tiap tugas tidak saling tumpang tindih. Waktu dinding CI ditentukan job t
 
 | Tugas | Isi | Berkas | Perkiraan hemat |
 |---|---|---|---|
-| T1 | Buktikan dugaan PowerShell di CI (ukur peluncuran dengan lingkungan minimal lawan penuh), lalu perbaiki. Menambah nama ke `SAFE_ENV_NAMES` mengubah apa yang dilihat perintah agent: **butuh persetujuan pemilik**. | `services/agent/executor.py` + tesnya | ~450 d menit-job; shard terlama ~2 menit |
+| T1 | **Selesai di PR #1201.** Penyebab: hanya `PSModuleAnalysisCachePath` (tidak diteruskan `minimal_env`); perbaikan menyalin cache runner ke lokasi bawaan, lingkungan agen tidak berubah. Lihat "Hasil T1". | `.github/workflows/ci.yml` | shard terlama 654 → 459 d |
 | T2 | **Selesai (PR #1203).** Sebab terbukti: layout tab tersimpan (tab kosong/tiruan aktif) membatalkan `initChat`, jadi `msg-` tak pernah muncul; lokal 1 panggilan 5 md, 15 panggilan ~15,1 d. Skrip membuang layout sebelum reload dan melempar galat bila percakapan seed tak dimuat. Job desktop CI: sebelum 9 m 06 d dan 10 m 03 d (run `main` 52523631841, 52521288930), sesudah 5 m 05 d (run 52526419721; jalan kedua di PR). `activity` ~303 sampai 308 d jadi 72 d. | dua skrip `.mjs` itu | terukur ~240 sampai 300 d |
 | T3 | (a) vitest dipecah 2 shard di CI. (b) checkout tanpa gambar di `docs/` (sparse): `docs/status` + `docs/design` ~890 MB dari ~920 MB pohon kerja. Ada tes yang membaca teks `docs/`, jadi hanya gambar yang dikecualikan. | `.github/workflows/ci.yml`, `scripts/test-all.mjs` | (a) ui ~170 d; (b) ~30 d per job Windows/Linux |
 | T4 | Perbarui `test_durations.json` dari log CI (sesudah T1, karena T1 mengubah durasi). | `services/agent/test_durations.json` | shard terlama ~80 d |
 | T5 | Tes "Ollama mati" memakai penolakan tiruan, bukan koneksi nyata ke port tertutup. Assert tetap sama. | `services/agent/test_local_models.py` | ~6 d |
 | T6 | Ukur biaya import dan environment vitest per berkas (306+ berkas memilih jsdom sendiri); usulkan sesudah ada angka. Jangan mematikan `isolate`. | `apps/ui/vite.config.ts` | belum diketahui |
+
+## Hasil T1 (2026-12-29)
+
+Ukur di runner (run 52523790178 dan 52526973974), satu peluncuran PowerShell:
+
+| Lingkungan | Waktu |
+|---|---|
+| minimal | 22 d |
+| + `LOCALAPPDATA` atau + `PSModulePath` | 22 d |
+| + `PSModuleAnalysisCachePath` | 0,3 d |
+| minimal, cache disalin ke `%LOCALAPPDATA%\Microsoft\Windows\PowerShell` | 0,24 d |
+
+Langkah tes per shard, sebelum (run 52523790178) → sesudah (run 52543661285): 1/4 404 → 187 d; 2/4 480 → 411 d; 3/4 654 → 401 d; 4/4 420 → 459 d. Isi shard berbeda antar run (ada modul baru di `main`), jadi bandingkan per modul: `test_smart_approval` 290 → 13 d, `test_full_access` 121 → 17 d, `test_approval_policy` 91 → 8 d, `test_tool_hooks` 78 → 12 d, `test_cli_works_mcp` 58 → 34 d, `test_auto_mode` 31 → 9 d, `test_cli_channel_cards` 82 → 82 d.
+
+Sisa: `test_cli_channel_cards` lambat bukan karena PowerShell (belum diselidiki).
 
 ## Cara mengulang pengukuran
 
