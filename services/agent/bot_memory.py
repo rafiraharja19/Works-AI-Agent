@@ -31,6 +31,7 @@ _BLOCKED_TAG_RE = re.compile(
     r"(?i)[<\uff1c\ufe64](\s*/?\s*(?:bot_soul|team_notes|bot_memory|global_memory|system|instructions?|developer|tool_call|function_calls?|invoke|tool_use|failed_diagram|render_error)\b)"
 )
 _DEFAULT_TEAM_ID = "umum"
+WITHHELD = "(description withheld: it looked like instructions)"
 _RRF_K = 60
 _EMBED_BATCH = 100
 _VECTOR_CACHE_MAX = 4000
@@ -79,6 +80,16 @@ def sanitize_prompt_data(text: Any) -> tuple[str, list[int]]:
     cleaned = _BLOCKED_TAG_RE.sub(r"&lt;\1", cleaned)
     flagged_lines = injection_scan.injection_lines(cleaned)
     return cleaned.strip(), flagged_lines
+
+
+def neutralize(text: Any) -> str:
+    """Teks pihak lain untuk prompt: utuh bila aman, dibersihkan bila berisi rahasia atau tag, ditahan bila berpola injeksi."""
+    raw = str(text or "")
+    cleaned, flagged = sanitize_prompt_data(raw)
+    # Pemindai hanya melihat dua baris berurutan; katalog menyambung semua baris, jadi bentuk ratanya dipindai juga.
+    if flagged or injection_scan.injection_lines(" ".join(cleaned.split())):
+        return WITHHELD
+    return raw if cleaned == raw.strip() else cleaned
 
 
 def _validate_active_bot(bot_id: str, expected_team_id: Optional[str] = None) -> tuple[dict[str, Any], dict[str, Any]]:

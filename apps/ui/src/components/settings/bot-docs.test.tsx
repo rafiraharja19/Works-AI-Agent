@@ -152,3 +152,48 @@ describe("BotDocs daftar terlipat", () => {
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
   });
 });
+
+describe("BotDocs Long Soul", () => {
+  // Perkiraan token sama dengan backend `estimate_tokens`: (2 * panjang + 6) / 7. 3496 karakter = 999, 3497 = 1.000.
+  const SHORT = "a".repeat(3496);
+  const LONG = "a".repeat(3497);
+  const soulDocs = { soul: { content: SHORT, version: 2 }, memory: docs.memory };
+  const warning = () => screen.queryByText(/Long Soul: about/);
+  const announcements = () => [...document.querySelectorAll<HTMLElement>("[aria-live=polite]")].filter((node) => node.textContent?.includes("Long Soul"));
+
+  beforeEach(() => {
+    vi.spyOn(botTeamsApi, "botHistory").mockResolvedValue({ entries: [], revisions: [] });
+    vi.spyOn(botTeamsApi, "saveBotDoc").mockResolvedValue(undefined);
+  });
+
+  it("warns from about 1,000 tokens, not below", () => {
+    setup({ soul: { content: SHORT, version: 2 }, memory: docs.memory });
+    expect(warning()).toBeNull();
+    type("Soul", LONG);
+    expect(screen.getByText(/Long Soul: about 1,000 tokens\./)).toBeTruthy();
+    type("Soul", SHORT);
+    expect(warning()).toBeNull();
+  });
+
+  it("keeps Save enabled above the limit", () => {
+    const save = vi.mocked(botTeamsApi.saveBotDoc);
+    setup({ soul: { content: SHORT, version: 2 }, memory: docs.memory });
+    type("Soul", LONG);
+    click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith("b1", "soul", LONG, 2, "Soul edited");
+  });
+
+  it("announces once when the limit is crossed, not on every keystroke", () => {
+    setup({ soul: { content: SHORT, version: 2 }, memory: docs.memory });
+    expect(announcements()).toHaveLength(0);
+    type("Soul", LONG);
+    expect(announcements()).toHaveLength(1);
+    const announced = announcements()[0].textContent;
+    type("Soul", `${LONG}b`);
+    type("Soul", `${LONG}bc`);
+    expect(announcements()).toHaveLength(1);
+    expect(announcements()[0].textContent).toBe(announced);
+    type("Soul", SHORT);
+    expect(announcements()).toHaveLength(0);
+  });
+});

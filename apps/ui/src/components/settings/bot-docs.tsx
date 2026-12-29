@@ -1,9 +1,10 @@
 /** Soul, memori, dan riwayat Bot (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
+import { TriangleAlert } from "lucide-react";
 import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
 import { Badge, PaneCard, Row } from "@/components/kit";
 import { LineRows, PREVIEW, ShowAll } from "@/components/settings/line-rows";
@@ -42,6 +43,12 @@ type Conflict = { kind: BotDocKind; mine: string; summary: string; theirs: BotDo
 type SoulDraft = { text: string; base: number } | null;
 /** Draf Soul hidup selama aplikasi, bukan selama komponen: pindah Team atau menutup halaman Bot tidak membuangnya. */
 const soulDrafts = new WeakMap<QueryClient, Map<string, SoulDraft>>();
+
+/** Sama dengan `estimate_tokens` di backend (agent_context/documents.py): perkiraan, bukan tokenizer. */
+const estimateTokens = (text: string) => Math.max(1, Math.floor(([...text].length * 2 + 6) / 7));
+const LONG_SOUL_TOKENS = 1000;
+/** Diumumkan sekali saat batas terlewati; teks tetap, angka hanya di tampilan (tidak berubah tiap ketikan). */
+const LONG_SOUL_ANNOUNCE = "Long Soul: about 1,000 tokens or more. It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.";
 
 /** `children` disisipkan di antara Memory dan History (halaman Bot satu halaman). */
 export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDetailResponse["docs"]; children?: ReactNode }) {
@@ -124,6 +131,10 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
   }
 
   const soulText = draft?.text ?? soul;
+  const soulTokens = estimateTokens(soulText);
+  const longSoul = soulTokens >= LONG_SOUL_TOKENS;
+  const [announce, setAnnounce] = useState("");
+  useEffect(() => setAnnounce(longSoul ? LONG_SOUL_ANNOUNCE : ""), [longSoul]);
   const dirty = draft !== null && draft.text !== soul;
   // N-9: Soul yang belum disimpan ditanyakan dulu sebelum pindah halaman (baris Memory dijaga `LineRows`).
   useBlocker({
@@ -162,10 +173,21 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
             maxLength={65536}
             onChange={(event) => setDraft(event.target.value === soul ? null : { text: event.target.value, base: draft?.base ?? soulVersion })}
           />
+          <p aria-live="polite" className="sr-only">
+            {announce}
+          </p>
+          {longSoul ? (
+            <div className="mt-2 flex gap-2 rounded-md border-hairline bg-surface-2 px-2.5 py-2 text-footnote leading-[1.45] text-foreground">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-status-warning-text" />
+              <span>
+                <b className="font-semibold">Long Soul: about {soulTokens.toLocaleString("en-US")} tokens.</b> It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.
+              </span>
+            </div>
+          ) : null}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-footnote text-muted-foreground">
               {dirty
-                ? "Unsaved changes"
+                ? `Unsaved changes${longSoul ? ` · about ${soulTokens.toLocaleString("en-US")} tokens` : ""}`
                 : !soul
                   ? "Empty · the bot uses its role only"
                   : [`Version ${soulVersion}`, `saved ${soulSaved?.source === "owner" ? "by you, " : ""}${ago(docs?.soul?.updated_at)}`].join(" · ")}

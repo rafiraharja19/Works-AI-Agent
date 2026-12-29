@@ -52,7 +52,7 @@ Orca **tidak** punya wadah konfigurasi per tim. Bagian itu dirancang khusus untu
 | TB-8 | Penempatan | **Revisi Fase 35**, supaya skema bot tidak dimigrasi dua kali |
 | TB-9 | Isi otomatis | Empat cara: dari deskripsi, katalog templat tim, wawancara di chat pertama, bot mengusulkan bot |
 | TB-10 | Batas AI | AI boleh mengusulkan semua setelan termasuk izin dan folder; pemilik menyetujui sekali lewat Simpan. **Full access tidak pernah diisi AI** |
-| TB-11 | Foto profil | Galeri 10 foto templat (dibuat pemilik sesuai §7) + unggah sendiri; cadangan inisial + warna gradasi; Works tidak membuat gambar |
+| TB-11 | Foto profil | Galeri 10 foto templat (dibuat pemilik sesuai §7) + unggah sendiri; cadangan inisial + warna gradasi; Works tidak membuat gambar. *(direvisi 2026-12-30)* 30 avatar transparan, tampil tanpa bingkai: [rencana-avatar-tanpa-bingkai.md](rencana-avatar-tanpa-bingkai.md) |
 | TB-12 | Boss per Team | Tiap Team otomatis punya profil **Boss <nama Team>** sebagai orchestrator (paling atas di accordion, ikon mahkota). Pemilik tetap bisa chat langsung ke bot mana pun |
 | TB-13 | Otonomi Boss | Mode **Full access**: Boss mengoper tugas ke anggota sepenuhnya otomatis. Mode **Auto**: oper tugas jalan sendiri, aksi berisiko tetap minta izin. Manual/Plan: tiap oper tugas minta izin |
 | TB-14 | Boss lintas Team | Boss **tidak** boleh meminta bantuan Boss Team lain; kerja lintas Team selalu lewat pemilik |
@@ -82,6 +82,8 @@ Keputusan TB-9: keempat cara dipakai. TB-10: AI boleh mengusulkan semua setelan,
 | Bot mengusulkan bot (35.8c) | `propose_bot` memunculkan kartu Create dengan tim tujuan dan profil draf | Tidak dibuat sebelum pemilik menekan Create; batas usulan harian dihapus atas keputusan pemilik 2026-12-25 |
 
 ## 7. Foto profil (TB-11)
+
+*(Direvisi 2026-12-30, 35.6g.)* Jumlah, area aman, latar, dan potongan bulat di bawah ini digantikan oleh [rencana-avatar-tanpa-bingkai.md](rencana-avatar-tanpa-bingkai.md).
 
 Galeri **10 foto templat** dibuat pemilik di layanan AI lain, plus unggah foto sendiri. Cadangan saat tidak ada foto: inisial + warna gradasi. Works tidak membuat gambar.
 
@@ -146,6 +148,7 @@ Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 3
 | 35.5d | Sinyal lintas tim: titik cahaya di avatar bot dan di avatar Team saat terlipat (`attention > unread > working`); toast "Tim X · Bot Y butuh tinjauan" + tombol Buka. *(revisi 2, 2026-12-17)* Worker tampil di bawah bot (lencana agent: Claude Code, Codex, Gemini CLI, Works; menit berjalan; menunggu izin = oranye), baris Team menampilkan jumlah yang bekerja, popover **Activity** berisi semua worker lintas tim dengan Stop/Approve tanpa pindah tim. Data worker dari store orkestrasi 39.1a; sebelum 39 merge hanya status bot yang tampil | `components/bots/*`, toast yang ada | Sesuai mockup layar 1 (Simulate) | Vitest event tim tidak aktif | S-m |
 | 35.6 | `CreateTeamModal` + `CreateBotModal` (pilih tim) + `BotFirstScreen` | `components/bots/*` | Sesuai mockup layar 1 (tombol +) | Vitest | S-m |
 | 35.6f 🔒 | Galeri foto profil (§7): 10 templat + manifest, pemilih foto, unggah + crop, encode ulang WebP di renderer; *(TB-15)* GIF/WebP animasi/MP4/WebM maks 5 detik, 2 MB, tanpa suara, dengan poster frame pertama | `apps/ui/src/assets/bot-avatars/*` *(baru)*, `components/bots/avatar-picker.tsx` *(baru)*, `routers/bots.py` | Sesuai mockup layar 7; SVG/berkas palsu ditolak | Vitest picker; test API magic bytes, ukuran | S-m |
+| 35.6g *(baru 2026-12-30)* | **Avatar tanpa bingkai**: 30 avatar templat transparan (20 baru, 10 lama tanpa latar); bingkai gradasi hanya untuk inisial. Rincian: [rencana-avatar-tanpa-bingkai.md](rencana-avatar-tanpa-bingkai.md) | `apps/ui/src/assets/bot-avatars/*`, `components/bots/bot-avatar.tsx`, `components/bots/avatar-picker.tsx`, enam tempat pemakai | Sesuai [mockup](mockup-avatar-tanpa-bingkai.html); tidak ada bingkai saat gambar tampil | Vitest; uji interaksi 35.6f | S-m |
 | 35.6d 🔒 | Isi dari deskripsi: `POST /bot-teams/draft`, JSON tervalidasi, layar tinjau + Simpan sekali; foto dipilih sesuai tag peran | `routers/bot_teams.py`, `bot_team_drafter.py` *(baru)*, `components/bots/team-draft-review.tsx` *(baru)* | Sesuai mockup layar 4; Full access tidak pernah muncul | Test draf: tool tak terpasang ditolak, izin > Auto diturunkan, folder terproteksi ditolak | S-h |
 | 35.6e 🔒 | Wawancara chat pertama: kickoff bot baru + tool `propose_bot_config` → kartu diff | `bot_kickoff.py` *(baru)*, `tool_registry.py`, kartu chat | Sesuai mockup layar 6 | Test: tanpa persetujuan tidak ada perubahan | S-m |
 | 35.7 | Settings > Tim & Bot: halaman tim (identitas, bawaan, izin, folder, budget, notifikasi, kanal, templat) + tab bot dengan tanda diwarisi/ditimpa + Reset | `components/settings/bots-section.tsx`, `team-section.tsx` *(baru)* | Sesuai mockup layar 2–3. Keputusan pemilik: Settings hanya menawarkan Manual/Plan/Auto (nilai `full_access` yang sudah ada tetap tampil dan bisa diturunkan); kontrol menyalakan Full access masuk Fase 31d | Vitest | S-m |
