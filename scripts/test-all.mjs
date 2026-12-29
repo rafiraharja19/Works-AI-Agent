@@ -1,6 +1,7 @@
 // Menjalankan SEMUA suite otomatis (tanpa uji live/Docker): backend offline, typecheck + lint + vitest UI, unit desktop.
 // Pemakaian: `npm run test:all` dari root. Berhenti di kegagalan pertama dan melaporkan suite yang gagal.
-// `node scripts/test-all.mjs backend --shard 1/2` menjalankan separuh suite backend (CI memecahnya jadi dua job paralel).
+// `node scripts/test-all.mjs backend --shard 1/2` menjalankan separuh suite backend (CI memecahnya jadi job paralel).
+// `node scripts/test-all.mjs vitest --shard 1/2` sama untuk vitest UI.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -29,18 +30,24 @@ const suites = [
 
 const only = process.argv.slice(2);
 const shardAt = only.indexOf("--shard");
+let shard;
 if (shardAt >= 0) {
-  const shard = only.splice(shardAt, 2)[1]; // validasi I/N dilakukan run_offline_tests.py
+  shard = only.splice(shardAt, 2)[1]; // validasi I/N dilakukan run_offline_tests.py / vitest
   if (!shard) {
     console.error("--shard butuh nilai I/N, mis. --shard 1/2.");
     process.exit(2);
   }
-  suites[0].args.push("--shard", shard);
 }
 const selected = suites.filter((suite) => !only.length || only.some((word) => suite.name.includes(word)));
-if (shardAt >= 0 && !selected.includes(suites[0])) {
-  console.error("--shard hanya berlaku untuk suite backend: jalankan `node scripts/test-all.mjs backend --shard I/N`.");
-  process.exit(2);
+if (shard) {
+  const backend = selected.find((suite) => suite.name.startsWith("backend"));
+  const vitest = selected.find((suite) => suite.name === "ui vitest");
+  if (backend) backend.args.push("--shard", shard);
+  else if (vitest) vitest.args.push("--", `--shard=${shard}`);
+  else {
+    console.error("--shard hanya berlaku untuk suite backend atau vitest: `node scripts/test-all.mjs backend|vitest --shard I/N`.");
+    process.exit(2);
+  }
 }
 // Python hanya diperlukan bila suite backend dipilih (job UI/desktop di CI tidak membangun venv).
 if (selected.some((suite) => suite.cmd === python) && !python) {
