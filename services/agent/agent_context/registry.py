@@ -34,6 +34,7 @@ class Entry:
     permission: str  # nama tool yang diperiksa penjaga sebelum entri ini dipakai
     server: str = ""  # nama server MCP
     plugin: str = ""  # plugin asal skill atau server
+    keywords: str = ""  # kata kunci pencarian (Indonesia dan Inggris), hanya milik Works
 
     @property
     def third_party(self) -> bool:
@@ -99,11 +100,12 @@ def build(offered: Iterable[Any], *, skill_names: Optional[AbstractSet[str]] = N
     for name, declaration in declarations.items():
         row = tool_registry.TOOLS.get("render_*" if name in tool_registry.RENDER_TOOL_NAMES else name)
         if row is not None and not row.core and "mcp_meta" not in row.marks.split():
-            entries.append(Entry(name, _line(declaration.description), "works", "tool", name))
+            entries.append(Entry(name, _line(declaration.description), "works", "tool", name, keywords=row.keywords))
     entries += _mcp_entries(declarations, plugin_store.list_plugins())
     if "use_skill" in declarations:
         entries += _skill_entries(skill_names)
     if "open" in declarations:
         for feature in tools_open.available(declarations, run_context.current().channel):
-            entries.append(Entry(feature, loader.RULES[f"guides/{feature}"].summary, "works", "guide", "open"))
+            rule = loader.RULES[f"guides/{feature}"]
+            entries.append(Entry(feature, rule.summary, "works", "guide", "open", keywords=" ".join(rule.keywords)))
     return entries

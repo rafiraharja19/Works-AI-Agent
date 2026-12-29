@@ -24,6 +24,7 @@ from chat_pipeline.turn.state import TurnDeps, TurnState
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_open import OPEN_TOOL
+from agent_context.lookup import FIND_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_side_chat import SEND_TO_MAIN_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -71,7 +72,7 @@ async def run(st: TurnState, deps: TurnDeps):
         CALCULATOR_TOOL,
     ]
     if lean:
-        st.base_tools.append(OPEN_TOOL)  # 31e.7a: panduan fitur dibuka saat perlu
+        st.base_tools += [OPEN_TOOL, FIND_TOOL]  # 31e.7a/8b: panduan dibuka dan katalog dicari saat perlu
     if not st.incognito:
         st.base_tools.append(ASK_USER_QUESTION_TOOL)
         st.base_tools.extend(st.caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
@@ -108,9 +109,10 @@ async def run(st: TurnState, deps: TurnDeps):
     lean_arguments = (
         {"blocks": blocks, "response_language": "" if st.incognito else account_memory.response_language()} if lean else {}
     )
-    tool_names = [d.name for tool in allowed_tools(st, st.base_tools) for d in tool.function_declarations or []]
+    offered = allowed_tools(st, st.base_tools)
+    tool_names = [d.name for tool in offered for d in tool.function_declarations or []]
     if lean:
-        tools_open.bind(tool_names)
+        tools_open.bind(offered)
     st.prompt = deps.build_prompt(
         tool_names=tool_names,
         message=st.message,

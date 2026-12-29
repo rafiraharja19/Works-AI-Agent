@@ -60,6 +60,7 @@ import webhooks
 import background
 import workflows
 import side_proposals
+from agent_context import lookup, registry
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import bot_teams as bot_teams_store
@@ -150,6 +151,7 @@ from routers.stt import router as stt_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
 
+lookup.catalog = registry.build  # 31e.8b: katalog disuntikkan supaya ``find`` tidak ikut lingkaran impor
 install_log_record_factory()
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",
