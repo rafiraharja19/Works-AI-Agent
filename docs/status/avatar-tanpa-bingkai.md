@@ -3,6 +3,8 @@
 Status: PR ke `main`, menunggu persetujuan gambar oleh pemilik. **Jangan merge sebelum itu.**
 Rencana: [rencana-avatar-tanpa-bingkai.md](../design/rencana-avatar-tanpa-bingkai.md).
 
+Sebelumnya (2026-12-30): 20 avatar baru, 10 avatar lama tanpa latar, [mockup](../design/mockup-avatar-tanpa-bingkai.html), dan rencana selesai; disetujui pemilik setelah 20 avatar digambar ulang dengan gaya datar.
+
 ## Hasil
 
 - 30 avatar templat transparan; `BotAvatar` memiliki bingkai dan isi di enam tempat §2.
