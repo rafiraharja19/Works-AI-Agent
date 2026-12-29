@@ -90,6 +90,8 @@ def protected_paths() -> list[Path]:
 
 def _code_parts(candidate: Path) -> tuple[str, ...]:
     """Bagian ``candidate`` di bawah folder kode Works. Foldernya dikenali lewat identitas, jadi ``\\\\?\\``, UNC, dan ejaan lain ikut; di luar folder itu: kosong."""
+    if uncontacted(candidate):
+        return ()
     root = Path(__file__).resolve().parent
     for folder in candidate.parents:
         try:
@@ -247,6 +249,14 @@ def _granted(canonical: str, access: str = "read") -> bool:
     return any(_is_within(canonical, folder) and (not wanted_write or level == "readwrite") for folder, level in grants.items())
 
 
+def uncontacted(path: Path | str) -> bool:
+    """True bila ``path`` ada di komputer lain yang belum boleh dihubungi: belum disetujui lewat kartu dan bukan di folder yang diizinkan."""
+    canonical = audit.normalize(str(path))
+    if not audit.is_network(canonical) or _granted(canonical):
+        return False
+    return not any(_is_within(canonical, folder["path"]) for folder in audit.list_folders())
+
+
 def _in_work_folder(canonical: str, conversation_id: Optional[str] = None) -> bool:
     """True bila ``canonical`` berada di folder kerja percakapan (3.2, K11). Hanya "di dalam"; jalur terlarang/terlindungi diperiksa pemanggil."""
     import run_context
@@ -355,7 +365,12 @@ def is_secret_path(path: Path | str) -> bool:
     if is_secret_filename(os.path.basename(text)):
         return True
     try:
-        return is_secret_filename(os.path.basename(os.path.realpath(text)))
+        real = audit.real_path(text)  # jalur lokal: sudah realpath; jalur jaringan: olah teks saja
+        if audit.is_network(real) and uncontacted(real):
+            return False  # nama sudah diperiksa; tujuan sebenarnya baru dilihat sesudah disetujui
+        if real.startswith("\\\\"):
+            real = os.path.realpath(text)
+        return is_secret_filename(os.path.basename(real))
     except (OSError, ValueError):
         return False
 
