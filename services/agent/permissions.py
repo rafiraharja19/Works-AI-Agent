@@ -78,13 +78,13 @@ PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_acce
 
 def protected_paths() -> list[Path]:
     root = Path(__file__).resolve().parent
-    paths = [(root / relative).resolve() for relative in PROTECTED_RELATIVE]
+    paths = [root / relative for relative in PROTECTED_RELATIVE]
     try:  # folder manifes katalog pemilik (1.9.0) adalah batas kepercayaan persetujuan otomatis: agent tidak boleh menulisnya walau induknya diizinkan
         import catalog_feed
 
-        paths.append(catalog_feed.folder().resolve())
+        paths.append(catalog_feed.folder())
     except Exception:  # noqa: BLE001 - DB belum siap: tetap lindungi jalur bawaan
-        paths.append((Path.home() / "Works" / "catalog").resolve())
+        paths.append(Path.home() / "Works" / "catalog")
     return paths
 
 
@@ -124,7 +124,7 @@ def _guarded(parts: tuple[str, ...]) -> bool:
 
 def is_protected(path: Path | str) -> bool:
     candidate = Path(audit.normalize(str(path)))
-    return _guarded(_code_parts(candidate)) or any(_is_within(str(candidate), audit.normalize(str(protected))) for protected in protected_paths())
+    return _guarded(_code_parts(candidate)) or any(_is_within(str(candidate), audit.fixed(str(protected))) for protected in protected_paths())
 
 
 class OutsideFolder(PermissionDenied):
@@ -146,7 +146,7 @@ _grant_lock = threading.Lock()
 
 
 def _home_relative(*parts: str) -> str:
-    return audit.normalize(str(Path.home().joinpath(*parts)))
+    return audit.fixed(str(Path.home().joinpath(*parts)))
 
 
 def forbidden_prefixes() -> list[str]:
@@ -160,22 +160,24 @@ def forbidden_prefixes() -> list[str]:
         os.environ.get("ProgramData") or "C:/ProgramData",
     ]
     drives = {os.path.splitdrive(root)[0] or "C:" for root in roots}
-    found = [audit.normalize(root) for root in roots]
+    found = [audit.fixed(root) for root in roots]
     for drive in drives:
-        found += [audit.normalize(drive + "/$Recycle.Bin"), audit.normalize(drive + "/System Volume Information")]
+        found += [audit.fixed(drive + "/$Recycle.Bin"), audit.fixed(drive + "/System Volume Information")]
     found += [
         _home_relative(".ssh"), _home_relative(".aws"), _home_relative(".gnupg"), _home_relative(".azure"), _home_relative(".kube"),
         _home_relative("AppData", "Local", "Google", "Chrome", "User Data"), _home_relative("AppData", "Local", "Microsoft", "Edge", "User Data"),
         _home_relative("AppData", "Local", "BraveSoftware"), _home_relative("AppData", "Roaming", "Mozilla"),
         _home_relative("AppData", "Roaming", "Microsoft", "Credentials"), _home_relative("AppData", "Roaming", "Microsoft", "Protect"),
         _home_relative("AppData", "Local", "Microsoft", "Credentials"),
-        audit.normalize(str(db.data_dir())), audit.normalize(str(Path(__file__).resolve().parent)),
+        audit.fixed(str(db.data_dir())), audit.fixed(str(Path(__file__).resolve().parent)),
     ]
     return found
 
 
 def forbidden_reason(canonical: str) -> Optional[str]:
     """Alasan jalur terlarang untuk diizinkan di luar folder, atau None. ``canonical`` = hasil ``audit.normalize``."""
+    if audit.refused_spelling(canonical):
+        return "This path cannot be used: device paths, shares on this computer, and paths that cannot be resolved are blocked. Use a plain path such as C:\\folder."
     for prefix in forbidden_prefixes():
         if _is_within(canonical, prefix):
             return "Jalur ini dilindungi (sistem, program, data Works, kunci, atau profil browser) dan tidak bisa diakses agent, dengan persetujuan apa pun."
@@ -286,7 +288,7 @@ def inside_allowed(path: str, access: str = "read", conversation_id: Optional[st
 
 def _original_case(path: str) -> str:
     """Path absolut dengan symlink diselesaikan TANPA mengecilkan huruf (``audit.normalize`` memakai ``normcase``: nama baru jadi huruf kecil di Windows)."""
-    return os.path.realpath(os.path.abspath(os.path.expanduser(path)))
+    return audit.real_path(path)
 
 
 def resolve_path(path: str, access: str = "read") -> Path:
