@@ -12,6 +12,7 @@ import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { BotPage } from "@/components/settings/bots-section";
 import { BotPickHint, BotRows, TeamsList } from "@/components/settings/teams-list";
 import { useTeamsNav, type TeamsPage } from "@/components/settings/teams-nav";
+import { LineRows } from "@/components/settings/line-rows";
 import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch, StaleNotice } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS, connectorLogo } from "@/components/settings/team-controls";
@@ -346,15 +347,7 @@ function TeamSettings({ data, bots, onRemoved }: { data: TeamDetailResponse; bot
 
       <PaneCard id="team-notes" title="Team notes">
         <PaneNote>Shared by every bot in this team. Quoted as notes, never as instructions.</PaneNote>
-        <PaneBlock>
-          <DraftText
-            multiline
-            aria-label="Team notes"
-            value={data.docs.notes?.content ?? ""}
-            onCommit={(content) => save("notes", () => botTeamsApi.saveTeamNotes(team.id, content))}
-          />
-        </PaneBlock>
-        <SaveError message={errors.notes} />
+        <LineRows kind="team" id={team.id} />
       </PaneCard>
 
       <PaneCard title="Template">

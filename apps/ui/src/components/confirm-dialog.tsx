@@ -51,6 +51,8 @@ export function ConfirmDialog({
   React.useEffect(() => {
     const rememberTrigger = (event: Event) => {
       if (open || !(event.target instanceof Element)) return;
+      // Item menu hilang begitu dipilih; pemicunya adalah tombol yang membuka menu itu.
+      if (event.target.closest("[role='menu']")) return;
       // Klik pada ikon menghasilkan target <svg> (bukan HTMLElement): ambil kontrol terdekatnya.
       const control = event.target.closest<HTMLElement>("button, a[href], [role='button']");
       if (control) triggerRef.current = control;

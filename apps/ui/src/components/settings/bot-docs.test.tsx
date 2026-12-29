@@ -16,7 +16,11 @@ const stale = () => new ApiError("http", "Doc version conflict.", 409, "doc_vers
 const click = (element: HTMLElement) => fireEvent.click(element);
 const type = (name: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
 
+const lineList = (content: string) => ({ version: 3, lines: content.split("\n").map((text) => ({ key: `k-${text}`, text, pinned: false, origin: "upkeep" as const })) });
+const showLines = (content = docs.memory.content) => vi.spyOn(botTeamsApi, "lines").mockResolvedValue(lineList(content));
+
 function setup(value = docs) {
+  showLines(value.memory.content);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <BotDocs bot={bot} docs={value} />
@@ -54,14 +58,9 @@ describe("BotDocs", () => {
     expect(save).toHaveBeenCalledWith("b1", "soul", "Old soul!", 2, "Soul edited");
   });
 
-  it("adds and forgets one line per entry", async () => {
+  it("shows the Memory lines with their origin", async () => {
     setup();
-    type("New memory", "gamma");
-    fireEvent.submit(screen.getByRole("textbox", { name: "New memory" }).closest("form")!);
-    expect(save).toHaveBeenCalledWith("b1", "memory", "alpha\nbeta\ngamma", 3, "Added 1 memory");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Forget: alpha" }).hasAttribute("disabled")).toBe(false));
-    click(screen.getByRole("button", { name: "Forget: alpha" }));
-    expect(save).toHaveBeenLastCalledWith("b1", "memory", "beta", 3, "Forgot 1 memory");
+    expect(await screen.findByRole("button", { name: "More: alpha" })).toBeTruthy();
     expect(await screen.findByText(/^Memory upkeep ·/)).toBeTruthy();
   });
 
@@ -133,6 +132,7 @@ describe("BotDocs daftar terlipat", () => {
   it("menampilkan 5 terbaru dengan jumlah, bisa dibuka dan dilipat", async () => {
     history();
     setup(many);
+    await screen.findByText("n7");
     expect(screen.queryByText("n2")).toBeNull();
     expect(screen.getByText("n3")).toBeTruthy();
     await screen.findByText("rev 7");
@@ -150,20 +150,6 @@ describe("BotDocs daftar terlipat", () => {
     vi.spyOn(botTeamsApi, "botHistory").mockResolvedValue({ revisions: [], entries: [] });
     setup();
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
-  });
-
-  it("fokus tetap di kartu sesudah menambah dan melupakan", async () => {
-    history();
-    vi.spyOn(botTeamsApi, "saveBotDoc").mockResolvedValue(undefined);
-    setup(many);
-    type("New memory", "n8");
-    fireEvent.submit(screen.getByRole("textbox", { name: "New memory" }).closest("form")!);
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "New memory" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Forget: n7" }).hasAttribute("disabled")).toBe(false));
-    screen.getByRole("button", { name: "Forget: n7" }).focus();
-    click(screen.getByRole("button", { name: "Forget: n7" }));
-    // Dokumen uji tidak berubah, jadi baris yang sama masih ada dan harus fokus lagi.
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Forget: n7" })));
   });
 });
 

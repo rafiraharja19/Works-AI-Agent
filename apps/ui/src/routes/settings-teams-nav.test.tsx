@@ -49,6 +49,8 @@ async function renderAt(url: string, extra: Record<string, unknown> = {}) {
     "GET /api/models": { selectable: [] },
     "GET /api/bots/b1": { bot: EDITOR, policy: { fields: { ...FIELDS, work_mode: field("auto"), max_usd_per_month: field(30), model: field(null), style: field("short") } }, docs: { soul: { content: "Calm.", version: 1 } } },
     "GET /api/bots/b1/history": { revisions: [], entries: [] },
+    "GET /api/bots/b1/memory-lines": { version: 0, lines: [] },
+    "GET /api/bot-teams/video/note-lines": { version: 0, lines: [] },
     ...extra,
   });
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });

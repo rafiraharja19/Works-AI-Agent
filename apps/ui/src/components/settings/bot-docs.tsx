@@ -1,13 +1,14 @@
 /** Soul, memori, dan riwayat Bot (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { TriangleAlert } from "lucide-react";
 import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
 import { Badge, PaneCard, Row } from "@/components/kit";
-import { paneInput, paneTextarea, PANE_SELECT, PaneBlock, PaneNote, PaneQuery, StaleNotice } from "@/components/settings/pane-form";
+import { LineRows, PREVIEW, ShowAll } from "@/components/settings/line-rows";
+import { paneTextarea, PANE_SELECT, PaneBlock, PaneNote, PaneQuery, StaleNotice } from "@/components/settings/pane-form";
 import { SaveError } from "@/components/settings/team-form";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -31,7 +32,8 @@ const FILTERS = [
 ];
 
 const ago = (iso?: string) => (iso && !Number.isNaN(Date.parse(iso)) ? formatDistanceToNow(new Date(iso), { addSuffix: true }) : "");
-const entryLines = (content: string) => content.split("\n").filter((line) => line.trim());
+/** Sama dengan `_BULLET` backend: baris tampil tanpa tanda butir. */
+const BULLET = /^\s*(?:[-*•]\s+)?/;
 const describe = (revision: BotRevision) =>
   revision.summary === "initial" || revision.summary === "ensure_boss" ? "Created" : revision.summary || `${KIND_LABEL[revision.doc_kind]} edited`;
 
@@ -42,24 +44,11 @@ type SoulDraft = { text: string; base: number } | null;
 /** Draf Soul hidup selama aplikasi, bukan selama komponen: pindah Team atau menutup halaman Bot tidak membuangnya. */
 const soulDrafts = new WeakMap<QueryClient, Map<string, SoulDraft>>();
 
-const PREVIEW = 5;
 /** Sama dengan `estimate_tokens` di backend (agent_context/documents.py): perkiraan, bukan tokenizer. */
 const estimateTokens = (text: string) => Math.max(1, Math.floor(([...text].length * 2 + 6) / 7));
 const LONG_SOUL_TOKENS = 1000;
 /** Diumumkan sekali saat batas terlewati; teks tetap, angka hanya di tampilan (tidak berubah tiap ketikan). */
 const LONG_SOUL_ANNOUNCE = "Long Soul: about 1,000 tokens or more. It is sent with every message to this bot, so answers cost more and may follow it less closely. You can still save it.";
-
-/** Tombol lipat/buka; hanya ada bila barisnya lebih dari `PREVIEW`. */
-function ShowAll({ total, open, onToggle }: { total: number; open: boolean; onToggle: () => void }) {
-  if (total <= PREVIEW) return null;
-  return (
-    <PaneBlock>
-      <Button size={24} variant="plain" aria-expanded={open} onClick={onToggle}>
-        {open ? "Show less" : `Show all ${total}`}
-      </Button>
-    </PaneBlock>
-  );
-}
 
 /** `children` disisipkan di antara Memory dan History (halaman Bot satu halaman). */
 export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDetailResponse["docs"]; children?: ReactNode }) {
@@ -67,7 +56,6 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
   const history = useQuery({ queryKey: ["bot-history", bot.id], queryFn: () => botTeamsApi.botHistory(bot.id), retry: false });
   const soul = docs?.soul?.content ?? "";
   const soulVersion = docs?.soul?.version ?? 0;
-  const memory = docs?.memory?.content ?? "";
   const memoryVersion = docs?.memory?.version ?? 0;
 
   // `base` = versi saat mulai mengetik: muat ulang di belakang layar tidak boleh membuat simpan menimpa diam-diam.
@@ -79,27 +67,14 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
     drafts.set(bot.id, value);
     setDraftState(value);
   };
-  const [note, setNote] = useState("");
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<BotDocKind | "history", string>>>({});
   const [conflict, setConflict] = useState<Conflict | null>(null);
 
-  const [allNotes, setAllNotes] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
-  // Tombol dinonaktifkan selagi menyimpan lalu barisnya bisa hilang: kembalikan fokus sesudahnya (label pertama yang masih ada).
-  const noteInput = useRef<HTMLInputElement>(null);
-  const memoryList = useRef<HTMLDivElement>(null);
-  const [refocus, setRefocus] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (busy || conflict || !refocus) return;
-    setRefocus(null);
-    const buttons = [...(memoryList.current?.querySelectorAll("button") ?? [])];
-    const found = refocus.map((label) => buttons.find((button) => button.getAttribute("aria-label") === label)).find(Boolean);
-    (found ?? noteInput.current)?.focus();
-  }, [busy, conflict, refocus]);
 
-  const refresh = () => Promise.all([["bot-detail", bot.id], ["bot-history", bot.id]].map((queryKey) => client.invalidateQueries({ queryKey })));
+  const refresh = () => Promise.all([["bot-detail", bot.id], ["bot-history", bot.id], ["bot-lines", "bot", bot.id]].map((queryKey) => client.invalidateQueries({ queryKey })));
 
   /** Jalankan satu tulisan; `onConflict` menangani 409, galat lain tampil di dekat bagiannya. */
   async function run(key: BotDocKind | "history", action: () => Promise<unknown>, done: () => void, onConflict?: () => Promise<void>) {
@@ -161,47 +136,26 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
   const [announce, setAnnounce] = useState("");
   useEffect(() => setAnnounce(longSoul ? LONG_SOUL_ANNOUNCE : ""), [longSoul]);
   const dirty = draft !== null && draft.text !== soul;
-  const lines = entryLines(memory);
-  // N-9: Soul atau catatan yang belum disimpan ditanyakan dulu sebelum pindah halaman.
-  const unsaved = dirty || note.trim() !== "";
+  // N-9: Soul yang belum disimpan ditanyakan dulu sebelum pindah halaman (baris Memory dijaga `LineRows`).
   useBlocker({
-    disabled: !unsaved,
+    disabled: !dirty,
     enableBeforeUnload: false,
     shouldBlockFn: async ({ current, next }) => {
       if (JSON.stringify([current.pathname, current.search]) === JSON.stringify([next.pathname, next.search])) return false;
       const leave = await confirmAction("Your changes to this bot have not been saved.", { title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true });
       if (leave) {
         setDraft(null);
-        setNote("");
       }
       return !leave;
     },
   });
-  const origins = new Map((history.data?.entries ?? []).map((entry) => [entry.text, entry]));
-
   function saveSoul() {
     if (!draft) return;
     const sent = draft.text;
     void write("soul", sent, draft.base, "Soul edited", () => setDraft((current) => (current?.text === sent ? null : current)));
   }
 
-  function addNote() {
-    const text = note.trim();
-    if (!text) return;
-    noteInput.current?.focus();
-    const before = memory.replace(/\n+$/, "");
-    void write("memory", before ? `${before}\n${text}` : text, memoryVersion, "Added 1 memory", () => setNote((current) => (current.trim() === text ? "" : current)));
-  }
-
-  function forget(index: number) {
-    setRefocus([lines[index], lines[index + 1], lines[index - 1]].filter(Boolean).map((line) => `Forget: ${line}`));
-    let seen = -1;
-    const next = memory.split("\n").filter((line) => !line.trim() || ++seen !== index);
-    void write("memory", next.join("\n"), memoryVersion, "Forgot 1 memory", () => {});
-  }
-
   const revisions = (history.data?.revisions ?? []).filter((revision) => filter === "all" || revision.doc_kind === filter);
-  const firstNote = allNotes ? 0 : Math.max(0, lines.length - PREVIEW);
   const currentVersion: Record<BotDocKind, number> = { soul: soulVersion, memory: memoryVersion };
   const soulSaved = history.data?.revisions.find((revision) => revision.doc_kind === "soul" && revision.version === soulVersion);
   const theirsSource = conflict && history.data?.revisions.find((revision) => revision.doc_kind === conflict.kind && revision.version === conflict.theirs.version)?.source;
@@ -253,40 +207,15 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
 
       <PaneCard title="Memory">
         <PaneNote>Only {bot.name} reads this. Other teams never see it.</PaneNote>
-        <PaneBlock>
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              addNote();
-            }}
-          >
-            <input ref={noteInput} aria-label="New memory" className={paneInput} placeholder="Add something to remember" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
-            <Button size={24} variant="secondary" type="submit" disabled={!note.trim() || busy}>
-              Add
-            </Button>
-          </form>
-        </PaneBlock>
-        {lines.length === 0 ? <PaneNote>Nothing remembered yet. Add a note above.</PaneNote> : null}
-        <div ref={memoryList}>
-        {lines.slice(firstNote).map((line, shown) => {
-          const index = firstNote + shown;
-          const origin = origins.get(line);
-          return (
-            <Row
-              key={`${index}:${line}`}
-              label={<span className="break-words whitespace-pre-wrap">{line}</span>}
-              description={origin ? `${SOURCE_BADGE[origin.source].origin} · ${ago(origin.created_at)}` : undefined}
-            >
-              <Button size={24} variant="plain" className="text-destructive-text" disabled={busy} aria-label={`Forget: ${line}`} onClick={() => forget(index)}>
-                Forget
-              </Button>
-            </Row>
-          );
-        })}
-        </div>
-        <ShowAll total={lines.length} open={allNotes} onToggle={() => setAllNotes((open) => !open)} />
-        <SaveError message={errors.memory} />
+        <LineRows
+          kind="bot"
+          id={bot.id}
+          describe={(line) => {
+            if (!line.origin) return undefined;
+            const at = history.data?.entries.find((entry) => entry.text.replace(BULLET, "") === line.text)?.created_at;
+            return [SOURCE_BADGE[line.origin].origin, ago(at)].filter(Boolean).join(" · ");
+          }}
+        />
       </PaneCard>
 
       {children}
