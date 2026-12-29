@@ -1,6 +1,6 @@
 # Rencana: avatar baru dan avatar tanpa bingkai (35.6g)
 
-Status: draf, menunggu persetujuan pemilik. Mockup: [mockup-avatar-tanpa-bingkai.html](mockup-avatar-tanpa-bingkai.html). Berkas gambar: [avatar-bot/](avatar-bot/).
+Status: aturan bingkai disetujui pemilik 2026-12-30; gambar avatar direvisi dan menunggu persetujuan. Mockup: [mockup-avatar-tanpa-bingkai.html](mockup-avatar-tanpa-bingkai.html). Berkas gambar: [avatar-bot/](avatar-bot/).
 
 ## 1. Permintaan pemilik (2026-12-29)
 
@@ -16,8 +16,9 @@ Status: draf, menunggu persetujuan pemilik. Mockup: [mockup-avatar-tanpa-bingkai
 ## 3. Avatar
 
 - **20 baru:** Star, Moon, Shroom, Ghost, Cactus, Penguin, Fox, Frog, Owl, Octo, Robo, Ember, Planet, Sun, Panda, Chick, Whale, Berry, Bee, Turtle (`bot-avatar-11-star` sampai `bot-avatar-30-turtle`). Digambar sebagai vektor untuk Works; sumber SVG ada di `avatar-bot/svg/`.
+- **Gaya (arahan pemilik 2026-12-30):** datar, bentuk geometris sederhana, tanpa garis tepi, gradasi, atau bayangan; satu warna badan pastel dengan aksen kecil; wajah minimal berwarna `#2F3542`. Latar pastel dan ruang kosong untuk potongan bulat dari arahan itu tidak dipakai, karena avatar templat tampil tanpa bingkai (§4). Warna latarnya tetap dicatat di `color` pada `manifest.json`.
 - **10 lama:** gambar sama, latarnya dilepas, dan diperbesar supaya memenuhi kotak. `id` tidak berubah, jadi bot yang sudah memakainya langsung mendapat versi baru.
-- Format: WebP transparan 512 dan 128 px, total 833 KB untuk 60 berkas.
+- Format: WebP transparan 512 dan 128 px, total 711 KB untuk 60 berkas.
 - `manifest.json` berisi 30 entri. Tag peran baru dipakai saat Works memilih foto untuk draf Team; tag 10 avatar lama tidak berubah.
 
 ## 4. Aturan bingkai
@@ -57,5 +58,5 @@ Uji yang wajib: templat tanpa gradasi dan tanpa `rounded-full` di keenam tempat;
 
 ## 7. Batas pemeriksaan
 
-- Gambar diperiksa mata pada 24, 36, dan 180 px di latar terang dan gelap. Mockup dilihat di Chrome pada lebar 1180 px, terang dan gelap; uji interaksi jsdom 16 lulus, 0 gagal.
+- Gambar diperiksa mata pada 24, 36, dan 180 px di latar terang dan gelap. Mockup dilihat di Chrome pada lebar 1180 px (versi pertama terang dan gelap, revisi avatar terang); uji interaksi jsdom 16 lulus, 0 gagal.
 - Belum diperiksa di aplikasi Works. Itu tugas worker 35.6g.
