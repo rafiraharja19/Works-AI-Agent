@@ -72,6 +72,7 @@ import {
   refreshActiveConversationMessages,
   renameConversationTitle,
   setChatPrefill,
+  getConversationRuntime,
   settleExpiredQuestion,
   toggleIncognito,
   useConversationRuntime,
@@ -686,13 +687,28 @@ export function ChatPaneContent({
 
   const questionExpired = Boolean(activeQuestion && activeQuestion.pendingId === expiredPendingId);
   const soleQuestion = activeQuestion && !questionExpired && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
+  // Teks di kartu izin = tolak, lalu kirim sebagai pesan biasa (deny tanpa model, jadi arahan tidak boleh jadi catatan deny).
+  // Teks tidak pernah masuk jawaban kartu; gagal di langkah mana pun = kembali ke composer chat asalnya.
+  const [redirecting, setRedirecting] = useState(false);
+  const denyThenSend = async (question: string, text: string) => {
+    setRedirecting(true); // antrean lokal menunggu agar arahan ini jadi giliran berikutnya
+    try {
+      const sent =
+        (await submitAnswers([{ question, selected: ["deny"], other_text: null }])) &&
+        ((await send(text)) || getConversationRuntime(runtimeKey).messages.findLast((m) => m.role === "user")?.text === text.trim());
+      if (!sent) setChatPrefill(text, { append: true, runtimeKey });
+    } finally {
+      setRedirecting(false);
+    }
+  };
   const answerTarget =
     soleQuestion && cardKind(soleQuestion) !== "plan" && soleQuestion.tool !== "request_secret"
       ? {
           placeholder: cardKind(soleQuestion) === "approval" ? "Tell Works what to do instead" : "Type your own answer",
+          sendsMessage: cardKind(soleQuestion) === "approval",
           onAnswer: async (text: string) => {
-            const approval = cardKind(soleQuestion) === "approval";
-            await submitAnswers([{ question: soleQuestion.question, selected: approval ? ["deny"] : [], other_text: text.slice(0, 2000) }]);
+            if (cardKind(soleQuestion) === "approval") return denyThenSend(soleQuestion.question, text);
+            await submitAnswers([{ question: soleQuestion.question, selected: [], other_text: text.slice(0, 2000) }]);
           },
         }
       : null;
@@ -718,12 +734,12 @@ export function ChatPaneContent({
 
   const [queued, setQueued] = useState<string[]>([]);
   useEffect(() => {
-    if (pending || activeQuestion || queued.length === 0) return;
+    if (pending || activeQuestion || redirecting || queued.length === 0) return;
     const [next, ...rest] = queued;
     setQueued(rest);
     void send(next!);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat giliran selesai atau antrean berubah
-  }, [pending, queued]);
+  }, [pending, queued, redirecting]);
   useEffect(() => setQueued([]), [runtimeKey]);
 
   const steerNotes = useSteerNotes(conversationId);
