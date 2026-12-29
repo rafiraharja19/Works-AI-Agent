@@ -40,7 +40,10 @@ function CsvGrid({ doc, name, onChange, onReady }: { doc: CsvDocument; name: str
   const width = WIDTH * zoom;
   const empty = !rows || !columns;
 
-  useEffect(() => onReady(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Badan berkurung: nilai balik `onReady` (sesi yang sudah dibuang memberi `false`) akan dipanggil React sebagai cleanup.
+  useEffect(() => {
+    onReady();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tab yang tidak aktif melepas elemen editor; saat dipasang lagi posisi gulir browser kembali ke nol.
   const kept = useRef(view);
