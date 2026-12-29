@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api";
 import manifest from "@/assets/bot-avatars/manifest.json";
-import type { BotAvatarKind } from "@/lib/bot-teams-api";
+import { avatarStyle, type BotAvatarKind } from "@/lib/bot-teams-api";
+import { cn } from "@/lib/utils";
 
 const assetUrls = import.meta.glob<string>("../../assets/bot-avatars/*.webp", {
   eager: true,
@@ -58,37 +59,67 @@ export type AvatarFields = {
   avatar_ref: string | null;
   avatar_poster_ref: string | null;
   avatar_mime: string | null;
+  avatar_meta?: Record<string, unknown> | null;
 };
 
-const mediaClass = "size-full rounded-full object-cover";
+type BotAvatarProps = {
+  avatar: AvatarFields | null | undefined;
+  /** Inisial; tampil bersama bingkai saat tidak ada gambar, sedang dimuat, atau gagal. */
+  fallback: ReactNode;
+  colorFrom?: string;
+  colorTo?: string;
+  /** Kelas ukuran, berlaku untuk semua keadaan. */
+  size: string;
+  /** Kelas bentuk dan teks bingkai inisial. */
+  shape: string;
+  /** Kelas bingkai bila warna gradasi tidak ada. */
+  plain?: string;
+};
 
-function StoredMedia({ avatar, fallback }: { avatar: AvatarFields; fallback: ReactNode }) {
+function AvatarFrame({ avatar, fallback, colorFrom, colorTo, size, shape, plain = "bg-surface-2 text-foreground" }: BotAvatarProps) {
   const [broken, setBroken] = useState<"none" | "main" | "all">("none");
-  const animated = avatar.avatar_kind === "animation";
+  const stored = avatar?.avatar_kind === "image" || avatar?.avatar_kind === "animation";
+  const animated = avatar?.avatar_kind === "animation";
   const still = animated && (broken === "main" || prefersReducedMotion());
-  const name = still ? avatar.avatar_poster_ref : avatar.avatar_ref;
-  const url = useStoredUrl(broken === "all" ? null : name);
+  const name = stored ? ((still ? avatar.avatar_poster_ref : avatar.avatar_ref) ?? null) : null;
+  const storedUrl = useStoredUrl(broken === "all" ? null : name);
+  const template = avatar?.avatar_kind === "preset" ? AVATAR_TEMPLATES.find((item) => item.id === avatar.avatar_ref) : undefined;
+  const url = broken === "all" ? null : (template?.url ?? storedUrl);
   const fail = () => setBroken(animated && !still ? "main" : "all");
 
   useEffect(() => {
-    if (url === null && name && broken !== "all") fail();
+    if (storedUrl === null && name && broken !== "all") fail();
   });
 
-  if (!url) return <>{fallback}</>;
-  if (!still && avatar.avatar_mime?.startsWith("video/")) {
-    return <video src={url} className={mediaClass} autoPlay muted loop playsInline onError={fail} />;
+  const box = cn("flex shrink-0 items-center justify-center select-none", size);
+  if (!url) {
+    const style = avatarStyle(colorFrom, colorTo);
+    return (
+      <span
+        aria-hidden="true"
+        data-bot-avatar="frame"
+        style={style.hasGradient ? { background: style.background } : undefined}
+        className={cn(box, "overflow-hidden font-semibold", shape, !style.hasGradient ? plain : style.isLight ? "text-foreground" : "text-white")}
+      >
+        {fallback}
+      </span>
+    );
   }
-  return <img src={url} alt="" draggable={false} className={mediaClass} onError={fail} />;
+  // Templat dan unggahan transparan tampil sesuai bentuknya; foto lain dipotong bulat.
+  const art = Boolean(template) || (avatar!.avatar_kind === "image" && avatar!.avatar_meta?.cutout === true);
+  const mediaClass = art ? "size-full object-contain" : "size-full rounded-full object-cover";
+  return (
+    <span aria-hidden="true" data-bot-avatar={art ? "art" : "photo"} className={box}>
+      {stored && !still && avatar.avatar_mime?.startsWith("video/") ? (
+        <video src={url} className={mediaClass} autoPlay muted loop playsInline onError={fail} />
+      ) : (
+        <img src={url} alt="" draggable={false} className={mediaClass} onError={fail} />
+      )}
+    </span>
+  );
 }
 
-/** Isi lingkaran avatar Bot: foto bila ada, `fallback` (inisial) bila tidak ada atau gagal dimuat. */
-export function BotAvatarContent({ avatar, fallback }: { avatar: AvatarFields | null | undefined; fallback: ReactNode }) {
-  if (avatar?.avatar_kind === "preset") {
-    const template = AVATAR_TEMPLATES.find((item) => item.id === avatar.avatar_ref);
-    return template ? <img src={template.url} alt="" draggable={false} className={mediaClass} /> : <>{fallback}</>;
-  }
-  if (avatar && (avatar.avatar_kind === "image" || avatar.avatar_kind === "animation") && avatar.avatar_ref) {
-    return <StoredMedia key={avatar.avatar_ref} avatar={avatar} fallback={fallback} />;
-  }
-  return <>{fallback}</>;
+/** Avatar Bot/Team beserta bingkainya (35.6g): bingkai dan gradasi hanya untuk inisial. */
+export function BotAvatar(props: BotAvatarProps) {
+  return <AvatarFrame key={`${props.avatar?.avatar_kind}:${props.avatar?.avatar_ref}`} {...props} />;
 }

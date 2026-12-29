@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Crown, Pin, PinOff, Plus, Zap } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
+import { BotAvatar, type AvatarFields } from "@/components/bots/bot-avatar";
 import {
   avatarStyle,
   formatRoleTag,
@@ -129,33 +129,24 @@ export function TeamAvatar({
   still?: boolean;
   avatar?: AvatarFields;
 }) {
-  const styleInfo = avatarStyle(colorFrom, colorTo);
   const initials = getTeamInitials(name);
-  const sizeClass =
+  const [box, shape] =
     size === "sm"
-      ? "size-6 rounded-full text-caption"
+      ? ["size-6", "rounded-full text-caption"]
       : size === "rail"
-        ? "size-9 rounded-lg text-footnote"
-        : "size-8 rounded-lg text-caption";
+        ? ["size-9", "rounded-lg text-footnote"]
+        : ["size-8", "rounded-lg text-caption"];
   return (
     <span className="relative flex shrink-0">
-      <span
-        aria-hidden="true"
-        style={styleInfo.hasGradient ? { background: styleInfo.background } : undefined}
-        className={cn(
-          "flex shrink-0 items-center justify-center overflow-hidden font-semibold select-none",
-          sizeClass,
-          styleInfo.hasGradient
-            ? styleInfo.isLight
-              ? "text-foreground"
-              : "text-white"
-            : active
-              ? "border-[0.5px] border-border-strong bg-selected text-foreground"
-              : "border-[0.5px] border-border-strong bg-surface-2 text-foreground",
-        )}
-      >
-        <BotAvatarContent avatar={avatar} fallback={initials} />
-      </span>
+      <BotAvatar
+        avatar={avatar}
+        fallback={initials}
+        colorFrom={colorFrom}
+        colorTo={colorTo}
+        size={box!}
+        shape={shape!}
+        plain={cn("border-[0.5px] border-border-strong text-foreground", active ? "bg-selected" : "bg-surface-2")}
+      />
       <SignalDot signal={signal} counts={counts} budgetCount={budgetCount} still={still} dataAttr={signalTarget} />
     </span>
   );

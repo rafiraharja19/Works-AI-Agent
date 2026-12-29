@@ -51,6 +51,13 @@ export function cropRect(width: number, height: number, zoom: number, cx: number
   return { sx: x - side / 2, sy: y - side / 2, side, cx: x, cy: y };
 }
 
+/** Ada piksel tembus pandang pada hasil potong. Ambang 250 mengabaikan pembulatan penskalaan. */
+export function hasTransparency(canvas: HTMLCanvasElement): boolean {
+  const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i]! < 250) return true;
+  return false;
+}
+
 export function canvasToWebp(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(

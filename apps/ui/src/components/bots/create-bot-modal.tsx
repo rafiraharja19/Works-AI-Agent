@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "rea
 import { useNavigate } from "@tanstack/react-router";
 import { Check, ChevronRight, LayoutTemplate } from "lucide-react";
 import { AvatarPicker, INITIALS_AVATAR } from "@/components/bots/avatar-picker";
-import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
+import { BotAvatar, type AvatarFields } from "@/components/bots/bot-avatar";
 import { TemplateGallery } from "@/components/bots/template-gallery";
 import { PaneCard, Row } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -262,17 +262,15 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
           </PaneCard>
 
           <div className="flex items-center gap-3.5">
-            <span
-              aria-hidden="true"
-              style={previewStyle.hasGradient ? { background: previewStyle.background } : undefined}
-              className={cn(
-                "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full text-headline font-semibold select-none",
-                previewStyle.isLight ? "text-foreground" : "text-white",
-              )}
-            >
-              <span data-avatar-preview="" className="contents">
-                <BotAvatarContent avatar={avatar} fallback={previewInitials} />
-              </span>
+            <span data-avatar-preview="" className="contents">
+              <BotAvatar
+                avatar={avatar}
+                fallback={previewInitials}
+                colorFrom={selectedColor.from}
+                colorTo={selectedColor.to}
+                size="size-14"
+                shape="rounded-full text-headline"
+              />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-footnote text-muted-foreground">Avatar color</span>

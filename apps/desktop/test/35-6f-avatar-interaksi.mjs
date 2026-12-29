@@ -211,7 +211,7 @@ try {
 
   // Galeri
   check("picker opens", await openPicker());
-  check("10 templates", (await ev(`document.querySelectorAll('[data-avatar-template]').length`)) === 10);
+  check("30 templates", (await ev(`document.querySelectorAll('[data-avatar-template]').length`)) === 30);
   await clickSelector('[data-avatar-template="bot-avatar-02-blue"]');
   check("gallery light 1280 no overflow", !(await overflow()));
   await shot("gallery-light-1280");
