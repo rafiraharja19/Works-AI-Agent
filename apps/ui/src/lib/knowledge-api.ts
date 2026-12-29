@@ -21,6 +21,15 @@ export type Memory = {
   state?: "active" | "stale" | "archived";
   score?: number;
   via?: string[];
+  /** Asal yang dicatat saat disimpan (31e.9b); null = tidak diketahui. */
+  origin?: "owner_said" | "owner_approved" | "outside" | "import" | null;
+  /** Until milik pemilik (31e.11b1); lewat = tidak dikirim lagi. */
+  expires_at?: string | null;
+  superseded_at?: string | null;
+  /** Hanya pada daftar pemilik, bukan hasil cari. */
+  pinned?: boolean;
+  in_profile?: boolean;
+  version_count?: number;
 };
 
 export const memoryApi = {
@@ -32,6 +41,10 @@ export const memoryApi = {
   update: (id: string, changes: { content?: string; kind?: MemoryKind; importance?: number; state?: "active" }) =>
     apiJson<Memory>(`/api/memories/${enc(id)}`, { method: "PATCH", json: changes }),
   remove: (id: string) => apiJson(`/api/memories/${enc(id)}`, { method: "DELETE" }),
+  setPinned: (id: string, pinned: boolean) => apiJson(`/api/memories/${enc(id)}/pin`, { method: pinned ? "PUT" : "DELETE" }),
+  setUntil: (id: string, expiresAt: string | null) => apiJson(`/api/memories/${enc(id)}/until`, { method: "PUT", json: { expires_at: expiresAt } }),
+  history: async (id: string) => (await apiJson<{ memories: Memory[] }>(`/api/memories/${enc(id)}/history`)).memories,
+  restore: (id: string) => apiJson(`/api/memories/${enc(id)}/restore`, { method: "POST" }),
 };
 
 // --- skill --------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,29 @@
+{
+  "report": {
+    "light-1280 tanpa gulir mendatar": true,
+    "light-1280 fokus kembali ke ⋯": true,
+    "light-720 tanpa gulir mendatar": true,
+    "light-720 fokus kembali ke ⋯": true,
+    "dark-1280 tanpa gulir mendatar": true,
+    "dark-1280 fokus kembali ke ⋯": true,
+    "dark-720 tanpa gulir mendatar": true,
+    "dark-720 fokus kembali ke ⋯": true,
+    "baris: Pinned, In profile, You said": true,
+    "baris: Ended": true,
+    "baris: asal": true,
+    "menu dibuka keyboard": true,
+    "Pin": true,
+    "Until 1 week": true,
+    "Until No end date": true,
+    "Until tanggal sendiri": true,
+    "History (3)": true,
+    "Restore": true,
+    "semat ikut versi yang dipulihkan": true,
+    "Undo restore": true,
+    "hasil cari membawa Pinned": true,
+    "Delete menyebut semua versi": true,
+    "Delete": true,
+    "hilang setelah muat ulang": true
+  },
+  "failures": []
+}

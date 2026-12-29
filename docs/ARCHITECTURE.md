@@ -1248,7 +1248,7 @@ Irisan `35.5b` (B4: papan Item / Needs you, pertanyaan + pilihan, *stale after*,
 
 #### 4. Penyimpanan berkas avatar (TB-11, TB-15)
 
-* 10 foto templat statis (+ opsional animasi templat) berada di repo `apps/ui/src/assets/bot-avatars/` dengan `manifest.json` (`id`, `file_512`, `file_128`, `anim_file?`, `label_id`, `label_en`, `role_tags[]`, `dominant_color`).
+* 10 foto templat statis (menjadi 30 avatar transparan di 35.6g; + opsional animasi templat) berada di repo `apps/ui/src/assets/bot-avatars/` dengan `manifest.json` (`id`, `file_512`, `file_128`, `anim_file?`, `label_id`, `label_en`, `role_tags[]`, `dominant_color`).
 * Unggahan pemilik disimpan di `<WORKS_DATA_DIR>/bot-avatars/<uuid>.<ext>` (dan `<uuid>-poster.webp` untuk animasi), **bukan** sebagai BLOB di SQLite. Menghapus/mengganti avatar menghapus berkas lama dari disk setelah transaksi DB selesai.
 
 ---
