@@ -118,6 +118,23 @@ describe("belajar otomatis dan preferensi di pesan (14b.9f)", () => {
     expect(mocks.fetchLearned).not.toHaveBeenCalled();
   });
 
+  it("hasil belajar per sesi yang datang belakangan menempel lewat polling status, hanya pada pesan percakapan itu", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mocks.fetchLearned.mockResolvedValue(new Map());
+    const { result } = await send([DONE]);
+    const { startConversationStatusSync } = await import("@/lib/chat-store");
+    const row = await mocks.getConversation("c1");
+    mocks.getConversation.mockResolvedValue({ ...row, learned: { m9: [{ proposal_id: 8, kind: "memory", summary: "Uses pnpm", status: "approved", memory_id: "mem2", replaced: "Uses npm" }], lain: [{ proposal_id: 9, kind: "skill", summary: "x", status: "pending" }] } });
+    const stop = startConversationStatusSync();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_000);
+    });
+    stop();
+    expect(result.current.messages.filter((message) => message.learned).map((message) => [message.id, message.learned])).toEqual([
+      ["m9", [{ proposalId: 8, kind: "memory", summary: "Uses pnpm", status: "approved", memoryId: "mem2", replaced: "Uses npm" }]],
+    ]);
+  });
+
   it("tanpa hasil sampai percobaan ketiga: berhenti dan tidak menambah `learned`", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mocks.fetchLearned.mockResolvedValue(new Map());

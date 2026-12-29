@@ -18,6 +18,8 @@ export type ConversationRow = {
   created_at: string;
   updated_at: string;
   active_leaf_id?: string | null;
+  /** Hanya dari `GET /api/conversations/{id}`: hasil belajar per id pesan asisten (mentah, `parseLearned`). */
+  learned?: Record<string, unknown>;
   forked_from_id?: string | null;
   forked_from_title?: string | null;
   team_id?: string | null;

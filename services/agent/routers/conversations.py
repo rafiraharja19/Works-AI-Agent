@@ -157,6 +157,7 @@ async def read_conversation(conversation_id: str, request: Request) -> dict:
     def work() -> dict:
         row = _found(chat_data.get_conversation(conversation_id))
         _with_shown_mode([row], request)
+        row["learned"] = learning.learned_for_conversation(conversation_id)
         return {"conversation": row}
 
     return await asyncio.to_thread(work)

@@ -7,6 +7,8 @@ export type LearnedItem = {
   summary: string;
   status: "pending" | "approved";
   memoryId?: string;
+  /** Teks ingatan lama yang digantikan. */
+  replaced?: string;
 };
 
 export function parseLearned(raw: unknown): LearnedItem[] | undefined {
@@ -23,6 +25,7 @@ export function parseLearned(raw: unknown): LearnedItem[] | undefined {
       summary: typeof item.summary === "string" ? item.summary : "",
       status: item.status,
       ...(typeof item.memory_id === "string" && item.memory_id ? { memoryId: item.memory_id } : {}),
+      ...(typeof item.replaced === "string" && item.replaced ? { replaced: item.replaced } : {}),
     });
   }
   return items.length > 0 ? items : undefined;

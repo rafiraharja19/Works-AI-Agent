@@ -5,6 +5,8 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+import agent_memory
+import learning
 import learning_turn
 import main
 from store import db
@@ -48,6 +50,33 @@ class LearnedOnMessageTests(LearnedFixture):
             learning_turn.flush(idle_seconds=0)
         self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals"), 2)
         self.assertEqual(db.scalar("SELECT count(*) FROM learning_proposals WHERE message_id IS NOT NULL"), 0)
+
+
+class ConversationRowLearnedTests(LearnedFixture):
+    """31e.11b4: hasil belajar sesi ikut baris percakapan yang dipoll, sehingga barisnya muncul tanpa muat ulang."""
+
+    def read(self, cid):
+        return TestClient(main.app).get(f"/api/conversations/{cid}").json()["conversation"]["learned"]
+
+    def test_only_this_conversation_gets_its_learned_rows(self):
+        other = db.insert("conversations", {})["id"]
+        self.assertEqual(self.read(self.cid), {})
+        self.fake_review()
+        learning_turn._link_to_message(self.answer, self.cid, 0, [])
+        self.assertEqual([item["kind"] for item in self.read(self.cid)[self.answer]], ["memory", "skill"])
+        self.assertEqual(self.read(other), {})
+
+    def test_a_memory_that_replaced_an_older_one_carries_the_old_text(self):
+        embed = mock.patch.object(agent_memory, "_embed_and_store")
+        embed.start()
+        self.addCleanup(embed.stop)
+        old = agent_memory.add("User uses npm for every project", "preference", source="extraction", conversation_id=self.cid)
+        idea = learning.MemoryIdea(content="User now uses pnpm, not npm", kind="preference", operation="update", target="m1")
+        said = ("I now use pnpm, not npm, for every project",)
+        learning._auto_save_memory(idea, "correction", self.cid, labels={"m1": old["id"]}, said=said)
+        learning_turn._link_to_message(self.answer, self.cid, 0, [])
+        item = self.read(self.cid)[self.answer][0]
+        self.assertEqual((item["status"], item["summary"], item["replaced"]), ("approved", "User now uses pnpm, not npm", "User uses npm for every project"))
 
 
 class LearningUpdateFrameTests(LearnedFixture):
