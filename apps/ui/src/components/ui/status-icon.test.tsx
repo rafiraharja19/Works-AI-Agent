@@ -14,13 +14,23 @@ describe("StatusIcon (36.0h)", () => {
     ["approval", "Needs your approval", "lucide-shield"],
     ["question", "Has a question for you", "lucide-circle-question-mark"],
     ["failed", "Failed", "lucide-triangle-alert"],
-    ["working", "Working", "lucide-loader-circle"],
   ] as const)("%s: label, tooltip, dan bentuk ikon", (state, label, iconClass) => {
     render(<StatusIcon state={state} />);
     const el = screen.getByRole("img", { name: label });
     expect(el.getAttribute("title")).toBe(label);
     expect(el.getAttribute("data-status")).toBe(state);
     expect(el.querySelector("svg")?.getAttribute("class")).toContain(iconClass);
+  });
+
+  it("working: cincin Orca hijau, berputar 12 langkah per detik, penuh dan diam saat gerak dikurangi", () => {
+    render(<StatusIcon state="working" />);
+    const el = screen.getByRole("img", { name: "Working" });
+    expect(el.querySelector("svg")).toBeNull();
+    expect(el.querySelector(".status-icon__ring")?.getAttribute("aria-hidden")).toBe("true");
+    expect(css).toMatch(/\.status-icon--working \{\s*color: var\(--status-success-text\);/);
+    expect(css).toContain("animation: status-spin var(--duration-status-spin) steps(12, end) infinite;");
+    expect(css).toContain("color-mix(in srgb, currentColor 25%, transparent)");
+    expect(css.match(/\.status-icon__ring \{\s*border-color: currentColor;/g)).toHaveLength(2);
   });
 
   it("unread: titik tanpa svg", () => {
