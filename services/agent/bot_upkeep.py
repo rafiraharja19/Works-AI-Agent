@@ -14,12 +14,11 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ValidationError
 
-import agent_memory
 import automation_pause
+import bot_lines
 import budget_guard
 import request_context
 import schedule
-from agent_context import documents
 from providers.messages import message as make_message, text_part
 from secret_redaction import redact_secrets
 from store import bot_teams, bots, db
@@ -146,16 +145,6 @@ def _apply(content: str, plan: Plan, locked: set[int]) -> Optional[str]:
     return "\n".join(replaced.get(index, line) for index, line in enumerate(raw) if index not in dropped)
 
 
-def _locked_numbers(bot_id: str, entries: list[str]) -> set[int]:
-    """Baris yang pernah ditulis pemilik, tanpa asal tercatat, berisi rahasia, atau disemat: tidak boleh diubah."""
-    known, owned = bots.memory_line_origins(bot_id)
-    pinned = agent_memory.pinned_keys("bot", bot_id)
-    return {
-        n for n, text in enumerate(entries, start=1)
-        if text in owned or text not in known or redact_secrets(text) != text or documents.line_key(text) in pinned
-    }
-
-
 def _record(bot_id: str, now: datetime, result: str, *, reset: bool, changes: Optional[dict[str, int]] = None, version: Optional[int] = None) -> dict[str, Any]:
     def change(state: dict[str, Any]) -> None:
         state.update(last_run_at=schedule.iso(now), last_result=result)
@@ -195,7 +184,7 @@ def _tidy(bot: dict[str, Any], manual: bool, now: datetime) -> dict[str, Any]:
     if len(entries) < MIN_LINES:
         return _record(bot_id, now, "nothing", reset=True)
     try:
-        locked = _locked_numbers(bot_id, entries)
+        locked = bot_lines.locked_numbers(bot_id, entries)
         request_context.begin_usage_context("upkeep", team_id=bot["team_id"], bot_id=bot_id)
         plan = _ask(entries, locked)
         tidied = _apply(content, plan, locked)
@@ -262,10 +251,9 @@ def undo(bot_id: str) -> dict[str, Any]:
         last = _require_bot(bot_id)["upkeep_cfg"].get("last_version")
         if not last:
             raise UpkeepError(409, "upkeep_nothing_to_undo", "There is no tidy-up to undo.")
-        newest = bots.list_bot_doc_revisions(bot_id, "memory", limit=2)
-        if len(newest) < 2 or newest[0]["version"] != last:
+        doc = bot_lines.revert(bot_id, last, "Undid an upkeep run")
+        if doc is None:
             raise UpkeepError(409, "upkeep_undo_conflict", "Memory changed after this tidy-up, so it can't be undone here. Restore an earlier version from History.")
-        doc = bots.set_bot_doc(bot_id, "memory", newest[1]["content"], source="undo", summary="Undid an upkeep run", expected_version=last)
         cfg = bots.update_bot_upkeep_state(bot_id, lambda state: state.update(last_changes=None, last_version=None))
     return {"doc": doc, "upkeep": cfg}
 

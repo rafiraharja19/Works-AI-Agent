@@ -8,6 +8,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import agent_memory
+import bot_lines
 from store import search as message_search
 
 router = APIRouter()
@@ -70,7 +71,12 @@ async def update_memory(memory_id: str, body: MemoryUpdate) -> dict:
 @router.delete("/api/memories/{memory_id}")
 async def delete_memory(memory_id: str, undo: bool = False) -> dict:
     """Bawaan = lupakan beserta riwayatnya; ``undo`` hanya membatalkan versi ini (31e.9b)."""
-    if not await asyncio.to_thread(agent_memory.delete, memory_id, undo=undo):
+    if memory_id.startswith("bot_line:"):  # baris MEMORY Bot yang diganti belajar: hanya Undo
+        _, bot_id, version = (memory_id.split(":", 2) + ["", ""])[:3]
+        removed = undo and await asyncio.to_thread(bot_lines.revert, bot_id, version, "Undid a learned change")
+    else:
+        removed = await asyncio.to_thread(agent_memory.delete, memory_id, undo=undo)
+    if not removed:
         raise api_error(404, "memory_not_found", "Memory not found.")
     return {"removed": True}
 

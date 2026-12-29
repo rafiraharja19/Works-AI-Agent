@@ -118,7 +118,8 @@ class WiringTests(unittest.TestCase):
     def test_hint_only_extends_the_system_instruction_never_the_saved_message(self):
         stream_fn = PIPELINE_SOURCE[PIPELINE_SOURCE.index("async def _stream_chat_response(") :]
         stream_fn = stream_fn[: stream_fn.index("def _cleanup_chat_preparation(")] + TURN_SOURCE
-        self.assertRegex(stream_fn, r"dataclasses\.replace\(st\.prompt, system_instruction=.*st\.repair_block\)")
+        self.assertIn('blocks["repair"] = st.repair_block', stream_fn)  # 31e.5: urutan tempelan di agent_context/assembler.py
+        self.assertIn("dataclasses.replace(st.prompt, system_instruction=assembler.assemble(st.prompt.system_instruction, blocks))", stream_fn)
         self.assertNotRegex(stream_fn, r"content=.*repair")
         self.assertNotRegex(stream_fn, r"message\s*=\s*.*repair")
 

@@ -62,3 +62,55 @@ Sebelum merge:
 ### Jebakan
 - Tes API gagal `403 host_not_allowed` di bawah `python -m unittest`; pakai `run_offline_tests.py`.
 - Test siklus impor (aturan 17) menolak impor baru di dalam fungsi.
+
+## Sesi 4 (2026-12-29): uji 28 kasus belum jalan
+- 0 panggilan model, 0 token, US$0. `GEMINI_API_KEY` tidak ada di lingkungan; `.env` tidak ada di worktree ini (checkout utama tidak dibuka).
+- Kunci dari database asli (hanya-baca, satu baris) gagal didekripsi: `InvalidToken`. Baris `gemini_api_key` diperbarui 2026-10-28; entri `Works/master-key` terakhir ditulis 2026-12-20 04:41 UTC.
+- Menunggu keputusan pemilik soal sumber kunci. Setelah ada kunci: jalankan 28 x 3, nilai jawaban mentah dan hasil akhir `learning._store_review` di `:memory:` (embedding dimatikan).
+
+### Temuan: master key bisa hilang atau berganti tanpa pemberitahuan (dari kode saja)
+Tingkat: sedang. Rahasia dan entri vault lama tidak terbaca; pemulihannya hanya mengisi ulang.
+
+- Satu-satunya penulis: `services/agent/secret_store.py:123-129` (`_fernet`). Ia membuat kunci baru hanya bila `get()` mengembalikan None (entri tidak ada, `:56-66`). Entri yang sudah ada tidak pernah ditimpa oleh kode repo.
+- `_fernet` juga dipanggil jalur BACA: `decrypt_text` (`:144-150`), `get` (`:216-235`), `store/recovery.py:94`. Bila entri hilang, membaca saja membuat kunci baru, lalu semua rahasia lama menjadi `InvalidToken`.
+- Nama entri tetap `Works/master-key` (`:29`): aplikasi terpasang, aplikasi pengembangan, skrip, dan tes memakai entri yang sama. `WORKS_DATA_DIR` sementara tidak memisahkannya. Jadi proses mana pun bisa membuat entri itu bila sedang tidak ada.
+- Tes: banyak modul memasang kembali `WindowsCredentialBackend` saat cleanup (mis. `test_secret_store.py:31`, `test_db_recovery.py:34`) dan `run_offline_tests.py` tidak memasang `MemoryBackend` global. Tes berikutnya di proses yang sama memakai Credential Manager asli (baca, atau buat bila tidak ada; tidak menimpa). Uji Credential Manager asli memakai target sendiri (`test_secret_store.py:135-156`).
+- Sekitar 2026-12-20: tidak ada commit pada `secret_store.py` antara 10 dan 24 Desember (terakhir 2026-12-11). Penyebab penulisan 12-20 tidak bisa dibuktikan dari kode. Dugaan: entri sempat tidak ada (profil atau Windows berubah, dihapus manual), lalu proses pertama membuat yang baru. Penulisan dari luar repo juga mungkin.
+
+Yang dilihat pengguna:
+- Settings: lencana "Cannot decrypt on this computer" (`apps/ui/src/components/settings/keys-section.tsx:449`); lencana sumbernya berbunyi "Not set" atau "Set outside the app".
+- Vault: pesan jelas (`services/agent/vault.py:101`).
+- Chat dan proses latar: diam. `get` hanya menulis log, lalu jatuh ke `.env` atau isian `kunci-gemini-belum-diisi` (`gemini_client.py:109`, `provider_router.py:651`); yang terlihat hanya penolakan dari penyedia, tanpa menyebut dekripsi.
+
+Usulan perbaikan (belum dikerjakan):
+1. Jalur baca tidak pernah membuat master key; hanya `put`/`encrypt_text`, dan hanya bila belum ada rahasia tersimpan atau pemilik menyetujui.
+2. Simpan sidik jari master key di database; bila berbeda, tampilkan peringatan jelas di aplikasi dan minta isi ulang.
+3. `run_offline_tests.py` memasang `MemoryBackend`; cleanup tes mengembalikan backend sebelumnya, bukan yang asli.
+4. Pertimbangkan nama entri terpisah untuk proses pengembangan.
+
+### Untuk pemilik (bahasa sederhana)
+Kunci Gemini yang tersimpan di aplikasi tampaknya tidak bisa dibuka lagi (dugaan untuk aplikasi terpasang). Buka Settings, lihat apakah ada tanda "Cannot decrypt on this computer"; bila ada, isi ulang kuncinya.
+
+## Sesi 4 lanjutan: keputusan pemilik "pakai .env"
+- `D:/VSCode/Works-AI-Agent/services/agent/.env` tidak ada. Berhenti sesuai instruksi: `.env` lain tidak dibuka, database asli tidak dibuka lagi. Uji tetap 0 panggilan, US$0.
+- Skrip pelari ada di Scratchpad sesi (tidak di repo); cukup ganti sumber kunci lalu jalankan.
+
+### Mengapa Gemini masih jalan padahal baris `gemini_api_key` tidak terbaca (dari kode, belum dibuktikan yang mana)
+1. Kumpulan kunci: kunci tambahan yang disimpan sesudah 2026-12-20 terbaca, dan yang tidak terbaca dilewati tanpa pesan (`provider_router.py`, `with_value = [...]`). Paling cocok bila pemilik pernah menambah atau mengimpor kunci.
+2. Cadangan lingkungan: `resolve_env` jatuh ke `GEMINI_API_KEY` (`secret_store.py`, `resolve_env`; `gemini_client.py:109`). Desktop meneruskan lingkungan pengguna ke backend (`apps/desktop/src/backend.mjs:54-56`). `.env` tidak ikut dipaket (`apps/desktop/scripts/stage-app.mjs:76`). Di shell worker variabel itu tidak ada.
+3. Aplikasi memakai database lain (`WORKS_DATA_DIR`/`WORKS_DB_PATH` di lingkungan pengguna), sehingga baris yang dibaca sudah usang.
+4. Entri master key lain: tidak dari kode; namanya tetap. Hanya akun Windows lain yang punya entri berbeda.
+
+### Rahasia lain yang disimpan sebelum 2026-12-20
+Memakai master key yang sama, jadi bila kuncinya memang berganti, semuanya tidak terbaca:
+- Tabel `secrets` (kunci penyedia lain, token Telegram, token OAuth Google/Drive/MCP): diam; `get` mengembalikan None. Hanya Settings yang menandai, dan sebagian rahasia disembunyikan dari daftar itu.
+- Vault: pesan jelas saat dipakai (`vault.py:101`), diam saat penyamaran keluaran tool (`vault.py:115-126`): nilai lama tidak disamarkan, tetapi juga tidak bisa dipakai.
+- Sesi WhatsApp tersegel: galat `session_unreadable` (`whatsapp_gateway.py:81-83`).
+- Kunci Web Push: diam-diam dibuat ulang dan SEMUA langganan push dihapus (`push_web.py:96-111`).
+
+## Sesi 4 penutup: kunci lain di database asli (izin pemilik)
+- Uji 28 kasus **dilewati dan dipindah ke 31e.14**. Total: 0 panggilan Gemini, 0 token, US$0. Mutu dengan model kecil tetap belum diukur.
+- Skrip mandiri, `mode=ro`, tanpa modul agen saat membaca; hanya `gemini_api_key` dan `gemini_k_*`. 10 baris (1 diperbarui 2026-10-28, 9 diperbarui 2026-11-27), **0 terbaca** dengan `Works/master-key` saat ini.
+- `works.db` sebelum dan sesudah: 5.767.168 B, `mtime_ns=1798194011052061300` (2026-12-25 17:20:11 WIB), tidak berubah. Pembukaan hanya-baca membuat `works.db-wal` (0 B) dan `works.db-shm` (32 KB) yang sebelumnya tidak ada; dibiarkan.
+- Koreksi penyebab "Gemini masih jalan": kemungkinan 1 (kumpulan kunci) gugur untuk database ini. Tersisa: `GEMINI_API_KEY` dari lingkungan atau `.env`, atau aplikasi memakai database lain. Belum dibuktikan yang mana.
+- Untuk pemilik: semua kunci Gemini tersimpan di database ini tidak bisa dibuka; isi ulang di Settings.

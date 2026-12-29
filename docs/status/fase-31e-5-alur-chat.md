@@ -54,3 +54,48 @@ Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`sc
 - `resume_response.py` menyusun `TurnDeps` sendiri dengan cara `_turn_deps()` di `stream_response.py`, supaya `turn/` tidak perlu dibongkar lagi.
 - Tempelan prompt berurutan sudah berkumpul di `turn/compose.py`; itu yang pindah ke `agent_context/assembler.py`.
 - Nama baru yang dibaca langkah `turn/` dan diganti tes harus lewat `TurnDeps`, bukan diimpor langsung: impor langsung membuat penggantian di tes tidak berlaku.
+
+## Bagian B (31e.5b): serah terima
+
+**Keadaan (2026-12-29): selesai dan diverifikasi (sesi 3); PR #1191 dibuka, belum di-merge.**
+
+Cabang `fase-31e-5b-lanjutan`.
+
+### Selesai
+
+- Merge `origin/main` dengan #1186 (`c7be0d696`): 70 rekaman lulus tanpa direkam ulang. **Jangan rekam ulang.**
+- `3d2f81b51` lanjut otomatis ke `turn/resume_loop.py`; `d970e4d7c` kartu dijawab ke `turn/resume_card.py`; bersama di `turn/resume_common.py` dan `turn/stream_items.py`.
+- Penyimpangan dari tugas: jalur lanjutan memakai `ResumeDeps` sendiri di `turn/state.py`, bukan `TurnDeps` (39 medan wajibnya khusus jalur utama).
+- Panjang fungsi: `_stream_ask_user_response` 516 jadi 97; `_stream_auto_continue_loop` 347 jadi di bawah 60; terpanjang di hasil pecahan `resume_card.save` 121, `resume_card.context` 73, `resume_loop.save` 69. `_prepare_ask_user_response` tetap 112.
+- Modul baru di lingkaran impor (hasil pecahan): `chat_pipeline.turn.resume_card`, `resume_common`, `resume_loop`, `stream_items`.
+- Tiga tes pembaca teks sumber disesuaikan: `test_giliran_sisa_21_7_10.py`, `test_model_provider_21_7_3.py`, `test_repair_hint.py` (yang terakhir baru tertangkap CI, di luar daftar terfokus lokal).
+- `8a3c83b10` `agent_context/assembler.py`: `classic` sama byte demi byte. Aturan 15 BELUM dipenuhi `classic`; barisnya di `docs/contracts/agent-context.md` kini berlaku di 31e.6. `stable_first` belum dipakai. Tidak dipindah: tambahan perbaikan diagram di `turn/run.py` `_main_stream` dan tempelan lanjutan di `gemini_client.py`.
+- `services/agent/docs/code-map.md` sudah memuat modul baru.
+
+### Temuan bagian A: mengetik saat kartu izin menunggu
+
+Bawaan lama, bukan akibat #1187, tidak diperbaiki. Dibandingkan lewat kode, tidak dijalankan di `c5118f3cf`. Sesi 3 membuktikannya di aplikasi pada cabang ini: kartu tertutup sebagai `Denied`, tidak ada permintaan ke model dalam 5 detik (screenshot 8).
+
+- UI mengirim teks ketikan sebagai jawaban `deny` dengan catatan `other_text` (`apps/ui/src/components/chat-pane-content.tsx`, `answerTarget`). Berkas UI tidak berubah sejak `c5118f3cf`.
+- `_local_approval_result` (identik dengan `c5118f3cf`) menyelesaikan `deny` tanpa memanggil model (11.2zb), jadi memang tidak ada jawaban lanjutan.
+- Untuk pemilik: placeholder kartu berbunyi "Tell Works what to do instead", tetapi model tidak dipanggil sehingga instruksinya tidak dijalankan saat itu.
+
+### Hasil uji (lewat `run_offline_tests.py -k <modul>`)
+
+Jalankan tes hanya lewat runner; `-m unittest` langsung memberi 403 dan WinError 32 palsu.
+
+- Pada `d970e4d7c`, lulus: `test_chat_turn_recording`, `test_resume_parity`, `test_resume_double_execution`, `test_steer`, `test_conversation_status`, `test_import_cycles`, `test_giliran_sisa_21_7_10`, `test_model_provider_21_7_3`, `test_data_sisa_21_7_9`, `test_auto_continue`, `test_auto_compaction`, `test_tool_table`, `test_tool_permission_matrix` (721 detik).
+- Pada pohon `8a3c83b10`, lulus: `test_agent_context_assembler`, `test_agent_context_prompts`, `test_chat_turn_recording`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`.
+
+### Verifikasi sesi 3
+
+- Merge `origin/main` dengan `37ffa4612` (`c79007962`). Pada pohon itu 34 modul lulus lewat runner: `test_chat_turn_recording` (70 kasus, tidak direkam ulang), `test_agent_context_prompts`, `test_agent_context_assembler`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`, `test_path_spellings`, semua `test_*.py` yang menyebut `resume_response`, dan `test_tool_permission_matrix`.
+- Tinjauan diff jalur kartu (ditolak, kedaluwarsa, klaim dan pelepasan checkpoint, Stop, putus sambungan, beda dengan lanjut otomatis): tidak ditemukan beda perilaku terhadap `origin/main`.
+- Kepekaan rekaman: mengubah `route` pesan tersimpan di `turn/resume_card.py` menggagalkan 23 dari 70 kasus; dikembalikan.
+- Electron dengan model palsu (data sementara, tema gelap, 1280x800): izinkan, tolak, kartu tanya, lanjut sesudah muat ulang, dan mengetik saat kartu menunggu lulus. Screenshot di `docs/design/screenshots/fase-31e-5b-lanjutan/`. Skripnya tidak disimpan di repo. Tema terang tidak diuji.
+
+### Temuan lain (bawaan kode lama, tidak diubah)
+
+- Sesudah lanjutan gagal atau dihentikan, pelepasan checkpoint (`awaiting_input`) dan status `idle` berjalan di dua thread executor. `ai_status` akhir bisa `idle` walau kartu masih menunggu. Pembanding rekaman menyamarkannya.
+- Sesudah **Allow**, ikon perisai di sidebar dan tab masih tampak beberapa detik (di jalur muat ulang hilang antara 4 dan 8 detik), padahal `ai_status` sudah `idle`. Screenshot 2 dan 7 diambil dalam jeda itu. Belum dibandingkan dengan `main` di aplikasi; UI tidak diubah di cabang ini.
+- Di tes, `write_file` dengan path relatif mengarah ke cwd proses backend, bukan folder kerja percakapan. Belum diperiksa di aplikasi.

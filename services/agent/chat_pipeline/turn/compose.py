@@ -1,4 +1,4 @@
-"""Susun: daftar tool dasar dan prompt giliran (31e.5). Bagian B memindahkannya ke ``agent_context/assembler.py``."""
+"""Susun: daftar tool dasar dan isi tempelan prompt giliran (31e.5); urutannya di ``agent_context/assembler.py``."""
 
 import asyncio
 import bot_kickoff
@@ -14,6 +14,7 @@ import plan_mode
 import run_context
 import side_chat
 import tools_plan
+from agent_context import assembler
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block
 from chat_pipeline.sse import _sse
 from chat_pipeline.turn.state import TurnDeps, TurnState
@@ -89,53 +90,42 @@ async def run(st: TurnState, deps: TurnDeps):
         about_text=st.caps.about_block,
         project_text=st.caps.project_block,
     )
+    blocks: dict[str, str] = {}  # urutannya milik ``agent_context/assembler.py``
     if st.policy is not None and st.policy.bot_id:
-        interview = await asyncio.to_thread(bot_kickoff.prompt_block, st.policy.bot_id, run_context.current().conversation_id)
-        if interview:
-            st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + interview)
+        blocks["interview"] = await asyncio.to_thread(bot_kickoff.prompt_block, st.policy.bot_id, run_context.current().conversation_id)
     if st.status_conversation_id:
         goal_block = await asyncio.to_thread(goals.begin_turn, st.status_conversation_id)
         goal_frame = await asyncio.to_thread(goals.frame, st.status_conversation_id) if goal_block else None
         if goal_frame:
             yield _sse(goal_frame)  # 14b.B4d: menggantikan polling goal selama giliran berjalan
-        if goal_block:
-            st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + goal_block)
+        blocks["goal"] = goal_block
     if st.plan_active:
-        st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
-    if st.caps.environment_block:
-        st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + st.caps.environment_block)
+        blocks["plan"] = plan_mode.SYSTEM_NOTE
+    blocks["environment"] = st.caps.environment_block
     if st.effective_conv_id and st.caps.local_tools:
-        git_line = await asyncio.to_thread(_git_context_line, st.effective_conv_id)
-        if git_line:
-            st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + git_line)
-        folder_line = await asyncio.to_thread(_work_folder_line, st.effective_conv_id)
-        if folder_line:
-            st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + folder_line)
+        blocks["git"] = await asyncio.to_thread(_git_context_line, st.effective_conv_id)
+        blocks["work_folder"] = await asyncio.to_thread(_work_folder_line, st.effective_conv_id)
     if st.caps.local_tools:
         # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
-        st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(st.message))
+        blocks["discipline"] = execution_discipline.instruction(st.message)
     if st.caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
-        guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
-        if guidance:
-            st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + guidance)
-    if st.caps.skills_block:
-        st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + st.caps.skills_block)
+        blocks["learning"] = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
+    blocks["skills"] = st.caps.skills_block
+    # Prompt modules berasal dari build_prompt, bukan dari tempelan.
     st.calc_tool_mode = (
         calc_model.tool_enabled() and "calc.interactive" in getattr(st.prompt, "prompt_modules", ())
     )
     st.calc_session = calc_tool.CalcSession(compare_hint=calc_tool.wants_comparison(st.message)) if st.calc_tool_mode else None
     if st.side_chat_mode:
-        st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + side_chat.SIDE_CHAT_INSTRUCTION)
-        if calc_model.tool_enabled() and "calc.interactive" in getattr(st.prompt, "prompt_modules", ()):
+        blocks["side_chat"] = side_chat.SIDE_CHAT_INSTRUCTION
+        if st.calc_tool_mode:
             # Side chat tidak menawarkan tool define_calculation: cegah function call hantu dan token yatim.
-            st.prompt = dataclasses.replace(
-                st.prompt,
-                system_instruction=st.prompt.system_instruction + chr(10) * 2
-                + "Tool define_calculation TIDAK tersedia di Side Chat: abaikan bagian RUMUS INTERAKTIF, tulis rumus dengan "
-                "$$...$$ dan angka biasa, jangan memakai token [[calc:..]] atau [[val:..]].",
+            blocks["side_chat_no_calc"] = (
+                "Tool define_calculation TIDAK tersedia di Side Chat: abaikan bagian RUMUS INTERAKTIF, tulis rumus dengan "
+                "$$...$$ dan angka biasa, jangan memakai token [[calc:..]] atau [[val:..]]."
             )
-    if st.repair_block:
-        # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
-        st.prompt = dataclasses.replace(st.prompt, system_instruction=st.prompt.system_instruction + chr(10) * 2 + st.repair_block)
+    # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
+    blocks["repair"] = st.repair_block
+    st.prompt = dataclasses.replace(st.prompt, system_instruction=assembler.assemble(st.prompt.system_instruction, blocks))
     st.telemetry.record_prompt(st.prompt.system_instruction, st.prompt.contents)
     st.telemetry.record_prompt_modules(getattr(st.prompt, "prompt_modules", ()))
