@@ -67,6 +67,8 @@ function backend(extra: Record<string, unknown> = {}, team: Record<string, unkno
     "GET /api/models": { selectable: [] },
     "GET /api/bots/b1": { bot: BOT, policy: { fields: FIELDS }, docs: { memory: { content: "one\ntwo" } } },
     "GET /api/bots/b1/history": { revisions: [], entries: [] },
+    "GET /api/bots/b1/memory-lines": { version: 1, lines: ["one", "two"].map((text) => ({ key: text, text, pinned: false, origin: null })) },
+    "GET /api/bot-teams/video/note-lines": { version: 0, lines: [] },
     ...extra,
   });
 }
@@ -84,6 +86,13 @@ const clickReady = async (name: string) => {
 };
 
 describe("TeamSection", () => {
+  it("shows one row per team note with a menu", async () => {
+    backend({ "GET /api/bot-teams/video/note-lines": { version: 1, lines: [{ key: "k1", text: "Releases go out on Fridays.", pinned: false, origin: null }] } });
+    renderTeam();
+    expect(await screen.findByRole("button", { name: "More: Releases go out on Fridays." })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Team notes" })).toBeNull();
+  });
+
   it("exports the team as a .md file from the Template card", async () => {
     const download = vi.spyOn(saveFile, "downloadTextFile").mockImplementation(() => {});
     backend({ "GET /api/bot-teams/video/export": new Response("# Marketing") });
@@ -101,7 +110,7 @@ describe("TeamSection", () => {
     expect(screen.getByText("Overridden · team: Auto")).toBeTruthy();
     expect(screen.getAllByText("Inherited from Video Creation").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Reset answer style" })).toBeNull();
-    expect(screen.getByText("two")).toBeTruthy();
+    expect(await screen.findByText("two")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Reset permission mode" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/bots/b1")?.body).toEqual({ work_mode_override: null }));

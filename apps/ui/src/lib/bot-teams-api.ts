@@ -218,6 +218,11 @@ export type BotDetailResponse = {
 };
 
 export type BotDocKind = "soul" | "memory";
+/** Baris MEMORY Bot (`bot`) atau catatan Team (`team`), 31e.11b1. `key` = sidik isi baris; `version` = versi dokumennya. */
+export type LineKind = "bot" | "team";
+export type MemoryLine = { key: string; text: string; pinned: boolean; origin: BotDocSource | null };
+export type LineList = { version: number; lines: MemoryLine[] };
+const linesPath = (kind: LineKind, id: string) => (kind === "bot" ? `/api/bots/${encodeURIComponent(id)}/memory-lines` : `/api/bot-teams/${encodeURIComponent(id)}/note-lines`);
 export type BotDoc = { content?: string; version?: number; updated_at?: string };
 export type BotDocSource = "owner" | "bot_chat" | "upkeep" | "import" | "undo";
 export type BotRevision = { doc_kind: BotDocKind; version: number; source: BotDocSource; summary: string; created_at: string };
@@ -535,8 +540,18 @@ export const botTeamsApi = {
   async policyOptions(): Promise<PolicyOptions> {
     return apiJson<PolicyOptions>("/api/bot-policy-options");
   },
-  async saveTeamNotes(teamId: string, content: string): Promise<unknown> {
-    return apiJson(`/api/bot-teams/${encodeURIComponent(teamId)}/docs/notes`, { method: "PUT", json: { content } });
+  async lines(kind: LineKind, id: string): Promise<LineList> {
+    return apiJson<LineList>(linesPath(kind, id));
+  },
+  /** `key` null = tambah. Versi lama ditolak (`doc_version_conflict`). */
+  async saveLine(kind: LineKind, id: string, key: string | null, text: string, expectedVersion: number): Promise<LineList> {
+    return apiJson<LineList>(key === null ? linesPath(kind, id) : `${linesPath(kind, id)}/${encodeURIComponent(key)}`, { method: key === null ? "POST" : "PUT", json: { text, expected_version: expectedVersion } });
+  },
+  async forgetLine(kind: LineKind, id: string, key: string, expectedVersion: number): Promise<LineList> {
+    return apiJson<LineList>(`${linesPath(kind, id)}/${encodeURIComponent(key)}?expected_version=${expectedVersion}`, { method: "DELETE" });
+  },
+  async pinLine(kind: LineKind, id: string, key: string, pinned: boolean): Promise<LineList> {
+    return apiJson<LineList>(`${linesPath(kind, id)}/${encodeURIComponent(key)}/pin`, { method: pinned ? "PUT" : "DELETE" });
   },
   /** Tanpa `hard` server mengarsipkan. */
   async removeTeam(teamId: string, hard: boolean): Promise<unknown> {
