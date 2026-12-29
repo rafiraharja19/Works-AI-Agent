@@ -58,7 +58,7 @@ def _behind_mcp_door() -> dict[str, Any]:
 
 def _mcp_entries(declarations: dict[str, Any], plugins: list[dict[str, Any]]) -> list[Entry]:
     meta = mcp_manager.META_TOOL_NAMES
-    if declarations.keys() & {"tool_search", "dispatch_action"}:  # katalog malas; subagen tidak pernah punya pintu ini
+    if declarations.keys() & meta:  # katalog malas; subagen tidak pernah punya pintu ini
         reachable = _behind_mcp_door()
     else:
         connected = mcp_manager.manager.tool_names() - meta
