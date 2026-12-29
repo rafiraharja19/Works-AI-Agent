@@ -90,3 +90,20 @@ Usulan perbaikan (belum dikerjakan):
 
 ### Untuk pemilik (bahasa sederhana)
 Kunci Gemini yang tersimpan di aplikasi tampaknya tidak bisa dibuka lagi (dugaan untuk aplikasi terpasang). Buka Settings, lihat apakah ada tanda "Cannot decrypt on this computer"; bila ada, isi ulang kuncinya.
+
+## Sesi 4 lanjutan: keputusan pemilik "pakai .env"
+- `D:/VSCode/Works-AI-Agent/services/agent/.env` tidak ada. Berhenti sesuai instruksi: `.env` lain tidak dibuka, database asli tidak dibuka lagi. Uji tetap 0 panggilan, US$0.
+- Skrip pelari ada di Scratchpad sesi (tidak di repo); cukup ganti sumber kunci lalu jalankan.
+
+### Mengapa Gemini masih jalan padahal baris `gemini_api_key` tidak terbaca (dari kode, belum dibuktikan yang mana)
+1. Kumpulan kunci: kunci tambahan yang disimpan sesudah 2026-12-20 terbaca, dan yang tidak terbaca dilewati tanpa pesan (`provider_router.py`, `with_value = [...]`). Paling cocok bila pemilik pernah menambah atau mengimpor kunci.
+2. Cadangan lingkungan: `resolve_env` jatuh ke `GEMINI_API_KEY` (`secret_store.py`, `resolve_env`; `gemini_client.py:109`). Desktop meneruskan lingkungan pengguna ke backend (`apps/desktop/src/backend.mjs:54-56`). `.env` tidak ikut dipaket (`apps/desktop/scripts/stage-app.mjs:76`). Di shell worker variabel itu tidak ada.
+3. Aplikasi memakai database lain (`WORKS_DATA_DIR`/`WORKS_DB_PATH` di lingkungan pengguna), sehingga baris yang dibaca sudah usang.
+4. Entri master key lain: tidak dari kode; namanya tetap. Hanya akun Windows lain yang punya entri berbeda.
+
+### Rahasia lain yang disimpan sebelum 2026-12-20
+Memakai master key yang sama, jadi bila kuncinya memang berganti, semuanya tidak terbaca:
+- Tabel `secrets` (kunci penyedia lain, token Telegram, token OAuth Google/Drive/MCP): diam; `get` mengembalikan None. Hanya Settings yang menandai, dan sebagian rahasia disembunyikan dari daftar itu.
+- Vault: pesan jelas saat dipakai (`vault.py:101`), diam saat penyamaran keluaran tool (`vault.py:115-126`): nilai lama tidak disamarkan, tetapi juga tidak bisa dipakai.
+- Sesi WhatsApp tersegel: galat `session_unreadable` (`whatsapp_gateway.py:81-83`).
+- Kunci Web Push: diam-diam dibuat ulang dan SEMUA langganan push dihapus (`push_web.py:96-111`).
