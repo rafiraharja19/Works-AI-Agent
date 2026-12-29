@@ -47,3 +47,5 @@ Tidak memblokir:
 - **Gagal:** `test_gemini_client` tidak bisa diimpor (`No module named 'google.genai.errors'`). Baris impor di `providers/gemini.py` dan stub di tes
   sama dengan `main`; hasil CI yang menentukan.
 - Suite penuh: diserahkan ke CI.
+- CI pertama (`db65d7d36`) gagal di `test_tool_table`: daftar pengecualian `use_tool` ditulis di `lookup.py`. Sekarang tanda `not_via_use_tool`
+  di tabel tool; tes itu bersama `ResolveTests`, `LoopTests`, inventory, hygiene, docs sync: 43 OK.

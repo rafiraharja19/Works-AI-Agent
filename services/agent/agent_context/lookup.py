@@ -24,7 +24,7 @@ catalog: Callable[[Iterable[Any]], list[Any]] = lambda offered: []
 reachable: Callable[[Iterable[Any]], dict[str, Any]] = lambda offered: {}
 
 # Tidak boleh lewat ``use_tool``: dirinya, pintu MCP yang lain, dan kartu tanya (jeda giliran dipasangkan dengan nama panggilan model).
-_NOT_THROUGH = frozenset({"use_tool", "dispatch_action", "ask_user_question"})
+_NOT_THROUGH = frozenset(tool_registry.marked("not_via_use_tool"))
 # Satu jawaban untuk nama tak dikenal dan yang tidak diizinkan, supaya keberadaan tool terlarang tidak bocor.
 _UNAVAILABLE = {"error": "tool_unavailable", "message": "No tool with that name is available to you. Use find to see what is."}
 _TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
