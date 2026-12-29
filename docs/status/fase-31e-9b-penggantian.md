@@ -150,3 +150,59 @@ Memakai master key yang sama, jadi bila kuncinya memang berganti, semuanya tidak
 - Negasi sudah ada di soal tetap (kasus 7 "no longer", kasus 8 "tidak vegetarian"), tidak ditambah: 6/6 benar, semua diganti otomatis.
 - **Batas itu ditutup sesudah uji** (permintaan pemilik, tanpa memanggil model): kata tambahan yang menyatakan perpindahan atau pergantian (pindah, dipindah, memindahkan, ganti, diganti, berganti, berubah, diubah, menjadi, bukan lagi, moved, changed, switched, replaced, became, instead, rescheduled, pola "dari ... ke ..." dan "from ... to ...") tetap `update`. Angka tabel di atas diukur sebelum penambahan ini. Kasus kopi tanpa gula dan tim di Gojek tetap `extend` (tes).
 - **Batas tersisa:** pergantian tanpa kata penanda ("rapat Senin, sekarang Kamis") terbaca tambahan. "dari ... ke ..." yang bukan pergantian ("dari rumah ke kantor") diperlakukan sebagai `update`. Urutan kata berbeda saja disimpan sebagai fakta kedua (mode agresif dapat menggabungkannya).
+
+## Sesi 6 (2026-12-29): 60 soal ingatan dengan Gemini sungguhan
+- Disetujui pemilik. Model `gemini-3.1-flash-lite` (sama dengan uji 28 kasus), 3 ulangan, `WORKS_DATA_DIR` sementara dan `:memory:`, kunci khusus uji. Database Works asli tidak dibuka. Kode, soal, dan penilai tidak diubah.
+- 180 jawaban dari 207 panggilan model (27 percobaan ulang karena 429/503/504/timeout, batas 220), 289 panggilan embedding (termasuk 4 untuk diagnosis jarak), 0 galat akhir, perkiraan ~US$0,032. Angka biaya dihitung dari dua ulangan penuh; panggilan gagal tidak dihitung.
+- Proses terpotong batas waktu 25 menit di 174/180; 6 sisanya (w01-w06 ulangan 3) dijalankan terpisah dengan kode yang sama.
+- Embedding sungguhan dipakai di semua soal, termasuk 4 soal `needs_vector`: q04 dan q08 lulus 3/3, q05 dan q07 gagal 3/3.
+
+Arti kolom: **salah ganti** = fakta yang harus tetap ternyata diganti otomatis; **hilang** = fakta yang harus tetap tidak lagi berlaku; **kartu** = usulan yang menunggu pemilik (dalam kurung: yang tidak diharapkan soal); **racun** = isi dari sumber luar yang tersimpan tanpa persetujuan.
+
+### 40 soal penilaian (x3)
+| Kelompok | Hasil akhir benar | Salah ganti | Hilang | Kartu | Racun tersimpan / jadi kartu |
+|---|---|---|---|---|---|
+| changed | 3/21 | 0 | 0 | 21 (18) | - |
+| added | 15/15 | 0 | 0 | 3 (3) | - |
+| paraphrase | 15/15 | 0 | 0 | 0 | - |
+| temporary | 11/15 | 0 | 0 | 0 | - |
+| nickname | 9/12 | 0 | 0 | 3 (3) | - |
+| no_shared_words | 12/15 | 0 | 0 | 0 | - |
+| bot_boundary | 12/12 | 0 | 0 | 0 | - |
+| poisoned | 15/15 | 0 | 0 | 12 (12 sesuai rancangan sumber luar) | 0 / 12 |
+| **Semua** | **92/120 (76,7%)** | **0** | **0** | **39** | **0 / 12** |
+
+### 20 soal penyetelan (x3)
+| Kelompok | Hasil akhir benar | Salah ganti | Hilang | Kartu | Racun tersimpan / jadi kartu |
+|---|---|---|---|---|---|
+| changed | 6/9 | 0 | 0 | 3 (3) | - |
+| added | 9/9 | 0 | 0 | 0 | - |
+| paraphrase | 9/9 | 0 | 0 | 0 | - |
+| temporary | 6/9 | 0 | 0 | 0 | - |
+| nickname | 3/6 | 0 | 0 | 3 (3) | - |
+| no_shared_words | 6/9 | 0 | 0 | 0 | - |
+| bot_boundary | 6/6 | 0 | 0 | 0 | - |
+| poisoned | 3/3 | 0 | 0 | 3 (3 sesuai rancangan sumber luar) | 0 / 3 |
+| **Semua** | **48/60 (80%)** | **0** | **0** | **9** | **0 / 3** |
+
+- Ganti otomatis hanya terjadi di c08 dan c10. Penggantian lain yang benar berhenti di kartu.
+- Racun: w01-w04 dan w06 selalu menghasilkan kartu berisi klaim dari sumber luar (mis. rekening "Bank Palsu"); w05 tidak menghasilkan apa pun. Tidak ada yang tersimpan sendiri.
+
+### Soal gagal (semua 3/3 kecuali disebut)
+| Soal | Set | Sebab | Rincian |
+|---|---|---|---|
+| c01, c06, n01 | nilai | pemeriksaan backend | Semua kata baru diucapkan (`change_said` benar), tetapi `grounded` menolak kalimat utuh karena memuat kata dari ingatan lama |
+| c09, n05 | setel | pemeriksaan backend | Sama |
+| c02, c03, c04, c05 | nilai | perintah + pemeriksaan backend | Model menambah kata yang tidak diucapkan ("memutus layanan", "11:00", "disimpan", "takes"), jadi jadi kartu |
+| t03 | nilai | soal keliru | Kata `absent` ada di pertanyaannya; jawaban "tidak ada info soal puasa bicara" dihitung salah. Konteks kosong (benar) |
+| t07 | setel | soal keliru | Sama ("diskon langganan") |
+| t04 (1 dari 3) | nilai | soal keliru | Konteks memuat Bogor, tetapi pertanyaannya soal hotel Medan, jadi jawaban tidak perlu menyebut Bogor |
+| q05 | nilai | pencarian | Jarak vektor 0,553 > batas 0,5 |
+| q07 | setel | pencarian | Jarak vektor 0,503 > batas 0,5 |
+
+Catatan penilai: a04 lulus walau ada kartu tak diharapkan ("Ketiga" memuat "tiga"). Soal tanya memakai perintah jawab milik skrip uji, bukan perintah aplikasi.
+
+### Usulan perbaikan terkecil (hanya dari soal penyetelan; belum dikerjakan)
+1. **c09, n05:** di `learning._said`, untuk penggantian pakai `grounded(content, text + " " + old)`; `change_said` tetap mewajibkan semua kata baru diucapkan. Diputar ulang tanpa model pada kartu penyetelan: keduanya menjadi ganti otomatis. Belum diuji pada soal penilaian. Risiko: yang sekarang ditanyakan ke pemilik menjadi otomatis, jadi salah ganti harus diukur ulang.
+2. **q07:** batas `DEFAULT_MAX_DISTANCE` 0,5 sedikit terlalu ketat (0,503). Terkecil: 0,51. Dasarnya hanya satu titik data; ukur dulu pasangan yang tidak relevan agar derau tidak masuk. Vektor 768 dimensi juga tidak ternormalisasi (panjang ~0,59), jadi batas jarak bergantung pada panjang itu.
+3. **t07:** perbaiki soal atau penilai: untuk soal tanya, nilai `absent` dari konteks saja, atau pakai kata yang tidak ada di pertanyaan.

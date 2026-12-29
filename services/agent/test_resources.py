@@ -225,7 +225,7 @@ class EndpointTests(_Panel):
         self.assertEqual(body["memory"], sum(row["memory"] for row in body["rows"]))
         self.assertNotIn("secretapp", str(body))
         for pid in (row.pid for row in self.table):
-            self.assertNotIn(str(pid), str(body))
+            self.assertNotRegex(str(body), rf"\b{pid}\b")  # utuh saja: angka PID boleh muncul di tengah id acak
         self.assertEqual([row["id"] for row in body["rows"]], [row["id"] for row in self.rows()["rows"]])
 
     def test_pc_view_splits_memory_and_keeps_names_out_of_logs(self):

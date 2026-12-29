@@ -164,8 +164,7 @@ const push = async (frame) => {
 };
 
 /** G4c: stream terkendali + riwayat palsu (`window.__history`) supaya jawaban izin diuji di stream, sesudah muat ulang, dan di giliran lain. */
-async function installApprovalStream() {
-  await ev(`(() => {
+const APPROVAL_STREAM = `(() => {
     window.__sent = [];
     window.__answered = 0;
     window.__push = null;
@@ -184,14 +183,15 @@ async function installApprovalStream() {
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input.url;
       const history = JSON.parse(localStorage.getItem("g4c.history") || "null");
+      if (history && url.endsWith("/api/conversations/conv-izin")) return json({ conversation: { id: "conv-izin", title: "push cabang", created_at: history[0].created_at, updated_at: history[0].created_at, archived: false } });
       if (history && url.includes("/api/conversations/conv-izin/active-path")) return json({ active_leaf_id: history.at(-1).id, messages: history.map((m) => ({ id: m.id })), chapters: [] });
       if (history && url.includes("/api/conversations/conv-izin/messages")) return json({ messages: history });
       if (url.includes("/api/chat/ask-user-response")) { window.__answered = (window.__answered || 0) + 1; return makeStream(init); }
       if (url.endsWith("/api/chat/stream")) { window.__sent.push(1); return makeStream(init); }
       return realFetch(input, init);
     };
-  })()`);
-}
+  })()`;
+const installApprovalStream = () => ev(APPROVAL_STREAM);
 const APPROVAL_CARD = {
   question: "Allow run_shell?", header: "Permission", multiSelect: false, kind: "approval", tool: "run_shell", target: "git push origin fix", summary: "Run git push",
   detail: { type: "command", text: "git push origin fix" },
@@ -419,9 +419,12 @@ async function suite(theme) {
     { id: "b2", conversation_id: "conv-izin", parent_id: "u2", role: "assistant", content: "Selesai.", created_at: now, tool_activity: [{ ...waitingCall, id: "c2", status: "ok", exit_code: 0, auto: true }] },
   ];
   await ev(`localStorage.setItem("g4c.history", ${JSON.stringify(JSON.stringify(history))})`);
+  // Tiruan harus sudah ada saat app boot: URL ?c=conv-izin dimuat ulang sendiri, dan percakapan itu tidak ada di backend asli.
+  // Penanda sekali pakai: skrip tetap terdaftar, tetapi hanya memasang tiruan pada reload ini.
+  await ev(`sessionStorage.setItem("g4c.boot", "1")`);
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (sessionStorage.getItem("g4c.boot")) { sessionStorage.removeItem("g4c.boot"); ${APPROVAL_STREAM}; }` });
   await page.send("Page.reload");
   await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 30_000);
-  await installApprovalStream();
   await ev(`location.hash = "#/chat?c=conv-izin"`);
   const restored = await waitFor(() => ev(`document.querySelectorAll("[data-chat-column] [id^=msg-]").length >= 4 || null`), 15_000);
   await sleep(1200);
