@@ -107,3 +107,10 @@ Memakai master key yang sama, jadi bila kuncinya memang berganti, semuanya tidak
 - Vault: pesan jelas saat dipakai (`vault.py:101`), diam saat penyamaran keluaran tool (`vault.py:115-126`): nilai lama tidak disamarkan, tetapi juga tidak bisa dipakai.
 - Sesi WhatsApp tersegel: galat `session_unreadable` (`whatsapp_gateway.py:81-83`).
 - Kunci Web Push: diam-diam dibuat ulang dan SEMUA langganan push dihapus (`push_web.py:96-111`).
+
+## Sesi 4 penutup: kunci lain di database asli (izin pemilik)
+- Uji 28 kasus **dilewati dan dipindah ke 31e.14**. Total: 0 panggilan Gemini, 0 token, US$0. Mutu dengan model kecil tetap belum diukur.
+- Skrip mandiri, `mode=ro`, tanpa modul agen saat membaca; hanya `gemini_api_key` dan `gemini_k_*`. 10 baris (1 diperbarui 2026-10-28, 9 diperbarui 2026-11-27), **0 terbaca** dengan `Works/master-key` saat ini.
+- `works.db` sebelum dan sesudah: 5.767.168 B, `mtime_ns=1798194011052061300` (2026-12-25 17:20:11 WIB), tidak berubah. Pembukaan hanya-baca membuat `works.db-wal` (0 B) dan `works.db-shm` (32 KB) yang sebelumnya tidak ada; dibiarkan.
+- Koreksi penyebab "Gemini masih jalan": kemungkinan 1 (kumpulan kunci) gugur untuk database ini. Tersisa: `GEMINI_API_KEY` dari lingkungan atau `.env`, atau aplikasi memakai database lain. Belum dibuktikan yang mana.
+- Untuk pemilik: semua kunci Gemini tersimpan di database ini tidak bisa dibuka; isi ulang di Settings.
