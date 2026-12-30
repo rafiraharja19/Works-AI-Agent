@@ -178,7 +178,7 @@ type ComposerEditorProps = {
   style?: CSSProperties;
 } & Pick<
   AriaAttributes,
-  "aria-label" | "aria-controls" | "aria-expanded" | "aria-activedescendant"
+  "aria-label" | "aria-controls" | "aria-expanded" | "aria-activedescendant" | "aria-describedby"
 >;
 
 export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorProps>(

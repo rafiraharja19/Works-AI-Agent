@@ -21,10 +21,13 @@ export function ChatModePicker({
   conversationId,
   runtimeKey,
   streaming,
+  iconOnly = false,
 }: {
   conversationId: string | null;
   runtimeKey?: string | null;
   streaming: boolean;
+  /** 38.2r: composer terlipat — hanya ikon; nama mode tetap di tooltip dan label pembaca layar. */
+  iconOnly?: boolean;
 }) {
   const queryClient = useQueryClient();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -86,14 +89,20 @@ export function ChatModePicker({
             data-hit
             data-mode-picker=""
             aria-label={`Work mode: ${MODE_LABEL[mode]}`}
+            title={iconOnly ? `Work mode: ${MODE_LABEL[mode]}` : undefined}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full text-footnote transition-colors hover:bg-surface",
+              iconOnly ? "w-8 justify-center" : "px-2.5",
               mode === "full_access" ? "bg-status-warning-bg font-semibold text-status-warning-text hover:bg-status-warning-bg" : mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
             )}
           >
             <ModeIcon className="icon-sm shrink-0" aria-hidden />
-            <span>{MODE_LABEL[mode]}</span>
-            <ChevronDown className="icon-sm shrink-0" aria-hidden />
+            {iconOnly ? null : (
+              <>
+                <span>{MODE_LABEL[mode]}</span>
+                <ChevronDown className="icon-sm shrink-0" aria-hidden />
+              </>
+            )}
           </UnstyledButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top" className="w-[236px] max-w-[90vw]" onCloseAutoFocus={(event) => {

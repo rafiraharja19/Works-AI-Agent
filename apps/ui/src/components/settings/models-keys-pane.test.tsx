@@ -345,7 +345,7 @@ describe("Roles card", () => {
     backend([]);
     renderWithApp(<ProvidersSection />);
     expect(await screen.findByText("Fast tasks")).toBeTruthy();
-    expect(screen.getByText("Titles, summaries, and the Auto mode risk check")).toBeTruthy();
+    expect(screen.getByText("Titles, summaries, next-message suggestions, and the Auto mode risk check")).toBeTruthy();
     expect(screen.queryByText(/Cheap, fast tasks/)).toBeNull();
   });
 });

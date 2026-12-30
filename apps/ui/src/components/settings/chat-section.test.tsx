@@ -36,6 +36,16 @@ function setup(initial: "collapsed" | "expanded", pref?: Pref, enabled = true) {
 }
 
 describe("ChatSection (L3.4)", () => {
+  it("Suggest next message menyala secara bawaan dan bisa dimatikan (38.2r)", async () => {
+    const calls = setup("collapsed");
+    const toggle = await screen.findByRole("switch", { name: "Suggest next message" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ suggest_next_message: false }));
+    expect(screen.getByRole("link", { name: "Change model" })).toBeTruthy();
+  });
+
   it("menampilkan nilai tersimpan dan pratinjau tertutup", async () => {
     setup("collapsed");
     await screen.findByRole("combobox", { name: "Tool activity" });

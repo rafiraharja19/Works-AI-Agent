@@ -22,6 +22,7 @@ import {
   type ComposerChange,
   type ComposerEditorHandle,
 } from "@/components/composer-editor";
+import { SuggestionGhost, useNextPrompt } from "@/components/composer-suggestion";
 import { ComposerAttachmentTile } from "@/components/chat-attachment-tile";
 import { AttachMenu } from "@/components/files/attach-menu";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -210,6 +211,7 @@ export function ChatComposer({
   autoFocusKey,
   runtimeKey,
   isActivePane = true,
+  suggestFor,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -261,9 +263,12 @@ export function ChatComposer({
   runtimeKey?: string | null;
   /** Hanya pane aktif yang merespons pintasan global Escape dan auto-focus saat mount. */
   isActivePane?: boolean;
+  /** 38.2r: id percakapan yang boleh diberi saran pesan berikutnya; `null`/tanpa = tidak pernah. */
+  suggestFor?: string | null;
 }) {
   const uniqueId = useId();
   const slashMenuId = `slash-commands-${uniqueId}`;
+  const suggestionId = `next-prompt-${uniqueId}`;
   const attachmentHelpId = `attachment-help-${uniqueId}`;
   const runtime = useConversationRuntime(runtimeKey ?? null);
   const [input, setInput] = useState(initialDraft ?? (runtimeKey ? runtime.draft : ""));
@@ -612,6 +617,18 @@ export function ChatComposer({
       }
     }
     if (!event.nativeEvent.isComposing && event.keyCode !== 229) {
+      if (ghostText) {
+        if ((event.key === "Tab" || event.key === "ArrowRight") && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+          event.preventDefault();
+          acceptSuggestion();
+          return;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          nextPrompt.dismiss();
+          return;
+        }
+      }
       const selection = editorRef.current?.getSelection();
       const selectionStart = selection?.start ?? input.length;
       const selectionEnd = selection?.end ?? input.length;
@@ -855,6 +872,9 @@ export function ChatComposer({
     Boolean(suggestion && suggestion.scope === draftScope);
   // 38.2m: composer New chat (dan layar pertama Bot) selalu terbuka.
   const collapsed = variant !== "landing" && !hasContent && (!focused || justSent);
+  // 38.2r: saran pesan berikutnya, hanya untuk kolom kosong tanpa chip/lampiran saat agen tidak bekerja.
+  const nextPrompt = useNextPrompt(suggestFor ?? null, runtime);
+  const ghostText = !hasContent && !streaming && !answerTarget ? nextPrompt.text : null;
   // 34.17f + 38.2i: ringkas hanya di percakapan dengan dua panel atau lebih; di situ pun lebar saat fokus/berisi, kecuali giliran berjalan.
   const split = useContext(SplitPanesContext);
   const compact = split && variant !== "landing" && (streaming || (!focused && input.length === 0 && attachments.length === 0));
@@ -872,6 +892,13 @@ export function ChatComposer({
     setFocused(true);
     setJustSent(false);
     editorRef.current?.focus();
+  };
+  // Menerima saran hanya mengisi kolom; tidak pernah mengirim.
+  const acceptSuggestion = () => {
+    if (!ghostText) return;
+    expandAndFocus();
+    pendingCaretRef.current = ghostText.length;
+    updateInput(ghostText);
   };
   const handleShellMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!collapsed) return;
@@ -950,6 +977,7 @@ export function ChatComposer({
         data-side-composer={variant === "side" ? "" : undefined}
         data-composer-state={collapsed ? "collapsed" : "open"}
         data-compact={compact ? "true" : "false"}
+        data-suggestion={ghostText ? "" : undefined}
         onMouseDown={handleShellMouseDown}
         onFocus={handleShellFocus}
         onBlur={handleShellBlur}
@@ -1061,14 +1089,15 @@ export function ChatComposer({
                   An artifact suggested this message; press Send to send it.
                 </p>
               )}
-              <div className="relative pb-1">
+              <div className="relative grid grid-cols-[minmax(0,1fr)] pb-1">
                 <ComposerEditor
                   ref={editorRef}
                   value={input}
                   onChange={handleChange}
                   onKeyDown={handleKeyDown}
                   onPaste={handlePaste}
-                  placeholder={placeholderText}
+                  placeholder={ghostText ? "" : placeholderText}
+                  aria-describedby={ghostText ? suggestionId : undefined}
                   linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
                   aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
                   aria-controls={showSlashMenu ? slashMenuId : undefined}
@@ -1076,9 +1105,11 @@ export function ChatComposer({
                   aria-activedescendant={
                     showSlashMenu && filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
                   }
-                  className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left"
+                  className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left [grid-area:1/1]"
                   style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
                 />
+                {ghostText && !collapsed ? <SuggestionGhost text={ghostText} collapsed={false} onAccept={acceptSuggestion} /> : null}
+                <span id={suggestionId} aria-live="polite" className="sr-only">{ghostText ? `Suggestion: ${ghostText}. Press Tab to use it.` : ""}</span>
               </div>
             </div>
           </div>
@@ -1098,10 +1129,10 @@ export function ChatComposer({
             <span id={attachmentHelpId} className="sr-only">
               {`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
             </span>
-            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} runtimeKey={runtimeKey} streaming={streaming} /> : null}
+            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} runtimeKey={runtimeKey} streaming={streaming} iconOnly={collapsed} /> : null}
             <span
               data-composer-strip-placeholder=""
-              aria-hidden="true"
+              aria-hidden={ghostText && collapsed ? undefined : true}
               onMouseDown={(event) => {
                 event.preventDefault();
                 expandAndFocus();
@@ -1109,13 +1140,14 @@ export function ChatComposer({
               onClick={expandAndFocus}
               className="composer-strip-placeholder min-w-0 flex-1 cursor-text truncate pl-1 text-left text-body text-composer-muted"
             >
-              {placeholderText}
+              {ghostText ? (collapsed ? <SuggestionGhost text={ghostText} collapsed onAccept={acceptSuggestion} /> : null) : placeholderText}
             </span>
             {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} runtimeKey={runtimeKey} /> : null}
             {showMic ? (
               <UnstyledButton
                 type="button"
                 data-hit
+                data-composer-mic=""
                 disabled={voiceState === "transcribing"}
                 onClick={() => void dictate()}
                 aria-label={voiceState === "recording" ? "Stop recording" : voiceState === "transcribing" ? "Transcribing voice input" : "Voice input"}
