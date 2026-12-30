@@ -16,7 +16,7 @@ Batas yang perlu diketahui:
 - `memory_save` (tool) belum menyentuh MEMORY Bot.
 - `memory_extract` (bila menyala) tetap bisa menyimpan fakta baru ke `memories` saat usulan baris pemilik belum dijawab.
 
-## Langkah 2: belajar per sesi (selesai, PR terpisah)
+## Langkah 2: belajar per sesi (selesai, merge PR #1200)
 
 - Perilaku dan batas: `services/agent/docs/memory.md` (31e.9b). Tes: `services/agent/test_memory_session_31e9b.py`.
 - Panggilan model untuk sesi 1/5/20 giliran: dulu 1/5/20, sekarang 1/1/3; bila berselang-seling membaca web 1/2/4.

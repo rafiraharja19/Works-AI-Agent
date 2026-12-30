@@ -220,6 +220,7 @@ Menaikkan batas `core/` atau tool inti memerlukan persetujuan pemilik.
 - Katalog disaring menurut Bot, subagen, mode, dan kanal **sebelum** dicari. Entri yang tidak diizinkan tidak muncul.
 - Deskripsi dari MCP, skill, dan plugin ditandai sebagai data pihak lain.
 - Pintu pencarian lama tetap diterima sebagai alias sampai 31e.15.
+- Mesin CLI memakai katalog ini lewat Works MCP; daftar tool untuk mesin CLI dikerjakan di 37.4b (§8).
 
 ### 4.7 Bot, worker, dan subagen
 
@@ -280,7 +281,7 @@ Backend memeriksa setiap operasi: id harus termasuk yang tadi dikirim, scope sam
 3. `rules/` hanya dibaca. Agen, Bot, skill, dan plugin tidak bisa menambah atau mengubahnya.
 4. SOUL, MEMORY, catatan Team, dan deskripsi pihak ketiga tetap melewati `sanitize_prompt_data` dan penanda `untrusted`.
 5. Blokir perintah, batas folder, dan kartu berkas rahasia tidak dipindah dan tidak dilonggarkan.
-6. Katalog dan `use_tool` untuk mesin CLI mengikuti sesi Works MCP (37.4): token per sesi, tool berefek menunggu kartu.
+6. Katalog dan `use_tool` untuk mesin CLI mengikuti sesi Works MCP (37.4): token per sesi, tool berefek menunggu kartu. Daftar tool untuk mesin CLI dikerjakan di 37.4b, bukan 31e.8 (keputusan pemilik 2026-12-30).
 
 ## 6. Irisan
 
@@ -298,7 +299,7 @@ Urutan: `(31e.9a 🔒 ∥ 31e.1b) → 31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 �
 | 31e.5 | **Alur chat dipecah (T2).** Langkah bersama: siapkan, susun, jalankan, simpan, selesaikan; dipakai chat baru, lanjutan kartu, dan lanjut otomatis. Semua tempelan prompt pindah ke `assembler.py` | `chat_pipeline/turn/*` *(baru)*, `stream_response.py`, `resume_response.py`, `assembler.py` | Tidak ada fungsi di atas 200 baris di jalur ini; urutan peristiwa ke layar tidak berubah | Rekaman peristiwa SSE lama dan baru; putus, batal, kartu, auto-continue. Dua PR bila perlu | S-h |
 | 31e.6 | **Aturan ringkas berbahasa Inggris** sebagai pilihan `context_profile` (`classic` bawaan, `lean`), beserta bahasa jawaban di backend | `rules/core`, `styles`, `modes`, `assembler.py`, `account_memory.py` | `lean` memenuhi batas §4.4; `classic` tidak berubah | Batas token; bahasa jawaban; mode dan gaya | S-h |
 | 31e.7 | **Daftar fitur, `open`, dan penyiapan.** Nama dan keterangan tiap fitur; kata kunci hanya untuk yang jelas disebut | `selector.py`, `lookup.py`, `rules/guides/` | Pada 200 pesan berlabel, fitur yang dibutuhkan disiapkan atau dibuka: model menengah ke atas ≥ 95%, model kecil ≥ 88%; pesan biasa membuka fitur ≤ 2% | Kumpulan pesan dibuat orang atau model yang tidak melihat kata kuncinya; dibagi penyetelan dan penilaian. **Memakai model: biaya disetujui dulu** | S-h |
-| 31e.8 🔒 | **Katalog tunggal, `find`, dan `use_tool`.** Tool bawaan, MCP, dan skill; daftar pada Works MCP mengikuti pembagian yang sama | `registry.py`, `lookup.py`, `mcp_manager.py`, `skills_store.py`, `cli_engine/works_mcp.py` | Matriks 31e.3 juga lulus lewat `use_tool`; katalog tersaring per Bot dan subagen | Nama palsu, bersarang, argumen kurang, tool terlarang, server MCP mati. Audit `securitymaxxing:diff` | S-h |
+| 31e.8 🔒 | **Katalog tunggal, `find`, dan `use_tool`.** Tool bawaan, MCP, dan skill. Daftar tool untuk mesin CLI pindah ke 37.4b (keputusan pemilik 2026-12-30, §8) | `registry.py`, `lookup.py`, `mcp_manager.py`, `skills_store.py` | Matriks 31e.3 juga lulus lewat `use_tool`; katalog tersaring per Bot dan subagen | Nama palsu, bersarang, argumen kurang, tool terlarang, server MCP mati. Audit `securitymaxxing:diff` | S-h |
 | 31e.9a 🔒 | **Perbaikan kehilangan ingatan (I2, I3).** Kalimat mirip hanya dianggap sama bila tidak ada kata bermakna yang berbeda; selain itu disimpan. Fakta, preferensi, dan prosedur tidak diarsipkan karena umur; yang terlanjur diarsipkan kurator dipulihkan sekali. Usulan gabungan memilih yang lebih baru | `agent_memory.py`, `learning.py`, `memory_curator.py` | Lima pasangan fakta berubah di §2.4: tidak ada fakta baru yang hilang; fakta berumur 31 hari tetap ditemukan | Kasus §2.4 menjadi tes; pemulihan bisa dibatalkan. Audit `securitymaxxing:diff` | S-m |
 | 31e.9b 🔒 | **Penggantian, riwayat, dan kedaluwarsa (I1).** Lihat §4.10. Berlaku untuk ingatan umum dan MEMORY Bot; belajar per sesi; 60 soal uji ingatan | migrasi, `agent_memory.py`, `learning.py`, `learning_turn.py`, `tools_memory.py`, `bot_upkeep.py` | Pada 28 kasus §2.4: operasi benar ≥ 90% dengan model kecil, salah mengganti ≤ 2%; hanya fakta terbaru yang dikirim; riwayat bisa dilihat dan dibatalkan; jumlah panggilan model tidak bertambah | Id palsu, Team lain, sumber luar, ingatan tulisan pemilik, kedaluwarsa, batal. Audit `securitymaxxing:diff` | S-h |
 | 31e.9c 🔒 | **Profil singkat serta batas SOUL, MEMORY, dan catatan Team.** Pemilihan menurut relevansi, sematan, dan pencarian; berlaku juga pada `classic` | `documents.py`, `bot_memory.py`, `personal.py`, `store/bots.py`, `store/bot_teams.py` | Bot dengan MEMORY penuh memakai ≤ batas; profil dan fakta tersemat selalu ada; SOUL utuh | Fakta tanpa kata yang sama ditemukan lewat pencarian; Bot lain tidak bisa membaca. Audit `securitymaxxing:diff` | S-h |
@@ -315,6 +316,7 @@ Urutan: `(31e.9a 🔒 ∥ 31e.1b) → 31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 �
 | 31e.14 ⏸ | **Uji perbandingan `classic` dan `lean`**, lalu keputusan bawaan. **Memakai model berbayar: biaya disetujui pemilik lebih dulu** | `evaluation/` | Syarat §7 terpenuhi dan pemilik memilih | Lihat §7 | S-h |
 | 31e.15 | **Bersihkan yang lama:** `classic`, `prompt_modules.py`, tambalan teks, flag `AI_PLANNER_*` yang tidak dipakai, alias pencarian. Satu rilis setelah `lean` menjadi bawaan | `prompt_builder.py`, `response_planner.py` | Tidak ada rujukan tersisa | Suite penuh | S-h |
 | 31e.16 | **Audit fase** | dokumen | Temuan tinggi ditutup; `security-model.md`, `prompt-engineering.md`, `code-map.md` diperbarui | `securitymaxxing:diff` | S-m |
+| 31e.16b | **Temuan terbuka dari audit (dicatat 2026-12-30):** (a) `agent_memory._asserted`: "aku dengar Budi tinggal di Surabaya" masih bisa mengganti otomatis; (b) `find` belum punya kemiripan makna, diselesaikan sebelum alias `find_skill` dihapus di 31e.15 | `agent_memory.py`, `lookup.py` | Kedua temuan ditutup atau diberi keputusan pemilik | — | — |
 
 Keputusan pemilik 2026-12-26 (sesudah 31e.3): tes pengunci nama tool internal masuk **31e.13**; lima daftar izin di luar tabel yang belum punya irisan (kontrak, aturan 7) diperiksa di **31e.16**.
 
@@ -338,7 +340,7 @@ Model yang tidak memenuhi syarat tetap memakai `classic` sampai diperbaiki. Peng
 
 | Irisan | Perubahan |
 |---|---|
-| 37.4b | **Menunggu 31e.4 dan 31e.12.** `cli_engine/instructions.py` diganti `agent_context/delivery.py`; isinya dari `rules/`. Catatan penerimaan per sesi tetap berlaku |
+| 37.4b | 31e.4 dan 31e.12 sudah merge. `cli_engine/instructions.py` diganti `agent_context/delivery.py`; isinya dari `rules/`. Catatan penerimaan per sesi tetap berlaku. **Daftar tool Works MCP untuk mesin CLI (dulu 31e.8) juga di sini**, tersaring per sesi, dengan `use_tool` mengikuti §5 butir 6. Alasan (keputusan pemilik 2026-12-30): Works MCP hanya menawarkan 13 tool (sekitar 3.000 token), 11 di antaranya inti, jadi tidak menghemat; manfaatnya akses ke skill, panduan, dan tool MCP, dan itu menambah izin |
 | 37.4c, 37.6a | Memakai `delivery.py` yang sama |
 | 37.11i | Aturan subagen dari `roles/subagent.md` |
 | 35.7d | Tujuan `memory_save` tidak berubah; operasi, sematan, dan batas mengikuti 31e.9b dan 31e.9c. Tidak dikerjakan bersamaan dengan 31e.9b |

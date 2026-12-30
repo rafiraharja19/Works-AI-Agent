@@ -1,6 +1,6 @@
 # 31e.8c2: profil `lean` hanya mengirim tool inti dan yang disiapkan
 
-**Keadaan (2026-12-30): kode, tes, dan dokumen selesai; PR ke `main`. Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
+**Keadaan (2026-12-30): merge, PR #1231.**
 
 Cabang `fase-31e-8c2-daftar-tool`. Dispatch `task_5ee066565fc2`. Sumber: `docs/design/rencana-agent-context.md` §4.5, §4.6, §5, baris 31e.8.
 
