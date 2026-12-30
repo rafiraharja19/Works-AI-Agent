@@ -1261,7 +1261,7 @@ def _run_agentic_loop(
         attempt_id = recovery.attempt_id
 
         # 31e.8c1: ``use_tool`` diurai sebelum telemetri, event, kartu, dan dispatch. ``model_parts`` tetap apa adanya (riwayat model).
-        allowed = [*run_context.current().offered, *tools]  # 31e.8c2: yang boleh dipakai, plus yang ditambahkan sesudah ``bind``
+        allowed = [*run_context.current().offered, *(tools or [])]  # 31e.8c2: yang boleh dipakai, plus yang ditambahkan sesudah ``bind``
         if "use_tool" in declaration_names(tools):
             function_calls = [lookup.unwrap(call, allowed) for call in function_calls]
 
