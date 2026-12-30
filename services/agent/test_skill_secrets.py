@@ -181,6 +181,21 @@ class InjectionTests(SecretCase):
         self.assertIn("GITHUB_TOKEN", entries)
 
 
+    def test_a_secret_on_the_output_limit_leaves_no_prefix_behind(self):
+        row = self.skill()
+        self.fill(row)
+        self.catalog_item("converter")
+        leaked = ("x" * (skill_sandbox.MAX_RESULT_CHARS - 10) + TOKEN).encode()
+        self.runner.result = subprocess.CompletedProcess([], 0, leaked, leaked)
+        result = skill_sandbox.run_script("converter", "scripts/convert.py")
+        for stream in ("stdout", "stderr"):
+            with self.subTest(stream):
+                self.assertNotIn(TOKEN[:6], result[stream])
+                self.assertTrue(result[stream].endswith("[REDACTED]"))
+                self.assertEqual(len(result[stream]), skill_sandbox.MAX_RESULT_CHARS)
+        self.assertTrue(result["truncated"])
+
+
 class RouteTests(SecretCase):
     def test_put_get_and_delete_report_status_without_values(self):
         self.skill()

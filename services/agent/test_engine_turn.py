@@ -143,6 +143,19 @@ class EngineTurnTests(unittest.TestCase):
             self.turn("halo")
             start.assert_called_once()  # pembanding: giliran pemilik memang lewat mata-mata ini
 
+    def test_conversations_started_by_email_or_webhook_never_reach_the_engine(self) -> None:
+        engine = registry._engines["fake"]
+        with mock.patch.object(engine, "start", wraps=engine.start) as start:
+            for origin in ("email", "webhook"):
+                with self.subTest(origin):
+                    db.execute("UPDATE conversations SET origin_channel = ? WHERE id = ?", (origin, self.cid))
+                    error = self.error(self.turn("halo"))
+                    self.assertEqual(error["code"], "engine_others_conversation")
+                    self.assertIn("email or webhook", error["message"])
+            start.assert_not_called()
+            self.assertEqual(self.messages(), [])
+            self.works.assert_not_called()
+
     def test_attachments_are_refused(self) -> None:
         frames = self.turn("baca ini", upload_candidates=[{"name": "a.txt"}])
         self.assertEqual(self.error(frames)["code"], "engine_attachments_unsupported")

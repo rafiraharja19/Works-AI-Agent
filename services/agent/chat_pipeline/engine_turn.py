@@ -27,6 +27,7 @@ USAGE_ENGINES = {"claude-code": "claude_code", "codex": "codex"}  # nilai yang d
 GENERIC_MESSAGE = "The engine could not finish this reply. Send the message again."
 MESSAGES = {
     "engine_owner_only": "This conversation uses a command-line engine, which only answers messages from you.",
+    "engine_others_conversation": "This conversation was started by an email or webhook, so a command-line engine does not run here. Start a new chat to use it.",
     "engine_attachments_unsupported": "Attachments are not supported with this engine yet. Send the message without files.",
     "not_signed_in": "Claude Code is not signed in. Run `claude auth login` in a terminal, then send the message again.",
     "quota_exhausted": "The engine's usage limit is reached. Try again after it resets.",
@@ -46,6 +47,8 @@ def check_turn(has_files: bool) -> None:
     """Tolak sebelum apa pun disimpan: giliran pemicu orang lain (webhook, email, jadwal) dan lampiran."""
     if run_context.current_origin() != run_context.ORIGIN_OWNER:
         raise _error("engine_owner_only", 403)
+    if work_mode.opened_by_others(run_context.current()):  # giliran pemilik pun membaca teks orang lain, sedangkan mesin punya alat sendiri
+        raise _error("engine_others_conversation", 403)
     if has_files:
         raise _error("engine_attachments_unsupported", 400)
 
