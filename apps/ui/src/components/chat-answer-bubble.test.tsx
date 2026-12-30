@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatBubble, ChatMarkdown } from "@/components/chat-markdown";
 import { APPEARANCE_STORAGE_KEY, getAppearance, setAppearance } from "@/lib/appearance";
 import { parseSource } from "@/lib/settings-index";
@@ -33,6 +34,8 @@ function pieces(text: string, streaming = false) {
   const children = Array.from(container.querySelector(".chat-prose")!.children);
   return children.map((el) => `${el.matches(outside!) ? "out" : "in"}:${el.tagName.toLowerCase()}`);
 }
+
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
 afterEach(() => {
   window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);

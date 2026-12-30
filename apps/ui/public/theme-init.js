@@ -21,6 +21,7 @@
       motion: ["data-motion", ["system", "reduced", "full"]],
       codeFontSize: ["data-code-size", ["13", "11", "12", "14", "15", "16"]],
       cardSize: ["data-card-size", ["default", "small", "large"]],
+      answers: ["data-answers", ["plain", "bubble"]],
     };
     var stored = window.localStorage.getItem("works.appearance");
     var saved = {};

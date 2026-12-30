@@ -170,7 +170,7 @@ function SideChatBubble({ tab, message }: { tab: SideChatTab; message: SideChatM
     return (
       <div className="space-y-0.5">
         <div className="flex justify-end">
-          <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-surface px-3 py-2 text-callout text-foreground [overflow-wrap:anywhere]">{message.text}</p>
+          <p data-user-bubble="" className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-surface px-3 py-2 text-callout text-foreground [overflow-wrap:anywhere]">{message.text}</p>
         </div>
         {time !== null && (
           <div className="flex justify-end">
