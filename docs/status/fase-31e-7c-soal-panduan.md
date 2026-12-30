@@ -1,10 +1,10 @@
 # 31e.7c soal pemilihan panduan (bagian tanpa biaya)
-- Status: menunggu pemilik
+- Status: merge, PR #1223 (bagian tanpa biaya). Bagian bermodel menunggu kuota Gemini dan persetujuan biaya
 - Diperbarui: 2026-12-30 02:50 WIB (sesi 952d29d3, claude-sonnet-5-6 high)
 - Branch / worktree: fase-31e-7c-soal-panduan di D:\Works-AI-Agent\alat-uji-lean
 - Langkah terakhir selesai: 200 pesan, pengukuran tanpa model, penyetelan kata kunci dari `tune`, satu pengukuran `score`, mode panduan `--guides --run` (model tiruan)
-- Langkah berikutnya: review dan merge PR; bagian bermodel (mode panduan dan 31e.14b) menunggu persetujuan biaya
-- Menunggu: keputusan pemilik (biaya)
+- Langkah berikutnya: mode panduan `--guides --run` dengan model setelah kuota Gemini tersedia; 31e.14b menunggu persetujuan biaya
+- Menunggu: kuota Gemini; keputusan pemilik (biaya)
 - Rencana disetujui: docs/design/rencana-agent-context.md baris 31e.7 dan §7
 - Bahan: services/agent/evaluation/guide_cases.jsonl, context_compare.py (`--guides`), test_context_compare.py
 - Aturan khusus alur: `score` sudah dibekukan (commit ce2887981); jangan diubah dan jangan dipakai menyetel. Jangan `--run` sebelum biaya disetujui

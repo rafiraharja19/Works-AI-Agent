@@ -1,6 +1,6 @@
 # 31e.8a 🔒: satu katalog, tersaring per Bot, subagen, mode, dan kanal
 
-**Keadaan (2026-12-30): kode, tes, dan dokumen selesai; PR ke `main`. Jangan merge tanpa persetujuan.**
+**Keadaan (2026-12-30): merge, PR #1219.**
 
 Cabang `fase-31e-8a-katalog`. Dispatch `task_20f21f60f355`. Sumber: `docs/design/rencana-agent-context.md` §4.6, §5.
 

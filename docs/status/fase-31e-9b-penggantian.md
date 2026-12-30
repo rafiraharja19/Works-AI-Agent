@@ -1,10 +1,10 @@
 # 31e.9b bagian A: penggantian fakta, riwayat, kedaluwarsa
-- Status: menunggu pemilik
+- Status: selesai, merge PR #1189
 - Diperbarui: 2026-12-29 17:13 WIB (sesi c7d3c363, claude-sonnet-5-6)
 - Branch / worktree: fase-31e-9b-penggantian di D:\Works-AI-Agent\fase-38-2h-penanda-pesan
 - Langkah terakhir selesai: gerbang pasca-merge hijau (3d3b5ab79), PR 🔒 ke main dibuka
-- Langkah berikutnya: pemilik meninjau dan me-merge PR; setelah itu set Status: selesai
-- Menunggu: tinjauan dan merge PR oleh pemilik
+- Langkah berikutnya: tidak ada
+- Menunggu: tidak ada
 - Rencana disetujui: docs/design/rencana-agent-context.md (baris 31e.9b, §2.4, §4.10, AC-11, AC-12)
 - Bahan: services/agent/test_memory_replacement_31e9b.py, services/agent/docs/memory.md, services/agent/scripts/manual/eval_memory_ops.py
 - Aturan khusus alur: jangan panggil model sungguhan; jangan ubah docs/PLAN.md, docs/status/agent-context.md, stream_response.py, turn/*, resume_response.py, permissions.py, store/audit.py
