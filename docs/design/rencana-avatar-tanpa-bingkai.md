@@ -67,6 +67,7 @@ Uji yang wajib: templat tanpa gradasi dan tanpa `rounded-full` di keenam tempat;
 
 - 40 avatar animasi (sumber 512 px, 48 bingkai, 2,4 detik; disimpan 24 bingkai 100 ms) menggantikan 30 avatar templat. `scripts/build-bot-avatars.py` membuat WebP animasi 80 px (daftar, rail) dan 128 px (pemilih, layar Bot) serta satu gambar diam 128 px; folder sekitar 5 MB atau kurang.
 - Tanpa migrasi: `manifest.json` mencatat `legacy` per avatar, sehingga ke-30 id lama tetap tampil (nama sama; panda→Bear, clover→Flower, sprout→Leaf, mochi→Pebble, blue→Hex, jelly→Wisp, cat→Biscuit, bunny→Heart). Backend sudah menerima id apa pun yang berpola `bot-avatar-NN-nama`.
-- Gerak diputar di semua tempat avatar templat tampil. Reduce motion (`data-motion` atau `prefers-reduced-motion`) dan jendela tersembunyi menampilkan gambar diam, langsung saat berubah (TB-15 tetap berlaku). Saat dimuat atau gagal: gambar diam, lalu inisial.
+- Gerak diputar di chat, tab, halaman Bot, dan pemilih. Reduce motion (`data-motion` atau `prefers-reduced-motion`) dan jendela tersembunyi menampilkan gambar diam, langsung saat berubah (TB-15 tetap berlaku). Saat dimuat atau gagal: gambar diam, lalu inisial.
+- Panel samping (keputusan pemilik 2026-12-30, hemat tenaga): daftar Team/Bot dan rail diam secara bawaan. Bergerak hanya saat status Working (sumber yang sama dengan ikon Working), baris ditunjuk, atau difokuskan lewat keyboard. Animasi tidak dipasang saat diam. Berlaku juga untuk unggahan bergerak (poster saat diam).
 - Di pemilih (40 ubin) hanya ubin yang ditunjuk, difokuskan, atau terpilih yang bergerak: saat semua ubin berputar, pemilih terbuka menambah sekitar 49% satu inti (ubinnya sendiri sekitar 16%). Angka lengkap ada di [status](../status/avatar-tanpa-bingkai.md).
 

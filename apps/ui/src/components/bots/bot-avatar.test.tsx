@@ -9,6 +9,7 @@ import { TeamAvatar } from "@/components/bots/team-list";
 import { Initials } from "@/components/bots/team-draft-review";
 import { EntityAvatar } from "@/components/settings/team-controls";
 import { setAppearance } from "@/lib/appearance";
+import { apiFetch } from "@/lib/api";
 import manifest from "@/assets/bot-avatars/manifest.json";
 
 vi.mock("@/lib/api", async (load) => ({
@@ -32,7 +33,7 @@ const show = (avatar: AvatarFields) =>
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  URL.createObjectURL = vi.fn(() => "blob:x");
+  URL.createObjectURL = vi.fn(() => `blob:${Math.random()}`);
 });
 afterEach(() => {
   cleanup();
@@ -149,5 +150,21 @@ describe("moving templates (35.6h)", () => {
     hidden.mockRestore();
     fireEvent(document, new Event("visibilitychange"));
     expect(moving(node)).toBeTruthy();
+  });
+});
+
+describe("uploaded animation in the side panel (35.6h)", () => {
+  it("shows the poster until it has to move, without falling back to initials", async () => {
+    const upload = stored({ avatar_kind: "animation", avatar_ref: "rest.gif", avatar_poster_ref: "rest-poster.webp", avatar_mime: "image/gif" });
+    const bot = (play: boolean) => <BotAvatar avatar={upload} fallback="NA" size="size-6" shape="rounded-full" play={play} />;
+    const { container, rerender } = render(bot(false));
+    await waitFor(() => expect(container.querySelector("img")).toBeTruthy());
+    expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).not.toContain("/api/bot-avatars/rest.gif");
+    const poster = container.querySelector("img")!.src;
+    rerender(bot(true));
+    expect(container.textContent).toBe("");
+    await waitFor(() => expect(container.querySelector("img")!.src).not.toBe(poster));
+    rerender(bot(false));
+    expect(container.querySelector("img")!.src).toBe(poster);
   });
 });

@@ -225,7 +225,7 @@ sys.path.insert(0, ${JSON.stringify(join(repoRoot, "services", "agent"))})
 from store import db, bots
 now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 ids = {b["slug"]: b["id"] for b in bots.list_bots(team_id="umum")}
-for slug, status, unread in (("bot0", "generating", 0), ("bot1", "awaiting_input", 1), ("bot2", "idle", 1)):
+for slug, status, unread in (("bot0", "idle", 1), ("bot1", "awaiting_input", 1), ("bot2", "idle", 1)):
     c = db.insert("conversations", {"title": "Seed " + slug, "team_id": "umum", "bot_id": ids[slug], "unread": unread, "ai_status": status, "ai_status_at": now})
     m = db.insert("messages", {"conversation_id": c["id"], "role": "assistant", "content": "Seed."})
     db.execute("UPDATE conversations SET active_leaf_id = ?, last_message_at = updated_at WHERE id = ?", (m["id"], c["id"]))
@@ -233,19 +233,65 @@ for slug, status, unread in (("bot0", "generating", 0), ("bot1", "awaiting_input
   await reload();
   await viewport(1280, 1600);
 
+  // Panel samping (35.6h): gambar diam; bergerak saat Working, ditunjuk, atau difokuskan.
+  const rowSel = (name) => `[data-bot-row="${botIds[name]}"]`;
+  const botIds = Object.fromEntries((await api("GET", "/api/bot-teams")).body.teams.find((t) => t.id === "umum").bots.map((b) => [b.name, b.id]));
   const seen = () => ev(`(() => {
     const all = [...document.querySelectorAll('[data-team-bots="umum"] [data-bot-row] [data-bot-avatar]')];
-    const shown = all.flatMap((a) => [...a.querySelectorAll("img:not(.hidden)")]);
+    const imgs = all.flatMap((a) => [...a.querySelectorAll("img")]);
+    const anim = (i) => /-80-|-80\\./.test(i.src);
+    const who = (a) => a.closest("[data-bot-row]").getAttribute("data-bot-row");
+    const team = document.querySelector('[data-team-row="umum"], [data-team-rail-item="umum"]');
     return {
       rows: all.length,
       art: all.filter((a) => a.dataset.botAvatar === "art").length,
-      visible: all.filter((a) => { const r = a.getBoundingClientRect(); return r.bottom <= innerHeight && r.height > 0; }).length,
-      moving: shown.filter((i) => /-80-|-80\./.test(i.src)).length,
-      broken: shown.filter((i) => !i.complete || !i.naturalWidth).length,
+      mounted: imgs.filter(anim).length,
+      moving: all.filter((a) => [...a.querySelectorAll("img:not(.hidden)")].some(anim)).map(who),
+      broken: imgs.filter((i) => !i.classList.contains("hidden") && (!i.complete || !i.naturalWidth)).length,
+      team: [...team.querySelectorAll("img:not(.hidden)")].some(anim),
     };
   })()`);
-  const all25 = await waitFor(async () => { const s = await seen(); return s.moving === 25 && s; });
-  check("25 animated avatars visible in side panel, old ids included", all25 && all25.art === 25 && all25.visible === 26 && all25.broken === 0, all25 || (await seen()));
+  const movingIs = async (...names) => {
+    const want = JSON.stringify(names.map((n) => botIds[n]).sort());
+    return Boolean(await waitFor(async () => { const s = await seen(); return JSON.stringify(s.moving.sort()) === want && s.mounted === names.length; }, 8000));
+  };
+  const center = (sel) => ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el.scrollIntoView({ block: "nearest" }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  const point = async (sel) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...(sel ? await center(sel) : { x: 900, y: 500 }) });
+  const boxes = () => ev(`JSON.stringify([...document.querySelectorAll('[data-team-bots="umum"] [data-bot-row], [data-team-bots="umum"] [data-bot-avatar]')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }))`);
+  // Catat bila ada avatar tanpa satu pun gambar siap (kedip).
+  const watchBlank = () => ev(`(() => {
+    window.__blank = 0;
+    const root = document.querySelector('[data-team-bots="umum"]');
+    new MutationObserver(() => {
+      for (const a of root.querySelectorAll('[data-bot-avatar="art"]')) {
+        if (![...a.querySelectorAll("img:not(.hidden)")].length) window.__blank += 1;
+      }
+    }).observe(root, { subtree: true, childList: true, attributes: true });
+  })()`);
+  await point(null);
+  await watchBlank();
+  const rest = await seen();
+  check("25 bot avatars rest on stills, old ids included, nothing animated mounted", rest.art === 25 && rest.mounted === 0 && !rest.team && rest.broken === 0, rest);
+  await center(rowSel("Bot luna")); // gulir dulu, supaya yang dibandingkan hanya efek tunjuk
+  const before = await boxes();
+  await point(rowSel("Bot luna"));
+  check("hovered row animates, others rest", await movingIs("Bot luna"), await seen());
+  check("no layout shift", (await boxes()) === before);
+  await point(null);
+  check("rests again after the pointer leaves", await movingIs());
+  const tabTo = async (name) => {
+    await ev(`(() => { const rows = [...document.querySelectorAll('[data-team-bots="umum"] [data-bot-row]')]; rows[rows.findIndex((r) => r.getAttribute("data-bot-row") === ${JSON.stringify(botIds[name])}) - 1].focus(); })()`);
+    await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  };
+  await tabTo("Bot zest");
+  check("keyboard focus animates the row", await movingIs("Bot zest"), await seen());
+  await ev(`document.activeElement?.blur()`);
+  check("rests again after blur", await movingIs());
+  await point('[data-team-row="umum"]');
+  check("hovered team row animates the team avatar only", Boolean(await waitFor(async () => (await seen()).team, 8000)) && (await seen()).moving.length === 0, await seen());
+  await point(null);
+  check("no blank avatar while switching", (await ev(`window.__blank`)) === 0, await ev(`window.__blank`));
 
   const appearance = (motion) => ev(`(() => {
     const k = "works.appearance";
@@ -256,18 +302,6 @@ for slug, status, unread in (("bot0", "generating", 0), ("bot1", "awaiting_input
     if (${JSON.stringify(motion)} !== "system") document.documentElement.setAttribute("data-motion", ${JSON.stringify(motion)});
     window.dispatchEvent(new Event("works:appearance"));
   })()`);
-  await appearance("reduced");
-  await sleep(300);
-  check("Works Reduce motion shows stills at once", (await seen()).moving === 0, await seen());
-  await appearance("system");
-  await sleep(300);
-  check("animation returns", (await seen()).moving === 25);
-  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  await sleep(300);
-  check("OS reduce motion shows stills at once", (await seen()).moving === 0, await seen());
-  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
-  await sleep(300);
-
   // Beban: jumlah detik CPU dan working set semua proses Electron milik skrip ini.
   const usage = () => JSON.parse(execFileSync("powershell", ["-NoProfile", "-Command", `
     $all = Get-CimInstance Win32_Process -Filter "Name='electron.exe'"
@@ -285,10 +319,42 @@ for slug, status, unread in (("bot0", "generating", 0), ("bot1", "awaiting_input
     report.load[name] = { cpuPercentOfOneCore: Math.round(((b.cpu - a.cpu) / ((Date.now() - t) / 1000)) * 1000) / 10, privateMb: b.mb, hidden: await ev(`document.hidden`) };
     console.log("  load", name, JSON.stringify(report.load[name]));
   };
+  const freeze = () => ev(`[...document.querySelectorAll('img')].filter((i) => /-(80|128)-/.test(i.src) && i.naturalWidth).map((i) => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); i.src = c.toDataURL(); }).length`);
+  const setWorking = async (on) => {
+    execFileSync(python, ["-c", `
+import sys, time
+sys.path.insert(0, ${JSON.stringify(join(repoRoot, "services", "agent"))})
+from store import db
+db.execute("UPDATE conversations SET ai_status = ?, ai_status_at = ? WHERE title = 'Seed bot0'", (${on ? '"generating"' : '"idle"'}, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
+`], { env: { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,localhost" }, encoding: "utf8" });
+    await reload();
+    await viewport(1280, 1600);
+    await point(null);
+  };
+  for (const round of [1, 2]) {
+    await setWorking(false);
+    await movingIs();
+    await measure(`r${round}-idle-25`);
+    console.log("  other animations", await ev(`JSON.stringify(Object.entries(document.getAnimations().filter((a) => a.playState === "running").reduce((n, a) => { const k = (a.animationName || a.transitionProperty || "script") + " on " + (a.effect?.target?.closest("[data-bot-signal-dot],[data-team-signal-dot]") ? "status icon" : a.effect?.target?.getAttribute("class")?.slice(0, 80)); n[k] = (n[k] || 0) + 1; return n; }, {})))`));
+    await setWorking(true);
+    check(`round ${round}: only the Working bot animates`, await movingIs("Bot panda"), await seen());
+    await measure(`r${round}-one-working`);
+    console.log("  frozen", await freeze());
+    await measure(`r${round}-one-working-frozen`);
+  }
+  await reload();
+  await viewport(1280, 1600);
+  await point(null);
+
+  await point(rowSel("Bot luna"));
+  check("Working and hovered rows animate together", await movingIs("Bot panda", "Bot luna"), await seen());
   await appearance("reduced");
-  await measure("panel-25-still");
+  check("Works Reduce motion wins", await movingIs(), await seen());
   await appearance("system");
-  await measure("panel-25-animated");
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  check("OS reduce motion wins", await movingIs(), await seen());
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+  check("animation returns", await movingIs("Bot panda", "Bot luna"), await seen());
 
   // Rekaman side panel.
   const box = await ev(`(() => { const r = document.querySelector('[data-team-bots="umum"]').getBoundingClientRect(); return { x: 0, y: 0, width: Math.ceil(r.right) + 8, height: Math.min(Math.ceil(r.bottom) + 8, innerHeight) }; })()`);
@@ -298,6 +364,7 @@ for slug, status, unread in (("bot0", "generating", 0), ("bot1", "awaiting_input
     for (let i = 0; i < 24; i += 1) {
       const { data } = await page.send("Page.captureScreenshot", { format: "png", clip: { ...box, scale: 1 } });
       writeFileSync(join(dataDir, "rec", `${theme}-${String(i).padStart(2, "0")}.png`), Buffer.from(data, "base64"));
+      if (i % 8 === 0) await point(rowSel(["Bot luna", "Bot zest", "Bot moon"][i / 8]));
       await sleep(60);
     }
     execFileSync(python, ["-I", "-c", `
@@ -333,6 +400,12 @@ frames[0].save(sys.argv[2], save_all=True, append_images=frames[1:], duration=12
 
   await clickSelector('[aria-label="Collapse sidebar"]');
   check("team rail shows a bare template", await see('[data-team-list="rail"] [data-bot-avatar="art"]'));
+  await point(null);
+  const railMoving = () => ev(`[...document.querySelectorAll('[data-team-list="rail"] img:not(.hidden)')].filter((i) => /-80-|-80\\./.test(i.src)).length`);
+  check("rail: only the Working bot animates", Boolean(await waitFor(async () => (await railMoving()) === 1, 8000)), await railMoving());
+  await point(`[data-team-list="rail"] ${rowSel("Bot luna")}`);
+  check("rail: hovered bot animates too", Boolean(await waitFor(async () => (await railMoving()) === 2, 8000)), await railMoving());
+  await point(null);
   await shot("rail-light-1280");
   await setTheme("dark");
   await shot("rail-dark-1280");

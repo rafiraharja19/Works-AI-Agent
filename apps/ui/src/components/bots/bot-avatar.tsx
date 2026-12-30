@@ -59,6 +59,8 @@ export function TemplateImage({
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const animate = play && !paused && failed !== src;
+  // Setelah berhenti, tunggu `onLoad` lagi supaya gambar diam tidak hilang sebelum animasi siap.
+  if (!animate && loaded) setLoaded(undefined);
   const ready = animate && loaded === src;
   return (
     <>
@@ -126,22 +128,29 @@ type BotAvatarProps = {
   plain?: string;
   /** Pakai animasi templat ukuran besar (tampil di atas 40 px). */
   large?: boolean;
+  /** Panel samping: `false` = gambar diam, animasi tidak dipasang. Tanpa prop ini, selalu bergerak. */
+  play?: boolean;
 };
 
-function AvatarFrame({ avatar, fallback, colorFrom, colorTo, size, shape, plain = "bg-surface-2 text-foreground", large }: BotAvatarProps) {
+function AvatarFrame({ avatar, fallback, colorFrom, colorTo, size, shape, plain = "bg-surface-2 text-foreground", large, play }: BotAvatarProps) {
   const [broken, setBroken] = useState<"none" | "main" | "all">("none");
   const stored = avatar?.avatar_kind === "image" || avatar?.avatar_kind === "animation";
   const animated = avatar?.avatar_kind === "animation";
   const reduced = useSyncExternalStore(subscribeMotion, prefersReducedMotion);
-  const still = animated && (broken === "main" || reduced);
+  const hidden = useSyncExternalStore(subscribeMotion, () => document.hidden);
+  const still = animated && (broken === "main" || reduced || (play !== undefined && (!play || hidden)));
   const name = stored ? ((still ? avatar.avatar_poster_ref : avatar.avatar_ref) ?? null) : null;
-  const storedUrl = useStoredUrl(broken === "all" ? null : name);
+  const mainUrl = useStoredUrl(broken === "all" ? null : name);
+  // Gambar diam tetap tampil selagi animasi diambil, supaya tidak berkedip ke inisial.
+  const posterUrl = useStoredUrl(animated && broken !== "all" ? (avatar.avatar_poster_ref ?? null) : null);
+  const loading = mainUrl === undefined && Boolean(posterUrl);
+  const storedUrl = loading ? posterUrl : mainUrl;
   const template = avatar?.avatar_kind === "preset" ? findTemplate(avatar.avatar_ref) : undefined;
   const url = broken === "all" ? null : (template?.still ?? storedUrl);
   const fail = () => setBroken(animated && !still ? "main" : "all");
 
   useEffect(() => {
-    if (storedUrl === null && name && broken !== "all") fail();
+    if (mainUrl === null && name && broken !== "all") fail();
   });
 
   const box = cn("flex shrink-0 items-center justify-center select-none", size);
@@ -164,9 +173,9 @@ function AvatarFrame({ avatar, fallback, colorFrom, colorTo, size, shape, plain 
   return (
     <span aria-hidden="true" data-bot-avatar={art ? "art" : "photo"} className={box}>
       {template ? (
-        <TemplateImage template={template} large={large} className={mediaClass} onError={fail} />
-      ) : stored && !still && avatar.avatar_mime?.startsWith("video/") ? (
-        <video src={url} className={mediaClass} autoPlay muted loop playsInline onError={fail} />
+        <TemplateImage template={template} large={large} play={play} className={mediaClass} onError={fail} />
+      ) : stored && !still && !loading && avatar.avatar_mime?.startsWith("video/") ? (
+        <video src={url} poster={posterUrl ?? undefined} className={mediaClass} autoPlay muted loop playsInline onError={fail} />
       ) : (
         <img src={url} alt="" draggable={false} className={mediaClass} onError={fail} />
       )}

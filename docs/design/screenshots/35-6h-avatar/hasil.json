@@ -4,37 +4,141 @@
       "ok": true,
       "detail": 25
     },
-    "25 animated avatars visible in side panel, old ids included": {
+    "25 bot avatars rest on stills, old ids included, nothing animated mounted": {
       "ok": true,
       "detail": {
         "rows": 26,
         "art": 25,
-        "visible": 26,
-        "moving": 25,
-        "broken": 0
+        "mounted": 0,
+        "moving": [],
+        "broken": 0,
+        "team": false
       }
     },
-    "Works Reduce motion shows stills at once": {
+    "hovered row animates, others rest": {
       "ok": true,
       "detail": {
         "rows": 26,
         "art": 25,
-        "visible": 26,
-        "moving": 0,
-        "broken": 0
+        "mounted": 1,
+        "moving": [
+          "b44437af-2b56-4e42-8da6-d0d603fa1aea"
+        ],
+        "broken": 0,
+        "team": false
+      }
+    },
+    "no layout shift": {
+      "ok": true
+    },
+    "rests again after the pointer leaves": {
+      "ok": true
+    },
+    "keyboard focus animates the row": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 1,
+        "moving": [
+          "011f704b-f596-4978-a8c2-bec955ba0d88"
+        ],
+        "broken": 0,
+        "team": false
+      }
+    },
+    "rests again after blur": {
+      "ok": true
+    },
+    "hovered team row animates the team avatar only": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 0,
+        "moving": [],
+        "broken": 0,
+        "team": true
+      }
+    },
+    "no blank avatar while switching": {
+      "ok": true,
+      "detail": 0
+    },
+    "round 1: only the Working bot animates": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 1,
+        "moving": [
+          "be0158de-df2b-4a9a-90db-b2fdda8b9c49"
+        ],
+        "broken": 0,
+        "team": false
+      }
+    },
+    "round 2: only the Working bot animates": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 1,
+        "moving": [
+          "be0158de-df2b-4a9a-90db-b2fdda8b9c49"
+        ],
+        "broken": 0,
+        "team": false
+      }
+    },
+    "Working and hovered rows animate together": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 2,
+        "moving": [
+          "b44437af-2b56-4e42-8da6-d0d603fa1aea",
+          "be0158de-df2b-4a9a-90db-b2fdda8b9c49"
+        ],
+        "broken": 0,
+        "team": false
+      }
+    },
+    "Works Reduce motion wins": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 0,
+        "moving": [],
+        "broken": 0,
+        "team": false
+      }
+    },
+    "OS reduce motion wins": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "mounted": 0,
+        "moving": [],
+        "broken": 0,
+        "team": false
       }
     },
     "animation returns": {
-      "ok": true
-    },
-    "OS reduce motion shows stills at once": {
       "ok": true,
       "detail": {
         "rows": 26,
         "art": 25,
-        "visible": 26,
-        "moving": 0,
-        "broken": 0
+        "mounted": 2,
+        "moving": [
+          "b44437af-2b56-4e42-8da6-d0d603fa1aea",
+          "be0158de-df2b-4a9a-90db-b2fdda8b9c49"
+        ],
+        "broken": 0,
+        "team": false
       }
     },
     "list-and-tabs light 1280 no overflow": {
@@ -61,6 +165,14 @@
     },
     "team rail shows a bare template": {
       "ok": true
+    },
+    "rail: only the Working bot animates": {
+      "ok": true,
+      "detail": 1
+    },
+    "rail: hovered bot animates too": {
+      "ok": true,
+      "detail": 2
     },
     "40 templates": {
       "ok": true
@@ -112,29 +224,49 @@
   },
   "consoleErrors": [],
   "load": {
-    "panel-25-still": {
-      "cpuPercentOfOneCore": 7.2,
-      "privateMb": 354,
+    "r1-idle-25": {
+      "cpuPercentOfOneCore": 77.5,
+      "privateMb": 504,
       "hidden": false
     },
-    "panel-25-animated": {
-      "cpuPercentOfOneCore": 125,
-      "privateMb": 367,
+    "r1-one-working": {
+      "cpuPercentOfOneCore": 91.1,
+      "privateMb": 463,
+      "hidden": false
+    },
+    "r1-one-working-frozen": {
+      "cpuPercentOfOneCore": 90.7,
+      "privateMb": 469,
+      "hidden": false
+    },
+    "r2-idle-25": {
+      "cpuPercentOfOneCore": 84.8,
+      "privateMb": 442,
+      "hidden": false
+    },
+    "r2-one-working": {
+      "cpuPercentOfOneCore": 104,
+      "privateMb": 430,
+      "hidden": false
+    },
+    "r2-one-working-frozen": {
+      "cpuPercentOfOneCore": 100.6,
+      "privateMb": 425,
       "hidden": false
     },
     "picker-40-still": {
-      "cpuPercentOfOneCore": 3.9,
-      "privateMb": 382,
+      "cpuPercentOfOneCore": 7.5,
+      "privateMb": 380,
       "hidden": false
     },
     "picker-40-hover-only": {
-      "cpuPercentOfOneCore": 168.2,
-      "privateMb": 384,
+      "cpuPercentOfOneCore": 161.1,
+      "privateMb": 402,
       "hidden": false
     },
     "picker-40-frozen": {
-      "cpuPercentOfOneCore": 156,
-      "privateMb": 375,
+      "cpuPercentOfOneCore": 171.2,
+      "privateMb": 397,
       "hidden": false
     }
   }

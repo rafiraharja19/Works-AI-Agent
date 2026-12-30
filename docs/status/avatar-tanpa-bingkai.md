@@ -8,29 +8,32 @@ Rencana: [rencana-avatar-tanpa-bingkai.md §8](../design/rencana-avatar-tanpa-bi
 - 40 avatar animasi menggantikan 30 templat; 30 id lama dipetakan di `manifest.json` tanpa migrasi. Unggahan pengguna tidak disentuh.
 - Folder `apps/ui/src/assets/bot-avatars/`: 121 berkas, 5,11 MB (target sekitar 5 MB), dari `scripts/build-bot-avatars.py`.
 
+## Perubahan setelah persetujuan tampilan
+
+Pemilik menyetujui 40 avatar dengan satu perubahan: di panel samping avatar hanya bergerak saat Bot Working, baris ditunjuk, atau difokuskan lewat keyboard (rencana §8).
+
 ## Verifikasi
 
-- Vitest `components/bots` + `tab-meta`: 98 lulus, 0 gagal. Lint: 0 error, 100 warning. Typecheck dan build UI lulus.
-- Python `test_bot_team_drafter` + `test_bot_avatars`: 21/21.
-- Electron `35-6h-avatar-interaksi.mjs` (data sementara): 26/26, 0 error konsol.
-- Tidak dijalankan: `35-6g` dan `35-6f` (hanya angka 30→40 dan satu id diubah). Jeda saat jendela tersembunyi hanya diuji di Vitest.
-- Tes ditulis sebelum komponen, tetapi tidak dijalankan untuk melihatnya gagal lebih dulu.
+- Vitest `components/bots` + `tab-meta`: 102 lulus, 0 gagal; tes panel samping dan unggahan gagal dulu sebelum perbaikan. Lint: 0 error, 100 warning. Typecheck dan build UI lulus.
+- Python `test_bot_team_drafter` + `test_bot_avatars`: 21/21 (belum diulang setelah perubahan panel; backend tidak berubah).
+- Electron `35-6h-avatar-interaksi.mjs` (data sementara): 38/38, 0 error konsol. Satu putaran sebelumnya gagal karena CDP `Runtime.evaluate` timeout di bagian pemilih; ulangannya lulus.
+- Tidak dijalankan: `35-6g` dan `35-6f`. Jeda saat jendela tersembunyi hanya diuji di Vitest.
 
 ## Performa
 
-CPU dalam persen satu inti, seluruh pohon proses aplikasi. Memori privat tidak berubah berarti (sekitar 340–470 MB, dengan atau tanpa gerak).
+CPU dalam persen satu inti, seluruh pohon proses aplikasi, 25 Bot di panel samping, dua putaran dalam satu run. Pembanding: hanya gambar avatar yang dibekukan.
 
-Pembanding adil (hanya gambar avatar yang dibekukan, animasi lain sama):
-
-| Keadaan | Diam | Bergerak |
+| Keadaan | Putaran 1 | Putaran 2 |
 |---|---|---|
-| 25 Bot di panel samping (dua putaran) | 52 / 51 | 81 / 90 |
-| Pemilih terbuka, semua ubin berputar (dua putaran, sebelum dibatasi) | 45 / 52 | 99 / 98 |
-| Pemilih terbuka, setelah dibatasi (satu putaran) | 156 | 168 |
+| 25 Bot diam (0 animasi avatar terpasang) | 78 | 85 |
+| 1 Bot Working | 91 | 104 |
+| 1 Bot Working, avatar dibekukan | 91 | 101 |
 
-Angka antar putaran tidak bisa dibandingkan: beban komputer berbeda. Dengan Reduce motion (semua animasi aplikasi berhenti) panel 25 Bot turun ke 7 dari 125.
+Satu avatar bergerak tidak terukur bedanya (0 sampai 3 poin). Sebelum perubahan, 25 avatar bergerak menambah sekitar 30–40 poin. Memori privat 380–550 MB, tanpa pola.
 
-Panel samping tetap bergerak karena gerak diminta di semua tempat: biayanya sekitar sepertiga satu inti untuk 25 Bot.
+Sisa beban saat diam bukan dari avatar: ikon status yang sudah ada (`status-tilt`, `status-beat` untuk menunggu jawaban dan belum dibaca) dan `scroll-fade-out`. Dengan Reduce motion angkanya turun ke sekitar 7. Tidak diubah di irisan ini.
+
+Pemilih (tidak berubah): 161 bergerak, 171 dibekukan; bedanya di dalam derau.
 
 ## Gambar
 
