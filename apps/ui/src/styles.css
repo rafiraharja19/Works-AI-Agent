@@ -1433,6 +1433,18 @@ button:not(:disabled):active {
 .border-hairline-strong {
   border: 0.5px solid var(--border-strong);
 }
+/* 38.2u: tebal garis composer dan baris pilihannya, satu-satunya tempat. Outline ke dalam: tata letak tidak bergeser;
+ * garis hairline dibuat bening supaya warna tidak bertumpuk. 2px = nilai terkecil yang menambah piksel layar pada skala 100%. */
+.composer-shell,
+.composer-tray {
+  --composer-line: 2px;
+  border-color: transparent;
+  outline: var(--composer-line) solid var(--border-strong);
+  outline-offset: calc(-1 * var(--composer-line));
+}
+.composer-tray {
+  outline-color: var(--border);
+}
 /* Border kartu Session rail 1 px (25c.5, mockup T6): terlihat jelas di light, dark, dan tasku-light. */
 .border-rail {
   border: 1px solid var(--border-strong);

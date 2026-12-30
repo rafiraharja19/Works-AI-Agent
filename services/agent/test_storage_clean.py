@@ -298,7 +298,7 @@ class RequestTests(CleanCase):
             self.assertFalse(remote_access.is_allowed("POST", path))
         root = Path(__file__).resolve().parent
         importers = {path.name for path in root.glob("*.py") if not path.name.startswith("test_") and "import storage_clean" in path.read_text(encoding="utf-8")}
-        self.assertEqual(importers, set())
+        self.assertEqual(importers, {"storage_compact.py"})  # 36.12c2: hanya untuk saling menolak; bukan tool agent
         self.assertIn("storage_clean", (root / "routers" / "storage.py").read_text(encoding="utf-8"))
 
 
