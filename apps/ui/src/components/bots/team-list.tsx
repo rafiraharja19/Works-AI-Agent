@@ -33,24 +33,6 @@ import { cn } from "@/lib/utils";
 const OPEN_TEAMS_KEY = "works.sidebarOpenTeams";
 const OPEN_TEAMS_EVENT = "works:sidebar-open-teams-change";
 
-/**
- * Ukuran baris Team dan Bot (38.2s, pilihan pemilik), juga dipakai pratinjau Settings › Sidebar.
- * `quiet` = tanpa pesan terakhir. `botIndent` 7 px = avatar Bot sedikit di kanan avatar Team, seperti mockup.
- */
-export const TEAM_LIST_SIZE = {
-  teamRow: "min-h-11.25",
-  teamRowQuiet: "min-h-10",
-  botRow: "min-h-10",
-  botRowQuiet: "min-h-9",
-  botGap: "gap-0.5",
-  botIndent: "pl-1.75",
-  avatar: "size-8.75",
-  avatarGap: "gap-2",
-  teamName: "text-headline",
-  botName: "text-body",
-  sub: "text-callout",
-} as const;
-
 type TeamListProps = {
   /** Mode rail 64 px: hanya avatar Team terpusat tanpa teks. */
   rail?: boolean;
@@ -139,8 +121,7 @@ export function TeamAvatar({
   name: string;
   colorFrom: string;
   colorTo: string;
-  /** `md` = baris Team, `bot` = baris Bot, `sm` dan `rail` = rail. */
-  size?: "sm" | "md" | "bot" | "rail";
+  size?: "sm" | "md" | "rail";
   active?: boolean;
   signal?: TeamSignal;
   signalTarget?: "team" | "bot";
@@ -156,7 +137,7 @@ export function TeamAvatar({
       ? ["size-6", "rounded-full text-caption"]
       : size === "rail"
         ? ["size-9", "rounded-lg text-footnote"]
-        : [TEAM_LIST_SIZE.avatar, size === "bot" ? "rounded-full text-caption" : "rounded-lg text-caption"];
+        : ["size-8", "rounded-lg text-caption"];
   return (
     <span className="relative flex shrink-0">
       <BotAvatar
@@ -471,8 +452,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           data-team-active={isActive ? "true" : undefined}
           data-team-signal={teamSignal !== "idle" ? teamSignal : undefined}
           className={cn(
-            "group/team-row flex items-center gap-0.5 rounded-control px-1 transition-colors duration-(--duration-fast) ease-(--ease-standard)",
-            showPreview ? TEAM_LIST_SIZE.teamRow : TEAM_LIST_SIZE.teamRowQuiet,
+            "group/team-row flex items-center gap-0.5 rounded-control px-1 py-1 transition-colors duration-(--duration-fast) ease-(--ease-standard)",
             isActive ? "bg-shell-selected text-foreground" : "text-foreground hover:bg-shell-hover",
           )}
         >
@@ -483,7 +463,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
             title="Team settings"
             aria-current={isActive ? "true" : undefined}
             onClick={() => openTeamSettings(team.id)}
-            className={cn("flex min-w-0 flex-1 items-center self-stretch rounded-control px-0.5 text-left", TEAM_LIST_SIZE.avatarGap)}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-0.5 text-left"
           >
             <TeamAvatar
               name={name}
@@ -499,7 +479,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
-                <span className={cn("min-w-0 flex-1 truncate font-medium text-foreground", TEAM_LIST_SIZE.teamName)}>
+                <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">
                   {name}
                 </span>
                 {team.default_work_mode === "full_access" ? (
@@ -516,7 +496,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                 ) : null}
               </span>
               {showPreview ? (
-                <span className={cn("truncate text-muted-foreground", TEAM_LIST_SIZE.sub)}>
+                <span className="truncate text-caption text-muted-foreground">
                   {workingCount > 0 ? (
                     <span className="mr-1 font-medium text-muted-foreground">
                       {`${workingCount} working`}
@@ -561,7 +541,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           <div
             id={accordionId}
             data-team-bots={team.id}
-            className={cn("mt-0.5 flex flex-col pb-1", TEAM_LIST_SIZE.botIndent, TEAM_LIST_SIZE.botGap)}
+            className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-border-strong pl-2.5 pb-1"
           >
             {teamBots.length === 0 ? (
               <p className="px-2 py-1 text-caption text-muted-foreground">No bots yet</p>
@@ -580,17 +560,13 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                     data-bot-boss={bot.is_boss ? "true" : undefined}
                     data-bot-signal={botSignal !== "idle" ? botSignal : undefined}
                     onClick={() => handleSelectBot(team, bot)}
-                    className={cn(
-                      "flex w-full items-center rounded-control px-1.5 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2",
-                      showPreview ? TEAM_LIST_SIZE.botRow : TEAM_LIST_SIZE.botRowQuiet,
-                      TEAM_LIST_SIZE.avatarGap,
-                    )}
+                    className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 py-1 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2"
                   >
                     <TeamAvatar
                       name={bot.name}
                       colorFrom={bot.color_from}
                       colorTo={bot.color_to}
-                      size="bot"
+                      size="sm"
                       signal={botSignal}
                       counts={snap?.byBotCounts.get(bot.id)}
                       signalTarget="bot"
@@ -598,7 +574,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       play={moves(`${team.id}:${bot.id}`, botSignal)}
                     />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className={cn("flex items-center gap-1 font-medium text-foreground", TEAM_LIST_SIZE.botName)}>
+                      <span className="flex items-center gap-1 text-footnote font-medium text-foreground">
                         {bot.is_boss ? (
                           <Crown
                             className="icon-sm shrink-0 text-status-warning-text"
@@ -608,7 +584,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         ) : null}
                         <span className="min-w-0 truncate">{bot.name}</span>
                       </span>
-                      {showPreview ? <span className={cn("truncate text-muted-foreground", TEAM_LIST_SIZE.sub)}>{botSub}</span> : null}
+                      {showPreview ? <span className="truncate text-caption text-muted-foreground">{botSub}</span> : null}
                     </span>
                     {bot.is_boss ? <BossNeedsYou teamId={team.id} className="min-w-4 text-center" /> : null}
                   </UnstyledButton>
