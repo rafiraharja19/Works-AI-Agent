@@ -23,6 +23,7 @@ Semua penghapusan di folder buatan (`%TEMP%\pembersih-penyimpanan`), dengan `WOR
 - Jalan penuh terakhir sebelum commit: 30 tes, OK, 1 dilewati (yang sungguhan), 248 detik.
 - Uji tajam: cek letak akhir dimatikan → tes induk-ditukar gagal; periksa ulang dimatikan → dua tes status gagal. Tes ditulis sebelum kode, tetapi tidak pernah dijalankan merah terhadap kode yang belum ada.
 - Tetangga: `test_storage_scan` 36, `test_worktrees` 29, `test_local_models` 55, `test_route_inventory` 3, `test_docs_sync` 4, `test_repo_hygiene` 10 lulus. Suite penuh: CI.
+- CI SHA `50225b826`: shard 2 gagal (juga saat diulang) karena cacat lama di `test_skill_choice.py` (38.1b): tes mem-patch `goals.judge` yang tidak ada (`create=True`), sehingga `judge_after_turn` mencoba keluar jaringan. Terulang lokal dengan modul itu saja; modul tes baru hanya menggeser pembagian shard. Diperbaiki satu baris (patch `judge_after_turn`): 27 tes, 0 upaya keluar.
 
 ## Audit `securitymaxxing:diff`
 Ditinjau oleh pembuatnya sendiri, bukan peninjau kedua. Tidak ada temuan tinggi. Satu celah bukti (sedang): pembatalan shell sebelum hapus permanen belum diuji; ditutup dengan `test_the_shell_is_stopped_before_it_deletes_for_good`. Sisanya rendah dan tercatat di "Batas yang diketahui". Rute baru ada di belakang `LocalAccessMiddleware` (token), tidak di `remote_access.ALLOWED`, bukan tool agen; tidak ada rahasia atau dependensi baru.
