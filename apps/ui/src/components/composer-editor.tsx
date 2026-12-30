@@ -123,13 +123,14 @@ function select(root: HTMLElement, anchor: number, focus: number) {
 
 type Part = TextSegment | { text: string; chip: ComposerChip };
 
-function toParts(value: string, chip: ComposerChip | null | undefined): Part[] {
-  if (!chip) return splitLinks(value);
-  return [
-    ...splitLinks(value.slice(0, chip.start)),
-    { text: value.slice(chip.start, chip.end), chip },
-    ...splitLinks(value.slice(chip.end)),
-  ];
+function toParts(value: string, chips: ComposerChip[]): Part[] {
+  const parts: Part[] = [];
+  let last = 0;
+  for (const chip of chips) {
+    parts.push(...splitLinks(value.slice(last, chip.start)), { text: value.slice(chip.start, chip.end), chip });
+    last = chip.end;
+  }
+  return [...parts, ...splitLinks(value.slice(last))];
 }
 
 function chipElement(source: string, chip: ComposerChip, icon: Node | null) {
@@ -140,7 +141,7 @@ function chipElement(source: string, chip: ComposerChip, icon: Node | null) {
   if (icon) span.append(icon.cloneNode(true));
   const hidden = document.createElement("span");
   hidden.className = "sr-only";
-  hidden.textContent = "Command: ";
+  hidden.textContent = chip.command.group === "skills" ? "Skill: " : "Command: ";
   const name = document.createElement("span");
   name.setAttribute("data-composer-chip-name", "");
   name.textContent = chip.command.name.slice(1);
@@ -184,12 +185,14 @@ function renderInto(
   segments: Part[],
   trailing: boolean,
   linkHint: string,
-  chipIcon: Node | null,
+  icons: HTMLElement,
 ) {
   const fragment = document.createDocumentFragment();
+  let chipCount = 0;
   for (const segment of segments) {
     if ("chip" in segment) {
-      fragment.append(chipElement(segment.text, segment.chip, chipIcon));
+      // Ikon digambar tersembunyi oleh React dengan urutan yang sama dengan chip.
+      fragment.append(chipElement(segment.text, segment.chip, icons.children[chipCount++]?.firstChild ?? null));
       continue;
     }
     if (!segment.link) {
@@ -226,9 +229,8 @@ type ComposerEditorProps = {
   placeholder: string;
   /** Tooltip pada link di dalam editor (cara membukanya). */
   linkHint: string;
-  /** Chip perintah untuk `value` saat ini; `chipIcon` digambar tersembunyi lalu disalin ke dalamnya. */
-  chip?: ComposerChip | null;
-  chipIcon?: ReactNode;
+  /** Chip untuk `value` saat ini, urut posisi dan tidak tumpang tindih. */
+  chips?: ComposerChip[];
   className?: string;
   style?: CSSProperties;
 } & Pick<
@@ -248,8 +250,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       disabled = false,
       placeholder,
       linkHint,
-      chip = null,
-      chipIcon,
+      chips = [],
       className,
       style,
       ...aria
@@ -261,7 +262,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     const onChangeRef = useRef(onChange);
     const linkHintRef = useRef(linkHint);
     const composingRef = useRef(false);
-    const chipRef = useRef(chip);
+    const chipsRef = useRef(chips);
     const iconRef = useRef<HTMLSpanElement>(null);
     /** Caret tujuan setelah perubahan berikutnya dirender (dari input user/undo). */
     const pendingCaretRef = useRef<number | null>(null);
@@ -277,7 +278,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     valueRef.current = value;
     onChangeRef.current = onChange;
     linkHintRef.current = linkHint;
-    chipRef.current = chip;
+    chipsRef.current = chips;
 
     const emit = (next: string, caret: number, kind: EditKind, typedSpace = false) => {
       pendingCaretRef.current = caret;
@@ -291,14 +292,14 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       if (!root || composingRef.current) return;
       const current = valueRef.current;
       // Chip dihitung untuk `value` dari props; nilai lain (DOM mendahului render) menunggu render berikutnya.
-      const shown = chipRef.current;
+      const shown = chipsRef.current;
       const segments = toParts(current, shown);
-      const trailing = current.endsWith("\n") || (!!shown && shown.end === current.length);
+      const trailing = current.endsWith("\n") || shown.some((chip) => chip.end === current.length);
       const pending = pendingCaretRef.current;
       pendingCaretRef.current = null;
       if (domMatches(root, segments, trailing)) return;
       const focused = document.activeElement === root;
-      renderInto(root, segments, trailing, linkHintRef.current, iconRef.current?.firstChild ?? null);
+      renderInto(root, segments, trailing, linkHintRef.current, iconRef.current!);
       if (focused) placeCaret(root, Math.min(pending ?? current.length, current.length));
     };
 
@@ -355,30 +356,33 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       emit(current.slice(0, start) + current.slice(end), start, "edit");
     };
 
+    const touchesChip = (start: number, end: number) => chipsRef.current.some((chip) => start < chip.end && end > chip.start);
+
     /** Seleksi menyentuh chip: salin/potong/seret harus membawa teks sumber, bukan teks DOM chip. */
     const chipSelection = () => {
-      const shown = chipRef.current;
       const { start, end } = currentSelection();
-      return shown && start < shown.end && end > shown.start ? { start, end, text: valueRef.current.slice(start, end) } : null;
+      return touchesChip(start, end) ? { start, end, text: valueRef.current.slice(start, end) } : null;
     };
 
     /** Panah, Backspace, dan Delete di batas chip: chip diperlakukan sebagai satu karakter. */
     const handleChipKey = (event: KeyboardEvent<HTMLDivElement>) => {
       const root = rootRef.current;
-      const shown = chipRef.current;
+      const shown = chipsRef.current;
       const selection = window.getSelection();
-      if (!root || !shown || !selection?.focusNode || !selection.anchorNode || !root.contains(selection.focusNode)) return;
+      if (!root || !shown.length || !selection?.focusNode || !selection.anchorNode || !root.contains(selection.focusNode)) return;
       const { start, end } = currentSelection();
       const collapsed = start === end;
       if (event.key === "Backspace" || event.key === "Delete") {
         if (!collapsed) {
-          if (start >= shown.end || end <= shown.start) return;
+          if (!touchesChip(start, end)) return;
           event.preventDefault();
           removeRange(start, end);
-        } else if (start === (event.key === "Backspace" ? shown.end : shown.start)) {
-          event.preventDefault();
-          removeRange(shown.start, shown.end);
+          return;
         }
+        const chip = shown.find((item) => start === (event.key === "Backspace" ? item.end : item.start));
+        if (!chip) return;
+        event.preventDefault();
+        removeRange(chip.start, chip.end);
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -386,9 +390,10 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       if (!left && event.key !== "ArrowRight") return;
       if (!collapsed && !event.shiftKey) return;
       const focus = offsetOf(root, selection.focusNode, selection.focusOffset);
-      if (focus !== (left ? shown.end : shown.start)) return;
+      const chip = shown.find((item) => focus === (left ? item.end : item.start));
+      if (!chip) return;
       event.preventDefault();
-      const target = left ? shown.start : shown.end;
+      const target = left ? chip.start : chip.end;
       select(root, event.shiftKey ? offsetOf(root, selection.anchorNode, selection.anchorOffset) : target, target);
     };
 
@@ -497,8 +502,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
 
     const handleClick = (event: MouseEvent<HTMLDivElement>) => {
       const clicked = (event.target as HTMLElement).closest<HTMLElement>(`[${CHIP_ATTR}]`);
-      const shown = chipRef.current;
-      if (clicked && shown && rootRef.current && !disabled) {
+      const shown = clicked && chipsRef.current[[...rootRef.current!.querySelectorAll(`[${CHIP_ATTR}]`)].indexOf(clicked)];
+      if (shown && rootRef.current && !disabled) {
         select(rootRef.current, shown.start, shown.end);
         return;
       }
@@ -511,7 +516,13 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
 
     return (
       <>
-      <span ref={iconRef} hidden>{chipIcon}</span>
+      <span ref={iconRef} hidden>
+        {chips.map((chip) => (
+          <span key={chip.start}>
+            <chip.command.icon aria-hidden />
+          </span>
+        ))}
+      </span>
       <div
         ref={rootRef}
         role="textbox"
