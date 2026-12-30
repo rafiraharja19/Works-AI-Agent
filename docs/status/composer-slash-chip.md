@@ -1,13 +1,13 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: kode dan tes selesai, **bukti Electron dan PR belum** (lihat serah terima di bawah). Berikutnya 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: kode, tes, bukti Electron, dan gambar selesai; **menunggu persetujuan gambar pemilik, jangan merge dulu**. Berikutnya 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
 
 ## 38.2b2 (gabungan perintah dan urutan kirim): serah terima
 
-Sesi 2 dari 3 selesai (tugas `task_cdf27d2f459b`). Branch `gabungan-perintah`, **belum ada PR**.
+Sesi 3 dari 3 selesai (tugas `task_515affb9cd3d`). Branch `gabungan-perintah`.
 
 **Jalur kirim tersambung:** tiap langkah (mode, model, tugas atau pesan) mengembalikan gagal; langkah berikutnya tidak jalan, isi kolom dan chip kembali, dan toast menyebut yang sudah diterapkan. 10 berkas produksi (batas 10; `chat-landing-state.tsx` hanya tipe prop).
 
@@ -20,11 +20,29 @@ Sesi 2 dari 3 selesai (tugas `task_cdf27d2f459b`). Branch `gabungan-perintah`, *
 
 **Uji mutasi:** tiap langkah kirim dirusak sebentar (22 mutasi: composer, pane, hook, store) dan semuanya membuat tes merah.
 
-**Sisa sesi 3:**
-- Skrip Electron mesin palsu: urutan HTTP, gagal simpan mode, gagal model, gagal pesan, New chat dan chat lama, terang dan gelap, 1280x800 dan 720x600.
-- Gambar dan GIF di `docs/design/screenshots/gabungan-perintah/`, rencana dan `works-design.md`, PR, `ci-ok`. Jangan merge.
+**Diperbaiki di sesi 3 (ditemukan di Electron):** perintah yang sudah menjadi chip (`/plan`, `/goal`) menampilkan "Replaces …" terhadap dirinya sendiri. Sekarang redup "Already added" seperti mockup; `/model` tetap bisa dipilih untuk mengganti model. Tes ditulis dulu dan gagal sebelum perbaikan.
 
-**Beda dari mockup (sejauh kode, belum dilihat di Electron):** alasan redup "Not available with /x"; menu di tengah pesan hanya skill; galat berupa toast (mockup tidak menggambarnya); chip model memakai `ProviderLogo`.
+**Bukti Electron** (mesin palsu, `WORKS_DATA_DIR` sementara; `apps/desktop/test/38-2b2-gabungan-interaksi.mjs <urutan|gagal|tampilan|gif> [folder]`):
+- `urutan` 14 cek, 0 gagal: `PUT` mode, `PUT` model, `PUT` goal lalu stream; `skills` terkirim sebagai field; `/goal clear` hanya `DELETE`; hanya setelan; tempelan berisi `/auto` dan `/model`; New chat.
+- `gagal` 20 cek, 0 gagal: mode, model, goal, dan pesan ditolak; New chat.
+- `tampilan` 85 cek, 0 gagal: terang (`rgb(255, 255, 255)`) dan gelap (`rgb(10, 10, 10)`), 1280x800 dan 720x600, New chat dan chat lama.
+- Skrip 38-1 lulus, 38-2a 115 cek 0 gagal, 38-2b1 285 cek 0 gagal. 38-2b1 semula 26 gagal karena harapan lama: sesudah chip `/learn`, perintah lain kini tampil (menggantikan) dan `learn` redup "Already added". Skripnya diubah (`/learn /pd`).
+- Gambar dan GIF: [gabungan-perintah](../design/screenshots/gabungan-perintah/).
+
+**Beda dari mockup:**
+- Alasan redup berbunyi "Not available with /x" (mockup: "Not used with …" atau "Remove … first").
+- Menu di tengah pesan hanya berisi skill.
+- Galat berupa toast; mockup tidak menggambarnya.
+- Chip dan baris model memakai `ProviderLogo`.
+- Transkrip belum punya baris perubahan mode atau model (38.2c).
+- Di New chat menu bisa membuka ke bawah dan menutup pil saran; tinggi baris 30 px (mockup 34) dan radius panel 12 (sejak 38.2b1).
+
+**Batas yang diketahui:**
+- Antrean dan "steer" menolak pesan berisi setelan dan skill (hanya teks).
+- Skill yang dimatikan antara dipilih dan dikirim kembali sebagai chip atau teks biasa.
+- `/goal` di New chat meminta pesan pertama dulu.
+- Saat setelan gagal, dua toast bertumpuk; toast penyebab tertutup sampai disorot (perilaku sonner seluruh aplikasi).
+- Daftar model memakai kueri yang sama dengan pemilih model, jadi model penyedia yang dimatikan di tes masih tampil.
 
 `rtk vitest` dari `apps/ui`, `--maxWorkers=2`; hasil JSON di `apps/ui/.vitest/json/output.json`.
 

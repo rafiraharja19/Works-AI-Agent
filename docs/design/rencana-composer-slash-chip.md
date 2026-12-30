@@ -77,7 +77,7 @@ Urutan: `38.1 → 38.1b 🔒 → 38.2`, sebelum 37.11; 38.3 tidak berubah. Perin
 
 - **38.2a:** editor menggambar chip (`composer-editor.tsx`). Tinggi chip 20 px, bukan 24 px mockup (permintaan pemilik 2026-12-30).
 - **38.2b1:** menu `/` berikon dan berkelompok, menu tertutup setelah perintah jadi chip, skill sebagai chip dan terkirim lewat `skills`.
-- **38.2b2:** gabungan mode + model + tugas dalam satu pesan, catatan "Replaces …", urutan kirim, daftar model di menu `/`, placeholder per tugas. Sampai itu ada, chip mode dan `/model` membuat skill redup.
+- **38.2b2:** gabungan mode + model + tugas dalam satu pesan, catatan "Replaces …", urutan kirim, daftar model di menu `/`, placeholder per tugas. Selesai 2026-12-31 (branch `gabungan-perintah`, menunggu persetujuan gambar); rincian di [status](../status/composer-slash-chip.md).
 - **38.2c:** chip di pesan terkirim dan baris perubahan mode/model.
 
 Keputusan pemilik 2026-12-30: chip 20 px; alat (tools) satu per satu tidak muncul di menu `/`, cukup skill dan plugin. Pemilih Plugins & Skills di composer adalah 38.2o/38.2p, bukan 38.2b.
