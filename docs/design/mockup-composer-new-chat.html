@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup composer New chat</title>
+<style>
+[data-theme=dark]{--pg:#0a0a0a;--shell:#2a2a2a;--on:#353535;--hov:#303030;--chat:#151515;--cmp:#1e1e1e;--strip:#0a0a0a;--pop:#1e1e1e;--fg:#f0f0f0;--mut:#acacac;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.08);--pri:#e5e5e5;--prifg:#171717;--info:#5aaaff;--warn:#ff9f0a;--ok:#30d158;--chip:rgba(255,255,255,.12);--ctl:rgba(255,255,255,.1);--sh:0 12px 32px rgba(0,0,0,.5);color-scheme:dark}
+[data-theme=light]{--pg:#ececf0;--shell:#f5f5f5;--on:#eaeaea;--hov:#efefef;--chat:#fff;--cmp:#fff;--strip:#f5f5f5;--pop:#fff;--fg:#0a0a0a;--mut:#636363;--line:#d4d4d8;--line2:#e5e5e5;--pri:#0066d6;--prifg:#fff;--info:#005ab8;--warn:#a84b00;--ok:#187034;--chip:#e4eefb;--ctl:#eaeaea;--sh:0 12px 32px rgba(0,0,0,.16);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--fg);font:14px/1.45 Geist,system-ui,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.lg svg{fill:currentColor;stroke:none}.lg.c svg{fill:revert-layer}
+:focus-visible{outline:2px solid var(--info);outline-offset:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 16px;background:var(--chat);border-bottom:1px solid var(--line);font-size:12px;align-items:center}
+.top b{font-size:14px}.g{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.g>span{color:var(--mut)}
+.top button{border:1px solid var(--line);border-radius:99px;padding:3px 10px}.top button[aria-pressed=true]{background:var(--pri);color:var(--prifg);border-color:transparent}
+.why{margin:0;padding:8px 16px;color:var(--mut);font-size:13px;min-height:36px}
+.app{display:flex;width:1280px;max-width:100%;height:720px;margin:0 auto 24px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chat);position:relative}
+.app.n{width:720px}
+.sb{width:244px;flex:none;background:var(--shell);padding:12px 8px;display:flex;flex-direction:column;gap:2px;font-size:13px}.n .sb{display:none}
+.brand{display:flex;gap:8px;align-items:center;font-weight:600;padding:0 8px 10px}.brand svg{width:22px;height:22px}
+.sb p{margin:0;padding:6px 10px;border-radius:8px;display:flex;gap:10px;align-items:center}.sb p.on{background:var(--on)}.sb small{color:var(--mut);padding:12px 10px 4px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.tab{height:44px;border-bottom:1px solid var(--line2);display:flex;align-items:center;padding:0 12px;font-size:13px}.tab span{background:var(--on);padding:5px 12px;border-radius:8px}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 16px 150px;gap:24px}
+.body.talk{justify-content:flex-end;gap:12px;padding-bottom:16px}
+h1{font-size:28px;font-weight:600;margin:0;text-align:center;letter-spacing:-.01em}
+.col{width:100%;max-width:720px;position:relative}
+/* composer baru */
+.cmp{position:relative;z-index:2;background:var(--cmp);border:1px solid var(--line);border-radius:28px;padding:16px 14px 12px 20px;cursor:text}
+.ed{min-height:52px;max-height:200px;overflow:auto;outline:none;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ed:empty:before{content:attr(data-ph);color:var(--mut);pointer-events:none}
+.bar{display:flex;align-items:center;gap:4px;margin-left:-8px;cursor:default}
+.sp{flex:1}
+.ib{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}.ib:hover,.pill:hover{background:var(--ctl)}
+.ib svg{width:18px;height:18px}.ib.fill{background:var(--ctl)}
+.ib.send{background:var(--pri);color:var(--prifg)}.ib.send:disabled{background:var(--ctl);color:var(--mut);cursor:default}
+.pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:99px;font-size:14px;white-space:nowrap;min-width:0}
+.pill .t{overflow:hidden;text-overflow:ellipsis}.pill.m{color:var(--mut)}.pill svg{width:16px;height:16px}.pill .cv{width:14px;height:14px}
+.pill[aria-expanded=true]{background:var(--ctl)}
+/* baris pilihan di bawah composer */
+.strip{position:relative;z-index:1;margin:-26px 14px 0;padding:34px 8px 8px;background:var(--strip);border:1px solid var(--line2);border-radius:0 0 22px 22px;display:flex;align-items:center;gap:4px}
+.strip .pill{max-width:240px}
+.strip .pill[aria-disabled=true]{color:var(--mut);opacity:.75;cursor:not-allowed}
+.pc{color:var(--mut);font-size:14px;display:inline-flex;gap:6px;align-items:center;padding:0 10px;white-space:nowrap}
+.app.n .pc .t{display:none}
+/* composer sekarang */
+.old{background:var(--cmp);border:1px solid var(--line);border-radius:16px;padding:5px 6px;display:flex;align-items:center;gap:4px;min-height:44px}.old .ib{width:32px;height:32px}.old .ph{flex:1;color:var(--mut);padding-left:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.old .pill{font-size:12px;height:28px;color:var(--mut)}
+.ex{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.ex button{border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:12px;color:var(--mut)}.ex button:hover{color:var(--fg)}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:6px;padding:0 7px;margin:0 3px 0 0;font-size:14px;line-height:24px;vertical-align:baseline;user-select:all;white-space:nowrap}.chip svg{width:14px;height:14px}
+/* menu */
+.menu{position:absolute;z-index:20;width:340px;max-width:calc(100vw - 32px);background:var(--pop);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:6px;font-size:13px}
+.menu input{width:100%;border:0;background:none;outline:none;padding:8px 10px;border-bottom:1px solid var(--line2);margin-bottom:4px}
+.lst{scrollbar-width:thin;max-height:var(--h,236px);overflow:auto}
+.hd{color:var(--mut);font-size:12px;padding:6px 10px 2px}
+.op{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:8px;min-height:40px}.op.h{background:var(--on)}
+.op .x{flex:1;min-width:0}.op b,.op small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op b{font-weight:500}.op small{color:var(--mut);font-size:12px}
+.op[aria-disabled=true]{cursor:not-allowed}.op[aria-disabled=true] b{color:var(--mut)}
+.op .ck{color:var(--info)}.sepr{border-top:1px solid var(--line2);margin:4px 10px}
+.none{padding:14px 10px;color:var(--mut)}
+.bub{align-self:flex-end;background:var(--on);border-radius:16px;padding:10px 14px;max-width:80%}
+.sys{align-self:flex-start;color:var(--mut);font-size:13px;display:flex;gap:8px;align-items:center}
+.talkcol{width:100%;max-width:720px;display:flex;flex-direction:column;gap:14px;flex:1;justify-content:flex-start;padding-top:28px}
+.dlgw{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:40}
+.dlg{width:440px;max-width:calc(100% - 32px);background:#fff;color:#111;border-radius:8px;padding:20px;font:14px "Segoe UI",sans-serif;box-shadow:var(--sh)}.dlg b{font-size:16px}.dlg code{display:block;margin:12px 0;word-break:break-all;font:13px Consolas,monospace}.dlg div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.dlg button{border:1px solid #767676;border-radius:4px;padding:6px 16px;background:#fdfdfd;color:#111}
+</style>
+</head>
+<body>
+<div class="top"><b>Composer New chat</b>
+<div class="g" data-g="ver"><span>Versi</span><button data-v="new">Usulan</button><button data-v="old">Sekarang</button></div>
+<div class="g" data-g="theme"><span>Tema</span><button data-v="dark">Gelap</button><button data-v="light">Terang</button></div>
+<div class="g" data-g="w"><span>Lebar</span><button data-v="1280">1280</button><button data-v="720">720</button></div>
+<div class="g" data-g="st"><span>Keadaan</span><button data-v="ok">Biasa</button><button data-v="empty">Belum ada isi</button><button data-v="agent">Mode agen</button><button data-v="incog">Incognito</button><button data-v="remote">Web remote</button></div>
+<div class="g" data-g="pc"><span>This computer</span><button data-v="1">Tampil</button><button data-v="0">Tidak</button></div>
+<div class="g"><button id="reset">Chat baru lagi</button></div>
+</div>
+<p class="why" id="why" role="status"></p>
+<div class="app" id="app">
+<aside class="sb"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"> <defs> <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#0a84ff"/> <stop offset="1" stop-color="#0066d6"/> </linearGradient> </defs> <rect x="0" y="0" width="1024" height="1024" rx="230" fill="url(#bg)"/> <path d="M250 290 L380 730 L512 440 L644 730 L774 290" fill="none" stroke="#ffffff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/> </svg>Works</div><p class="on" id="nc"></p><p id="s1"></p><p id="s2"></p><small>Recents</small><p>Release checklist</p><p>Weekly report</p></aside>
+<div class="main"><div class="tab"><span>New chat</span></div><div class="body" id="body"></div></div>
+</div>
+<script>
+const LG={"github": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"currentColor\"><path d=\"M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12\"/></svg>", "notion": "<svg viewBox=\"0 0 335 350\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" ><g clip-path=\"url(#notion-clip0_913_11)\"><path d=\"M21.056 15.0565L214.701 0.796296C238.481 -1.24326 244.599 0.122938 259.545 10.9802L321.359 54.4257C331.558 61.8966 334.958 63.9307 334.958 72.0749V310.358C334.958 325.292 329.518 334.124 310.498 335.475L85.6192 349.054C71.3416 349.735 64.5464 347.701 57.0693 338.19L11.5487 279.13C3.3919 268.259 0 260.126 0 250.61V38.8077C0 26.5954 5.44153 16.4088 21.056 15.0565Z\" fill=\"white\" /><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M214.701 0.796296L21.056 15.0565C5.44153 16.4088 0 26.5954 0 38.8077V250.61C0 260.126 3.3919 268.259 11.5487 279.13L57.0693 338.19C64.5464 347.701 71.3416 349.735 85.6192 349.054L310.498 335.475C329.518 334.124 334.958 325.292 334.958 310.358V72.0749C334.958 64.3554 331.904 62.1254 322.899 55.5518C322.404 55.1901 321.891 54.8153 321.359 54.4257L259.545 10.9802C244.599 0.122938 238.481 -1.24326 214.701 0.796296ZM90.718 68.1664C72.3581 69.4062 68.1862 69.6879 57.7599 61.2177L31.2457 40.1737C28.5415 37.4525 29.8978 34.0579 36.6871 33.3847L222.855 19.8061C238.478 18.4455 246.629 23.8852 252.747 28.635L284.678 51.7183C286.038 52.3944 289.429 56.4624 285.351 56.4624L93.0882 68.0071C92.2729 68.0614 91.4837 68.1147 90.719 68.1664L90.718 68.1664ZM69.3031 308.318V106.024C69.3031 97.2006 72.021 93.1245 80.1694 92.4398L300.977 79.5458C308.466 78.867 311.857 83.6223 311.857 92.4398V293.376C311.857 302.208 310.495 309.686 298.261 310.358L86.9643 322.584C74.7361 323.257 69.3031 319.19 69.3031 308.318ZM277.894 116.876C279.249 122.992 277.894 129.102 271.768 129.789L261.586 131.817V281.164C252.747 285.915 244.596 288.631 237.804 288.631C226.929 288.631 224.206 285.234 216.06 275.056L149.467 170.513V271.662L170.539 276.417C170.539 276.417 170.539 288.631 153.538 288.631L106.67 291.349C105.308 288.631 106.67 281.848 111.424 280.488L123.654 277.099V143.362L106.672 142.001C105.311 135.886 108.703 127.068 118.221 126.383L168.501 122.994L237.804 228.898V135.212L220.135 133.184C218.778 125.707 224.206 120.278 231.001 119.605L277.894 116.876Z\" fill=\"black\" /></g><defs><clipPath id=\"notion-clip0_913_11\"><rect width=\"335\" height=\"349.948\" fill=\"white\" /></clipPath></defs></svg>", "playwright": "<svg viewBox=\"0 0 400 400\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M136.444 221.556C123.558 225.213 115.104 231.625 109.535 238.032C114.869 233.364 122.014 229.08 131.652 226.348C141.51 223.554 149.92 223.574 156.869 224.915V219.481C150.941 218.939 144.145 219.371 136.444 221.556ZM108.946 175.876L61.0895 188.484C61.0895 188.484 61.9617 189.716 63.5767 191.36L104.153 180.668C104.153 180.668 103.578 188.077 98.5847 194.705C108.03 187.559 108.946 175.876 108.946 175.876ZM149.005 288.347C81.6582 306.486 46.0272 228.438 35.2396 187.928C30.2556 169.229 28.0799 155.067 27.5 145.928C27.4377 144.979 27.4665 144.179 27.5336 143.446C24.04 143.657 22.3674 145.473 22.7077 150.721C23.2876 159.855 25.4633 174.016 30.4473 192.721C41.2301 233.225 76.8659 311.273 144.213 293.134C158.872 289.185 169.885 281.992 178.152 272.81C170.532 279.692 160.995 285.112 149.005 288.347ZM161.661 128.11V132.903H188.077C187.535 131.206 186.989 129.677 186.447 128.11H161.661Z\" fill=\"#2D4552\"/><path d=\"M193.981 167.584C205.861 170.958 212.144 179.287 215.465 186.658L228.711 190.42C228.711 190.42 226.904 164.623 203.57 157.995C181.741 151.793 168.308 170.124 166.674 172.496C173.024 167.972 182.297 164.268 193.981 167.584ZM299.422 186.777C277.573 180.547 264.145 198.916 262.535 201.255C268.89 196.736 278.158 193.031 289.837 196.362C301.698 199.741 307.976 208.06 311.307 215.436L324.572 219.212C324.572 219.212 322.736 193.41 299.422 186.777ZM286.262 254.795L176.072 223.99C176.072 223.99 177.265 230.038 181.842 237.869L274.617 263.805C282.255 259.386 286.262 254.795 286.262 254.795ZM209.867 321.102C122.618 297.71 133.166 186.543 147.284 133.865C153.097 112.156 159.073 96.0203 164.029 85.204C161.072 84.5953 158.623 86.1529 156.203 91.0746C150.941 101.747 144.212 119.124 137.7 143.45C123.586 196.127 113.038 307.29 200.283 330.682C241.406 341.699 273.442 324.955 297.323 298.659C274.655 319.19 245.714 330.701 209.867 321.102Z\" fill=\"#2D4552\"/><path d=\"M161.661 262.296V239.863L99.3324 257.537C99.3324 257.537 103.938 230.777 136.444 221.556C146.302 218.762 154.713 218.781 161.661 220.123V128.11H192.869C189.471 117.61 186.184 109.526 183.423 103.909C178.856 94.612 174.174 100.775 163.545 109.665C156.059 115.919 137.139 129.261 108.668 136.933C80.1966 144.61 57.179 142.574 47.5752 140.911C33.9601 138.562 26.8387 135.572 27.5049 145.928C28.0847 155.062 30.2605 169.224 35.2445 187.928C46.0272 228.433 81.663 306.481 149.01 288.342C166.602 283.602 179.019 274.233 187.626 262.291H161.661V262.296ZM61.0848 188.484L108.946 175.876C108.946 175.876 107.551 194.288 89.6087 199.018C71.6614 203.743 61.0848 188.484 61.0848 188.484Z\" fill=\"#E2574C\"/><path d=\"M341.786 129.174C329.345 131.355 299.498 134.072 262.612 124.185C225.716 114.304 201.236 97.0224 191.537 88.8994C177.788 77.3834 171.74 69.3802 165.788 81.4857C160.526 92.163 153.797 109.54 147.284 133.866C133.171 186.543 122.623 297.706 209.867 321.098C297.093 344.47 343.53 242.92 357.644 190.238C364.157 165.917 367.013 147.5 367.799 135.625C368.695 122.173 359.455 126.078 341.786 129.174ZM166.497 172.756C166.497 172.756 180.246 151.372 203.565 158C226.899 164.628 228.706 190.425 228.706 190.425L166.497 172.756ZM223.42 268.713C182.403 256.698 176.077 223.99 176.077 223.99L286.262 254.796C286.262 254.791 264.021 280.578 223.42 268.713ZM262.377 201.495C262.377 201.495 276.107 180.126 299.422 186.773C322.736 193.411 324.572 219.208 324.572 219.208L262.377 201.495Z\" fill=\"#2EAD33\"/><path d=\"M139.88 246.04L99.3324 257.532C99.3324 257.532 103.737 232.44 133.607 222.496L110.647 136.33L108.663 136.933C80.1918 144.611 57.1742 142.574 47.5704 140.911C33.9554 138.563 26.834 135.572 27.5001 145.929C28.08 155.063 30.2557 169.224 35.2397 187.929C46.0225 228.433 81.6583 306.481 149.005 288.342L150.989 287.719L139.88 246.04ZM61.0848 188.485L108.946 175.876C108.946 175.876 107.551 194.288 89.6087 199.018C71.6615 203.743 61.0848 188.485 61.0848 188.485Z\" fill=\"#D65348\"/><path d=\"M225.27 269.163L223.415 268.712C182.398 256.698 176.072 223.99 176.072 223.99L232.89 239.872L262.971 124.281L262.607 124.185C225.711 114.304 201.232 97.0224 191.532 88.8994C177.783 77.3834 171.735 69.3802 165.783 81.4857C160.526 92.163 153.797 109.54 147.284 133.866C133.171 186.543 122.623 297.706 209.867 321.097L211.655 321.5L225.27 269.163ZM166.497 172.756C166.497 172.756 180.246 151.372 203.565 158C226.899 164.628 228.706 190.425 228.706 190.425L166.497 172.756Z\" fill=\"#1D8D22\"/><path d=\"M141.946 245.451L131.072 248.537C133.641 263.019 138.169 276.917 145.276 289.195C146.513 288.922 147.74 288.687 149 288.342C152.302 287.451 155.364 286.348 158.312 285.145C150.371 273.361 145.118 259.789 141.946 245.451ZM137.7 143.451C132.112 164.307 127.113 194.326 128.489 224.436C130.952 223.367 133.554 222.371 136.444 221.551L138.457 221.101C136.003 188.939 141.308 156.165 147.284 133.866C148.799 128.225 150.318 122.978 151.832 118.085C149.393 119.637 146.767 121.228 143.776 122.867C141.759 129.093 139.722 135.898 137.7 143.451Z\" fill=\"#C04B41\"/></svg>"};
+const I={plus:'<path d="M5 12h14M12 5v14"/>',hand:'<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820L7 15"/>',list:'<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.500-2-1"/>',zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',cv:'<path d="m6 9 6 6 6-6"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',up:'<path d="m5 12 7-7 7 7M12 19V5"/>',folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.900a2 2 0 0 1-1.690-.900L9.600 3.900A2 2 0 0 0 7.930 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',fplus:'<path d="M12 10v6M9 13h6M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.900a2 2 0 0 1-1.690-.900L9.600 3.900A2 2 0 0 0 7.930 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',plug:'<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',pkg:'<path d="M11 21.730a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.730l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.730zM12 22V12M3.300 7 12 12l8.700-5"/>',pc:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',ck:'<path d="M20 6 9 17l-5-5"/>',edit:'<path d="M12 20h9M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4Z"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2M5.450 5.110 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.450-6.890A2 2 0 0 0 16.760 4H7.240a2 2 0 0 0-1.790 1.110z"/>',book:'<path d="M4 19.500A2.500 2.500 0 0 1 6.500 17H20V2H6.500A2.500 2.500 0 0 0 4 4.500zM4 19.500A2.500 2.500 0 0 0 6.500 22H20v-5"/>',x:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',set:'<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>'};
+const ic=(n,c="")=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="${c}">${I[n]}</svg>`;
+const logo=n=>LG[n]?`<span class="lg" aria-hidden="true" style="display:grid">${LG[n]}</span>`:ic("plug");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=i=>document.getElementById(i);
+const S={ver:"new",theme:"dark",w:"1280",st:"ok",pc:"1"};
+const PROJ0=[{n:"Works-AI-Agent",p:"D:\\VSCode\\Works-AI-Agent",w:"Used today"},{n:"Laporan 2026",p:"D:\\Documents\\Laporan 2026",w:"Used yesterday"},{n:"Video Channel",p:"E:\\Video Channel",w:"Used 3 days ago"},{n:"Old site",p:"D:\\Projects\\Old site",off:"Folder not found"}];
+const PLUG=[{n:"github",l:"GitHub",d:"2 skills, 1 connector"},{n:"notion",l:"Notion",d:"1 connector"},{n:"playwright",l:"Playwright",d:"1 skill, 1 connector"},{n:"finance-kit",l:"Finance kit",d:"Needs sign-in. Open Skills & tools",off:1}];
+const SKILL=[{n:"weekly-report",d:"Turn notes and numbers into a weekly report"},{n:"code-review",d:"Review a change for bugs and risks"},{n:"meeting-notes",d:"Summarize a meeting into decisions and tasks"},{n:"slide-outline",d:"Plan slides from a document"},{n:"pdf-forms",d:"Changed on disk. Approve it again to use it",off:1}];
+const MODES=[["Manual","hand","Asks before each action"],["Plan","list","Plans first, changes nothing"],["Auto","zap","Runs safe actions in your folders"]];
+const MODELS=["Auto","Claude Sonnet 5.6","GPT-6 Luna","Gemini 4 Neon"];
+let proj,PROJ,mode,model,menu,hi,talk,draft;
+function reset(){proj=null;PROJ=[...PROJ0];mode="Manual";model="Auto";menu=null;hi=0;talk=null;draft=""}
+const why=()=>S.ver==="old"?"Composer sekarang: melipat menjadi satu baris, tanpa pilihan project, plugin, atau skill.":talk?"Setelah pesan pertama terkirim, baris pilihan hilang. Project tampil di kartu Environment; skill dan plugin tetap bisa dipilih lewat menu /.":
+({ok:"Coba klik Select project, Plugins, dan Skills. Bisa juga dengan papan ketik: panah, Enter, Esc.",empty:"Belum ada project, plugin, atau skill. Setiap menu menunjukkan langkah pertamanya.",agent:"Claude Code berjalan dengan alatnya sendiri. Skills dan Plugins redup sampai Works MCP untuk mesin CLI tersedia (37.4b); project tetap bisa dipilih.",incog:"Incognito tidak menyimpan percakapan, jadi tidak bisa memegang project.",remote:"Dari browser jarak jauh, folder dan plugin tidak bisa dipilih. Nama komputer yang menjalankan Works tetap terlihat."})[S.st];
+const block=k=>S.st==="agent"&&k!=="proj"?"Not available with Claude Code yet":S.st==="incog"&&k==="proj"?"Incognito chats are not saved, so they cannot use a project":S.st==="remote"&&k!=="skill"?"Choose this in the desktop app":"";
+const pick=(k,icon,text,extra="")=>{const b=block(k);return `<button class="pill" data-m="${k}" aria-haspopup="listbox" aria-expanded="${menu===k}" ${b?`aria-disabled="true" title="${b}"`:""} ${extra}>${ic(icon)}<span class="t">${text}</span>${k==="proj"?ic("cv","cv"):""}${b?`<span class="sr">${b}</span>`:""}</button>`};
+function comp(){
+  const md=MODES.find(m=>m[0]===mode),name=S.st==="agent"?"Claude Code":model;
+  const cmp=`<div class="cmp" id="cmp"><div class="ed" id="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message Works" data-ph="${talk?"Reply to Works…":"Give Works a task…"}">${draft}</div>
+  <div class="bar"><button class="ib" aria-label="Attach a file" title="Attach a file">${ic("plus")}</button><button class="pill" data-m="mode" aria-haspopup="listbox" aria-expanded="${menu==="mode"}" aria-label="Work mode: ${mode}">${ic(md[1])}${mode}${ic("cv","cv")}</button><span class="sp"></span>
+  <button class="pill m" data-m="model" aria-haspopup="listbox" aria-expanded="${menu==="model"}" aria-label="Model: ${name}"><span class="t">${name}</span>${ic("cv","cv")}</button><button class="ib fill" aria-label="Voice input" title="Voice input">${ic("mic")}</button><button class="ib send" id="send" aria-label="Send" disabled>${ic("up")}</button></div></div>`;
+  if(talk)return cmp;
+  return cmp+`<div class="strip" role="group" aria-label="Project, plugins, and skills">${pick("proj","folder",proj?esc(proj.n):"Select project",proj?`title="${esc(proj.p)}"`:"")}${pick("plug","plug","Plugins")}${pick("skill","pkg","Skills")}<span class="sp"></span>${S.pc==="1"?`<span class="pc" title="Works runs on this computer">${ic("pc")}<span class="t">${S.st==="remote"?"DESKTOP-01":"This computer"}</span></span>`:""}</div>`}
+function draw(){
+  document.documentElement.dataset.theme=S.theme;$("app").className="app"+(S.w==="720"?" n":"");
+  document.querySelectorAll(".g[data-g] button").forEach(b=>b.setAttribute("aria-pressed",S[b.parentNode.dataset.g]===b.dataset.v));
+  $("why").textContent=why();const B=$("body");B.className="body"+(talk?" talk":"");
+  const ex='<div class="ex" role="group" aria-label="Examples">'+["Research a topic","Write code in my folder","Set a daily reminder","Draft an email"].map(x=>`<button data-ex="${x}">${x}</button>`).join("")+"</div>";
+  if(S.ver==="old")B.innerHTML=`<h1>Hi there! What can I help with?</h1><div class="col"><div class="old"><span class="ib">${ic("plus")}</span><span class="pill">${ic("hand")}Manual${ic("cv","cv")}</span><span class="ph">Summarize the document I attach…</span><span class="pill">Auto${ic("cv","cv")}</span><span class="ib">${ic("mic")}</span><span class="ib fill">${ic("up")}</span></div></div>${ex}`;
+  else if(talk)B.innerHTML=`<div class="talkcol"><div class="bub">${talk}</div>${proj?`<div class="sys">${ic("folder")}Working in ${esc(proj.n)}</div>`:""}</div><div class="col" id="col">${comp()}</div>`;
+  else B.innerHTML=`<h1>Hi there! What can I help with?</h1><div class="col" id="col">${comp()}</div>${ex}`;
+  sync()}
+function sync(){const e=$("ed");if(!e)return;const has=e.textContent.trim()||e.querySelector(".chip");$("send").disabled=!has;if(!has&&e.innerHTML)e.innerHTML="";draft=e.innerHTML;mark()}
+const used=(k,n)=>!!$("ed")?.querySelector(`.chip[data-k="${k}"][data-n="${n}"]`);
+function items(q){q=q.toLowerCase();const f=a=>a.filter(o=>((o.l||o.n)+" "+(o.p||"")+" "+(o.d||"")).toLowerCase().includes(q)),em=S.st==="empty";
+  if(menu==="proj"){const l=em?PROJ.filter(p=>p.fresh):PROJ;const r=f(l);return{ph:"Search projects",h:r.length?"Recent":"",rows:r.map(p=>({t:p.n,s:p.off||p.p,i:ic("folder"),off:p.off,on:proj===p,go(){proj=p}})),none:em&&!l.length?"No projects yet. A project is a folder that Works may read and change.":"No project matches",foot:[{t:"Choose folder…",i:ic("fplus"),go:ask},...(proj?[{t:"No project",s:"Files go to your default folder",i:ic("x"),go(){proj=null}}]:[])]}}
+  if(menu==="plug")return{ph:"Search plugins",rows:(em?[]:f(PLUG)).map(p=>({t:p.l,s:p.d,i:logo(p.n),off:p.off,on:used("plug",p.n),go:()=>chip("plug",p.n,p.l,logo(p.n))})),none:em?"No plugins yet. A plugin adds skills and connectors.":"No plugin matches",foot:[{t:em?"Add a plugin":"Manage plugins",i:ic("set"),go(){say("Membuka Skills & tools, bagian Plugins.")}}]};
+  if(menu==="skill")return{ph:"Search skills",rows:(em?[]:f(SKILL)).map(p=>({t:p.n,s:p.d,i:ic("pkg"),off:p.off,on:used("skill",p.n),go:()=>chip("skill",p.n,p.n,ic("pkg"))})),none:em?"No skills yet. A skill teaches Works how to do a task your way.":"No skill matches",foot:[{t:em?"Add a skill":"Manage skills",i:ic("set"),go(){say("Membuka Skills & tools, bagian Skills.")}}]};
+  if(menu==="mode")return{rows:MODES.map(m=>({t:m[0],s:m[2],i:ic(m[1]),on:mode===m[0],go(){mode=m[0]}})),foot:[]};
+  return{rows:(S.st==="agent"?["Claude Code"]:MODELS).map(m=>({t:m,i:"",on:(S.st==="agent"?"Claude Code":model)===m,go(){if(S.st!=="agent")model=m}})),foot:[]}}
+let note=null;const say=t=>{note=t};
+let cur=[];
+function open(k,btn){close();if(btn.getAttribute("aria-disabled")){$("why").textContent=block(k)+".";return}menu=k;hi=0;btn.setAttribute("aria-expanded","true");
+  const m=document.createElement("div");m.className="menu";m.id="menu";const col=$("col").getBoundingClientRect(),r=btn.getBoundingClientRect(),app=$("app").getBoundingClientRect();
+  const d=items("");m.innerHTML=(d.ph?`<input id="q" role="combobox" aria-expanded="true" aria-controls="lst" placeholder="${d.ph}" aria-label="${d.ph}">`:"")+'<div id="lst" role="listbox" tabindex="-1"></div>';
+  m.style.left=Math.max(0,Math.min(r.left-col.left,col.width-340))+"px";
+  if(k!=="mode"&&k!=="model"){m.style.top=r.bottom-col.top+6+"px";m.style.setProperty("--h",Math.max(120,Math.min(236,app.bottom-r.bottom-(k==="proj"?(proj?160:112):112)))+"px")}else m.style.bottom=col.bottom-r.top+6+"px";
+  $("col").append(m);fill("");($("q")||$("lst")).focus();if($("q"))$("q").oninput=e=>{hi=0;fill(e.target.value)}}
+function fill(q){const d=items(q);cur=[...d.rows,...d.foot];if(cur[hi]?.off)hi=cur.findIndex(o=>!o.off);const row=(o,i)=>`<button class="op${i===hi?" h":""}" id="o${i}" role="option" tabindex="-1" data-i="${i}" aria-selected="${!!o.on}" ${o.off?'aria-disabled="true"':""}>${o.i}<span class="x"><b>${esc(o.t)}</b>${o.s?`<small>${esc(String(o.s))}</small>`:""}</span>${o.on?ic("ck","ck"):""}</button>`;
+  $("lst").innerHTML=`<div class="lst">${d.h?`<div class="hd">${d.h}</div>`:""}${d.rows.map(row).join("")||`<div class="none">${d.none||""}</div>`}</div>${d.foot.length?'<div class="sepr"></div>'+d.foot.map((o,i)=>row(o,i+d.rows.length)).join(""):""}`;($("q")||$("lst")).setAttribute("aria-activedescendant","o"+hi)}
+function close(){$("menu")?.remove();if(menu)document.querySelector(`[data-m="${menu}"]`)?.setAttribute("aria-expanded","false");menu=null}
+function choose(i){const o=cur[i];if(!o||o.off)return;const k=menu;note=null;close();o.go();if(!$("dw")){if(k==="proj"||k==="mode"||k==="model")draw();end()}if(note)$("why").textContent=note}
+function chip(k,n,l,i){const e=$("ed"),old=e.querySelector(`.chip[data-k="${k}"][data-n="${n}"]`);if(old)old.remove();else{const t=document.createElement("template");t.innerHTML=`<span class="chip" contenteditable="false" data-k="${k}" data-n="${n}"><span class="sr">${k==="plug"?"Plugin":"Skill"}: </span>${i}${esc(l)}</span>`;e.append(t.content," ")}sync()}
+function mark(){}
+function end(){const e=$("ed");if(!e)return;e.focus();const s=getSelection();if(s&&s.selectAllChildren){s.selectAllChildren(e);s.collapseToEnd()}}
+function ask(){const d=document.createElement("div");d.className="dlgw";d.id="dw";d.innerHTML='<div class="dlg" role="alertdialog" aria-labelledby="dt"><b id="dt">Allow Works to use this folder?</b><code>D:\\Projects\\Toko Online</code>Works can read and change files in this folder. You can remove it in Settings › Access.<div><button id="dn">Cancel</button><button id="dy">Allow</button></div></div>';$("app").append(d);$("dn").focus()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");
+  if($("dw")){if(b?.id==="dy"){const p={n:"Toko Online",p:"D:\\Projects\\Toko Online",fresh:1};PROJ=[p,...PROJ.filter(x=>x.n!==p.n)];proj=p}if(b?.id==="dy"||b?.id==="dn"){$("dw").remove();draw();end()}return}
+  if(!b){if(menu&&!e.target.closest(".menu"))close();if(e.target.closest("#cmp")&&!e.target.closest(".ed"))end();return}
+  const g=b.closest(".g[data-g]");if(g){S[g.dataset.g]=b.dataset.v;if(g.dataset.g==="st"){reset()}else close();draw();return}
+  if(b.id==="reset"){reset();draw();return}
+  if(b.dataset.i){choose(+b.dataset.i);return}
+  if(b.dataset.m){const k=b.dataset.m;if(menu===k)close();else open(k,b);return}
+  if(b.dataset.ex&&S.ver==="new"){$("ed").append(b.dataset.ex+": ");sync();end();return}
+  if(b.id==="send"){talk=$("ed").innerHTML;draft="";close();draw();end()}});
+document.addEventListener("input",e=>{if(e.target.id==="ed")sync()});
+document.addEventListener("mousemove",e=>{const o=e.target.closest?.(".op");if(o&&!o.getAttribute("aria-disabled")&&+o.dataset.i!==hi){hi=+o.dataset.i;document.querySelectorAll(".op").forEach(x=>x.classList.toggle("h",x===o))}});
+document.addEventListener("keydown",e=>{
+  if($("dw")){if(e.key==="Escape")$("dn").click();return}
+  if(menu){const step={ArrowDown:1,ArrowUp:-1}[e.key];if(step){e.preventDefault();let i=hi;for(let n=0;n<cur.length;n++){i=(i+step+cur.length)%cur.length;if(!cur[i].off)break}hi=i;document.querySelectorAll(".op").forEach(x=>{const on=+x.dataset.i===hi;x.classList.toggle("h",on);if(on)x.scrollIntoView?.({block:"nearest"})});($("q")||$("lst")).setAttribute("aria-activedescendant","o"+hi)}
+    else if(e.key==="Enter"){e.preventDefault();choose(hi)}else if(e.key==="Escape"){const k=menu;close();document.querySelector(`[data-m="${k}"]`)?.focus()}else if(e.key==="Tab")close();return}
+  if(e.target.id==="ed"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!$("send").disabled)$("send").click()}});
+$("nc").innerHTML=ic("edit")+"New chat";$("s1").innerHTML=ic("inbox")+"Inbox";$("s2").innerHTML=ic("book")+"Knowledge";
+const Q=new URLSearchParams(location.search);for(const k in S)if(Q.get(k))S[k]=Q.get(k);reset();if(Q.get("demo"))proj=PROJ[0];draw();
+if(Q.get("demo")){$("ed").textContent="Buat laporan minggu ini dari catatan di folder ini ";chip("skill","weekly-report","weekly-report",ic("pkg"));chip("plug","github","GitHub",logo("github"))}
+if(Q.get("m"))open(Q.get("m"),document.querySelector(`[data-m="${Q.get("m")}"]`));
+</script>
+</body></html>
