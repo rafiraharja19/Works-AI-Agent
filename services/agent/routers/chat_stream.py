@@ -39,6 +39,7 @@ async def chat_stream(
     model: str = Form(default=None),
     web_origin: str = Form(default=None),
     work_folder: str = Form(default=None),
+    skills: Optional[list[str]] = Form(default=None),  # 38.1b: skill pilihan pemilik untuk pesan ini
     x_response_protocol: Optional[str] = Header(default=None),
 ) -> StreamingResponse:
     """
@@ -93,6 +94,7 @@ async def chat_stream(
         side_history=side_history,
         model=model,
         work_folder=work_folder if isinstance(work_folder, str) else None,
+        skills=skills if isinstance(skills, list) else None,
     ))
     preparation_ready: asyncio.Event = asyncio.Event()
     preparation.add_done_callback(lambda task: preparation_ready.set())

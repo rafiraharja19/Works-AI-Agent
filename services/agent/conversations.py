@@ -12,7 +12,7 @@ from store import audit, db, rpc
 
 _MESSAGE_FIELDS = (
     "id, conversation_id, parent_id, role, content, artifacts, segments, web_sources, "
-    "response_protocol_version, created_at, attachments, model, route, stages, images, sources, model_switches"
+    "response_protocol_version, created_at, attachments, model, route, stages, images, sources, model_switches, context_log"
 )
 
 

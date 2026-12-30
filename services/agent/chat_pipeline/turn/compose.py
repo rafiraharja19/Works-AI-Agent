@@ -16,6 +16,7 @@ import run_context
 import side_chat
 import tools_open
 import tools_plan
+import tools_skills
 from agent_context import assembler
 from agent_context.loader import render
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block
@@ -103,6 +104,9 @@ async def run(st: TurnState, deps: TurnDeps):
     if st.caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
         blocks["learning"] = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
     blocks["skills"] = st.caps.skills_block
+    if st.chosen_skills:
+        blocks["chosen_skills"] = tools_skills.chosen_block(st.chosen_skills)
+        tools_skills.note_chosen(st.chosen_skills)
     if st.side_chat_mode:
         blocks["side_chat"] = side_chat.SIDE_CHAT_INSTRUCTION
     # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
