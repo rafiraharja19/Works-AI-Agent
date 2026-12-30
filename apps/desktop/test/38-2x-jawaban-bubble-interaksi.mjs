@@ -195,7 +195,7 @@ async function staticPart() {
       for (const name of STATIC) {
         await size(1280, 800);
         await openChat(seed[name]);
-        const height = await ev("Math.min(2600, innerHeight + Math.max(0, ...[...document.querySelectorAll('[data-chat-column] *, [data-chat-column]')].filter((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.querySelector('[id^=msg-]')).map((n) => n.scrollHeight - n.clientHeight)))");
+        const height = await ev("Math.min(2600, innerHeight + Math.max(0, ...[...document.querySelectorAll('*')].filter((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.querySelector('[id^=msg-]')).map((n) => n.scrollHeight - n.clientHeight)))");
         await size(1280, height);
         await sleep(600);
         const geo = await geometry();
