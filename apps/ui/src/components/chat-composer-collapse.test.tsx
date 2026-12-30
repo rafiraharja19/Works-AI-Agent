@@ -62,12 +62,12 @@ const typeText = (editor: HTMLElement, text: string) => {
 };
 
 describe("ChatComposer lipat dan buka (Fase 25d.2, D1)", () => {
-  it("idle lipat saat mount meski fokus programatik di editor; radius 16 px (rounded-2xl)", async () => {
+  it("idle lipat saat mount meski fokus programatik di editor; radius 28 px (rounded-composer)", async () => {
     const { container } = setup();
     const editor = await screen.findByRole("textbox");
     const shell = shellOf(container);
     expect(shell.dataset.composerState).toBe("collapsed");
-    expect(shell.className).toContain("rounded-2xl");
+    expect(shell.className).toContain("rounded-composer");
     expect(document.activeElement).toBe(editor);
     expect(container.querySelector("[data-composer-strip-placeholder]")?.textContent).toBe("Reply to Works…");
   });

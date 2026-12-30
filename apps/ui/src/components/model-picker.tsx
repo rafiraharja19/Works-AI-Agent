@@ -102,7 +102,7 @@ export function ModelPicker({
           data-model-picker=""
           disabled={disabled || (conversationId === undefined) || busy}
           aria-label={`Model: ${label}`}
-          className="inline-flex h-7 max-w-40 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote text-composer-muted transition-colors hover:bg-surface hover:text-composer-foreground disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-8 max-w-40 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote text-composer-muted transition-colors hover:bg-surface hover:text-composer-foreground disabled:cursor-not-allowed disabled:opacity-60"
         >
           {currentProvider === undefined ? null : <ProviderLogo providerId={currentProvider} />}
           <span className="min-w-0 truncate">{label}</span>

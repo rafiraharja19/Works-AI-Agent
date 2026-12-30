@@ -33,11 +33,12 @@ import {
   isValidSegment,
 } from "@/lib/chat-segments";
 import { parseExplainNotes, type ExplainNote } from "@/lib/explain-notes";
-import { ApiError, apiJson } from "@/lib/api";
+import { ApiError, apiJson, isRemoteBrowser } from "@/lib/api";
 import { backgroundApi } from "@/lib/bg-command";
 import {
   ChatBusyError,
   ChatUploadError,
+  ChatWorkFolderError,
   streamChat,
   AnswerRequestError,
   streamAskUserResponse,
@@ -144,6 +145,10 @@ type ConvRuntimeRecord = {
   prefillAppend: boolean;
   pendingModel: string | null;
   pendingMode: WorkMode | null;
+  /** 38.2m: project (folder kerja) untuk percakapan baru di pane ini. */
+  pendingWorkFolder: string | null;
+  /** Alasan server menolak folder itu; hilang saat pilihan diganti. */
+  workFolderError: string | null;
   busyError: string | null;
 };
 
@@ -171,6 +176,8 @@ function makeEmptyRecord(key: string, conversationId: string | null = null): Con
     prefillAppend: false,
     pendingModel: null,
     pendingMode: null,
+    pendingWorkFolder: null,
+    workFolderError: null,
     busyError: null,
   };
 }
@@ -693,6 +700,10 @@ export type ConversationRuntime = ConvSlice & {
   prefill: string | null;
   pendingModel: string | null;
   pendingMode: WorkMode | null;
+  /** 38.2m: project (folder kerja) untuk percakapan baru di pane ini. */
+  pendingWorkFolder: string | null;
+  /** Alasan server menolak folder itu; hilang saat pilihan diganti. */
+  workFolderError: string | null;
   busyError: string | null;
   live: boolean;
   shown: boolean;
@@ -720,6 +731,8 @@ const EMPTY_RUNTIME: ConversationRuntime = {
   prefill: null,
   pendingModel: null,
   pendingMode: null,
+  pendingWorkFolder: null,
+  workFolderError: null,
   busyError: null,
   live: false,
   shown: false,
@@ -762,6 +775,8 @@ export function getConversationRuntime(key: string | null): ConversationRuntime 
     prefill: record.prefill,
     pendingModel: record.pendingModel,
     pendingMode: record.pendingMode,
+    pendingWorkFolder: record.pendingWorkFolder,
+    workFolderError: record.workFolderError,
     busyError: record.busyError,
     live,
     shown,
@@ -1840,6 +1855,10 @@ export function setRuntimePendingMode(runtimeKey: string, mode: WorkMode | null)
   patchRuntime(k, { pendingMode: mode });
 }
 
+export function setRuntimePendingWorkFolder(runtimeKey: string, folder: string | null) {
+  patchRuntime(runtimeKey, { pendingWorkFolder: folder, workFolderError: null });
+}
+
 export function addChatAttachment(attachment: ChatAttachment, runtimeKey?: string | null) {
   const k = resolveRuntimeKey(runtimeKey);
   const rec = ensureRecord(k);
@@ -1940,7 +1959,7 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
 function rollbackRejectedUpload(
   run: ChatRun,
   params: { botMessageId: string; text: string; attachments: ChatAttachment[] },
-  error: ChatUploadError | ChatBusyError,
+  error: ChatUploadError | ChatBusyError | ChatWorkFolderError,
 ) {
   const current = sliceOf(run);
   const request = current.lastRequest;
@@ -1967,8 +1986,9 @@ function rollbackRejectedUpload(
     prefill: params.text || null,
     prefillAppend: false,
     ...(error instanceof ChatBusyError ? { busyError: error.message } : {}),
+    ...(error instanceof ChatWorkFolderError ? { workFolderError: error.message } : {}),
   });
-  notify.error(error instanceof ChatBusyError ? error.message : uploadErrorMessages[error.code]);
+  notify.error(error instanceof ChatUploadError ? uploadErrorMessages[error.code] : error.message);
 }
 
 export function clearConversationBusyError(runtimeKey?: string | null) {
@@ -2102,6 +2122,7 @@ async function runStream(params: {
   };
   runs.set(run.id, run);
   syncLiveConversationIds();
+  let takenModel: string | null = null; // untuk dikembalikan bila folder ditolak
   try {
     let finalText = "";
     let finalCleanText = "";
@@ -2148,6 +2169,7 @@ async function runStream(params: {
       wasNewConversation
         ? initialRec.pendingModel ?? (initialKey === activeRuntimeKey ? takePendingModel() : null)
         : undefined;
+    takenModel = pendingModel ?? null;
     if (wasNewConversation && initialRec.pendingModel !== null) {
       patchRuntime(run.runtimeKey, { pendingModel: null });
     }
@@ -2156,8 +2178,12 @@ async function runStream(params: {
       patchRuntime(run.runtimeKey, { pendingMode: null });
       await workModeApi.setLastMode(pendingMode).catch(() => undefined);
     }
+    const workFolder = wasNewConversation && !isRemoteBrowser() ? initialRec.pendingWorkFolder : null;
+    if (workFolder) patchRuntime(run.runtimeKey, { workFolderError: null });
+    let folderAccepted = false;
     for await (const frame of streamChat({
       message: params.text,
+      workFolder,
       conversationId: wasIncognito ? null : initialRec.conversationId,
       incognito: wasIncognito,
       history: wasIncognito ? initialRec.incognitoHistory : undefined,
@@ -2176,6 +2202,10 @@ async function runStream(params: {
       onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
       if (run.revoked) break;
+      if (workFolder && !folderAccepted) {
+        folderAccepted = true; // server menerima folder: pilihan sudah terpakai
+        patchRuntime(run.runtimeKey, { pendingWorkFolder: null });
+      }
       // Sesudah final hanya catatan Explain dan pembaruan belajar yang boleh memperbarui pesan.
       if (run.finalized && frame.type !== "explain_notes" && frame.type !== "learning_update") continue;
       const responseOutline = outlineGate.receive(frame);
@@ -2423,8 +2453,10 @@ async function runStream(params: {
       return true;
     }
     // Sama dengan unggahan ditolak: pesan ditarik dan teks kembali ke composer (juga untuk "Stop lalu langsung kirim").
-    if (err instanceof ChatUploadError || err instanceof ChatBusyError) {
+    if (err instanceof ChatUploadError || err instanceof ChatBusyError || err instanceof ChatWorkFolderError) {
       rollbackRejectedUpload(run, params, err);
+      // Model pilihan sudah diambil sebelum kirim: kembalikan supaya percobaan berikutnya sama.
+      if (err instanceof ChatWorkFolderError && takenModel) patchRuntime(run.runtimeKey, { pendingModel: takenModel });
       return false;
     }
     const wasAborted = err instanceof DOMException && err.name === "AbortError";

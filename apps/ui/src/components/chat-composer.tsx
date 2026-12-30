@@ -853,7 +853,8 @@ export function ChatComposer({
     showSlashMenu ||
     artifactHint ||
     Boolean(suggestion && suggestion.scope === draftScope);
-  const collapsed = !hasContent && (!focused || justSent);
+  // 38.2m: composer New chat (dan layar pertama Bot) selalu terbuka.
+  const collapsed = variant !== "landing" && !hasContent && (!focused || justSent);
   // 34.17f + 38.2i: ringkas hanya di percakapan dengan dua panel atau lebih; di situ pun lebar saat fokus/berisi, kecuali giliran berjalan.
   const split = useContext(SplitPanesContext);
   const compact = split && variant !== "landing" && (streaming || (!focused && input.length === 0 && attachments.length === 0));
@@ -906,7 +907,7 @@ export function ChatComposer({
     }
   };
   // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
-  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: 32, square: true }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
+  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: 36, square: true }), "shrink-0 rounded-full text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
   const sendButton = "rounded-full bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
   const iconButton = controlButton();
   return (
@@ -955,7 +956,7 @@ export function ChatComposer({
         onPaste={expandAndFocus}
         onDragOver={handleShellDragOver}
         onDrop={handleShellDrop}
-        className="max-w-[calc(var(--chat-column-width)*0.7)] data-[compact=false]:max-w-(--chat-column-width) composer-shell @container/composer relative mx-auto w-full rounded-2xl border-hairline-strong bg-composer text-composer-foreground"
+        className="max-w-[calc(var(--chat-column-width)*0.7)] data-[compact=false]:max-w-(--chat-column-width) composer-shell @container/composer relative z-(--z-raised) mx-auto w-full rounded-composer border-hairline-strong bg-composer text-composer-foreground"
       >
         {showSlashMenu && (
           <div

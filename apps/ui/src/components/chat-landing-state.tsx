@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { TWEEN_BASE } from "@/lib/motion";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
+import { ComposerOptionsStrip } from "@/components/composer-project-picker";
 import { DockHint } from "@/components/dock-hint";
 import { Button } from "@/components/ui/button";
 import { setChatPrefill } from "@/lib/chat-store";
@@ -152,7 +153,7 @@ export function ChatLandingState({
   }, []);
 
   return (
-    <WorkspaceLandingFrame ref={rootRef} data-chat-landing="">
+    <WorkspaceLandingFrame ref={rootRef} data-chat-landing="" className="pb-32 sm:pb-40">
       <h2 ref={greetingRef} data-landing-greeting="" className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
         Hi there! What can I help with?
       </h2>
@@ -183,6 +184,7 @@ export function ChatLandingState({
           pluginCommands={pluginCommands}
           placeholder={animatedPlaceholders[placeholderIndex]}
         />
+        <ComposerOptionsStrip runtimeKey={runtimeKey} />
       </div>
       <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2">
         {LANDING_CHIPS.map((chip) => (

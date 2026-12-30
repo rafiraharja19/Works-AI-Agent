@@ -5,6 +5,14 @@
 - **Mockup:** [mockup-composer-new-chat.html](../design/mockup-composer-new-chat.html)
 - **Langkah berikut:** 38.2n 🔒 oleh worker, lalu 38.2m. 38.2o dan 38.2p menunggu 38.2.
 
+## 38.2m (UI)
+
+- **Branch:** `composer-new-chat`. 38.2n (#1239) sudah digabung; diuji dengan backend sungguhan.
+- **Isi:** bentuk composer (radius 28, kontrol 36 px), New chat selalu terbuka, `composer-project-picker.tsx`, `pendingWorkFolder` per pane, `work_folder` pada giliran pertama.
+- **Bukti:** Vitest terfokus, lint, typecheck, build lulus. Skrip `apps/desktop/test/38-2m-composer-interaksi.mjs`.
+- **Folder Recent di luar Settings › Access:** saat dipilih, UI bertanya ke `folders/prepare`; bila perlu konfirmasi, folder ditambahkan lewat dialog Windows yang sama.
+- **Langkah berikut:** persetujuan gambar oleh pemilik, lalu merge PR.
+
 ## 38.2n 🔒 (branch `folder-chat-baru`)
 
 - Selesai: field `work_folder` pada `POST /api/chat/stream` (hanya percakapan baru, hanya desktop; diabaikan untuk incognito dan Bot) dan `GET /api/work-folders/recent`. PR menunggu persetujuan pemilik; jangan merge tanpa itu.

@@ -318,6 +318,8 @@ export type StreamChatOptions = {
   };
   /** Model pilihan halaman awal (14b.10a-R): hanya berlaku untuk percakapan baru; backend mengabaikan nilai yang tidak dikenal. */
   model?: string | null;
+  /** 38.2m: folder kerja; dikirim hanya untuk percakapan baru. */
+  workFolder?: string | null;
   signal?: AbortSignal;
   /** Dipanggil begitu backend memberi id tugas (untuk stop sungguhan). */
   onTaskId?: (taskId: string) => void;
@@ -490,6 +492,14 @@ export class ChatBusyError extends Error {
   }
 }
 
+/** Server menolak `work_folder` percakapan baru (38.2m/38.2n); percakapan tidak dibuat. */
+export class ChatWorkFolderError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChatWorkFolderError";
+  }
+}
+
 /** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan atau percakapan sibuk; selain itu galat umum. */
 async function throwForFailedResponse(res: Response): Promise<never> {
   let detail: unknown;
@@ -500,6 +510,7 @@ async function throwForFailedResponse(res: Response): Promise<never> {
   }
   if (detail && typeof detail === "object") {
     const d = detail as { code?: unknown; message?: unknown; filename?: unknown };
+    if (typeof d.code === "string" && /^(work_)?folder_/.test(d.code)) throw new ChatWorkFolderError(typeof d.message === "string" ? d.message : "That folder cannot be used.");
     if (d.code === "conversation_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "The previous answer is still running.");
     if (d.code === "side_chat_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "This side chat is already running a response. Wait for it to finish, or stop it, before sending another message.");
     if (typeof d.code === "string" && UPLOAD_ERROR_CODES.includes(d.code)) {
@@ -525,6 +536,7 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
   body.append("user_name", options.userName);
   if (options.conversationId) body.append("conversation_id", options.conversationId);
   if (options.model && !options.conversationId && !options.incognito) body.append("model", options.model);
+  if (options.workFolder && !options.conversationId && !options.incognito && !options.sideChat) body.append("work_folder", options.workFolder);
   if (options.incognito) {
     body.append("incognito", "true");
     body.append("history", JSON.stringify(options.history ?? []));
