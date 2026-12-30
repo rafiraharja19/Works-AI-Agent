@@ -12,6 +12,7 @@ from unittest import mock
 
 from google.genai import types
 
+import calc_tool
 import conversations
 import gemini_client
 import pending_tool_calls
@@ -26,7 +27,7 @@ from providers.gemini import _to_sdk_tools, legacy_contents_to_neutral, to_sdk_c
 from providers.openai_compat import OpenAICompatAdapter
 from providers.tools import declaration_names
 from store import db
-from test_agent_context_registry import ALL_MCP, BOT_A, BOT_B, Case, _policy
+from test_agent_context_registry import ALL_MCP, BOT_A, BOT_B, Case, _manager, _policy, _tool
 from test_agent_context_use_tool import _chunk, _Models, _calls, _use
 from test_bot_kickoff import Base, stream_response
 from tools_reminders import PERSONAL_REMINDERS_TOOL  # noqa: F401 - dipakai lewat ``offered``
@@ -92,6 +93,25 @@ class NarrowTests(NarrowCase):
         self.assertNotIn("propose_bot_config", tools_open.turn_names("halo", "c1", False, db.rows))
         self.assertIn("propose_bot_config", tools_open.turn_names("halo", "c1", True, db.rows))
 
+    def test_unattended_and_channel_turns_narrow_the_same_way(self):
+        for channel in ("scheduler", "telegram"):
+            self.context(channel=channel)
+            offered, declared = self.shown("remind me tomorrow at 9")
+            self.assertLessEqual(declaration_names(declared), declaration_names(offered), channel)
+            self.assertEqual("create_personal_reminder" in declaration_names(declared), channel == "telegram", channel)
+            self.assertLessEqual(ALL_MCP, set(registry.reachable(run_context.current().offered)), channel)
+
+    def test_a_forbidden_tool_stays_hidden_and_a_dead_server_stays_gone(self):
+        self.context(_policy(**BOT_A))
+        self.opened("reminder")
+        offered, declared = self.shown("remind me tomorrow at 9")
+        found = {entry.name for entry in registry.build(run_context.current().offered)}
+        self.assertNotIn("create_personal_reminder", declaration_names(declared) | found | set(registry.reachable(run_context.current().offered)))
+        self.use(_manager({"gh": (None, [_tool("search")])}))
+        self.context()
+        offered, declared = self.shown()
+        self.assertNotIn("gh__search", declaration_names(declared) | set(registry.reachable(run_context.current().offered)))
+
     def test_open_returns_the_schemas_of_allowed_tools_only(self):
         self.shown()
         result = tools_open.dispatch("open", {"name": "reminder"})[0]
@@ -146,6 +166,11 @@ class LoopTests(NarrowCase):
         self.assertEqual(seen, ["gl__search"])
         self.assertEqual(results, [("use_tool", {"ran": "gl__search"})])
 
+    def test_use_tool_also_reaches_a_tool_the_turn_added_after_binding(self):
+        offered, declared = self.shown()  # ``run.py`` menambah rumus dan render_* sesudah ``bind``
+        _, results = self.run_loop(declared + [calc_tool.CALC_TOOL], [("use_tool", _use(calc_tool.CALC_TOOL_NAME))], lambda name, args: ({}, None))
+        self.assertEqual(results[0][1]["error"], "invalid_arguments", results[0][1].get("message"))  # terjangkau: hanya argumennya ditolak
+
     def test_a_direct_call_of_an_unlisted_tool_points_to_use_tool_only_when_allowed(self):
         self.context(_policy(**BOT_B))
         offered, declared = self.shown()
@@ -189,7 +214,7 @@ class LoopTests(NarrowCase):
 class TurnTests(Base):
     """Daftar yang benar-benar dikirim lewat ``/api/chat/stream``."""
 
-    def send(self, message: str, conversation_id: str | None = None) -> dict:
+    def send(self, message: str, **form) -> dict:
         captured: list[dict] = []
 
         def fake_gated(*, start, **_kwargs):
@@ -204,8 +229,7 @@ class TurnTests(Base):
             mock.patch.object(stream_response, "web_search_configured", return_value=False),
             mock.patch.object(stream_response, "_maybe_generate_title", return_value=None),
         ):
-            data = {"message": message, **({"conversation_id": conversation_id} if conversation_id else {})}
-            res = self.client.post("/api/chat/stream", data=data)
+            res = self.client.post("/api/chat/stream", data={"message": message, **form})
         self.assertEqual(res.status_code, 200, res.text)
         return captured[0]
 
@@ -219,6 +243,12 @@ class TurnTests(Base):
         self.assertLessEqual(declared, CORE)
         self.assertLess(declared, allowed)
         self.assertEqual(allowed, declaration_names(classic["tools"]) | {"open", "find", "use_tool"})
+
+    def test_incognito_narrows_too_and_reads_no_history(self):
+        with mock.patch.dict(os.environ, {"AI_CONTEXT_PROFILE": "lean"}):
+            turn = self.send("hello", incognito="true")
+        self.assertLessEqual(declaration_names(turn["tools"]), CORE)
+        self.assertLess(declaration_names(turn["tools"]), declaration_names(list(turn["run"].offered)))
 
 
 if __name__ == "__main__":
