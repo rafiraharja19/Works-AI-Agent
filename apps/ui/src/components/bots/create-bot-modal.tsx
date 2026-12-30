@@ -269,6 +269,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
                 colorFrom={selectedColor.from}
                 colorTo={selectedColor.to}
                 size="size-14"
+                large
                 shape="rounded-full text-headline"
               />
             </span>

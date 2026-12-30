@@ -319,7 +319,7 @@ for slug, status, unread in (("fox", "generating", 0), ("triangle", "awaiting_in
   await clickSelector('[data-team-new-bot="umum"]');
   await see("[data-create-bot-modal]");
   await openPicker();
-  check("30 templates", (await ev(`document.querySelectorAll('[data-avatar-template]').length`)) === 30);
+  check("40 templates", (await ev(`document.querySelectorAll('[data-avatar-template]').length`)) === 40);
   check("picker buttons stay visible at 720x600", await (async () => {
     await viewport(720, 600);
     const ok = await ev(`Array.from(document.querySelectorAll('[data-avatar-picker] button')).filter((b) => ["Upload photo", "Use initials", "Use photo"].includes(b.textContent.trim())).every((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })`);

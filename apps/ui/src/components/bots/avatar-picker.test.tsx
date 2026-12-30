@@ -43,15 +43,43 @@ describe("AvatarPicker", () => {
     return onSelect;
   };
 
-  it("offers thirty templates and returns the chosen preset", async () => {
+  it("offers forty templates and returns the chosen preset", async () => {
     const onSelect = open();
     await screen.findByText("Choose photo · Narrator");
-    expect(AVATAR_TEMPLATES).toHaveLength(30);
+    expect(AVATAR_TEMPLATES).toHaveLength(40);
     const use = screen.getByRole("button", { name: "Use photo" }) as HTMLButtonElement;
     expect(use.disabled).toBe(true);
-    fireEvent.click(document.querySelector('[data-avatar-template="bot-avatar-02-blue"]')!);
+    fireEvent.click(document.querySelector('[data-avatar-template="bot-avatar-03-hex"]')!);
     fireEvent.click(use);
-    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ avatar_kind: "preset", avatar_ref: "bot-avatar-02-blue" }));
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ avatar_kind: "preset", avatar_ref: "bot-avatar-03-hex" }));
+  });
+
+  it("marks the tile that replaces an old id as selected", async () => {
+    stubBackend({});
+    renderWithApp(
+      <AvatarPicker open onOpenChange={vi.fn()} botName="Old" value={{ ...INITIALS_AVATAR, avatar_kind: "preset", avatar_ref: "bot-avatar-25-panda" }} onSelect={vi.fn()} />,
+      "/chat",
+    );
+    await screen.findByText("Choose photo · Old");
+    expect(document.querySelector('[data-avatar-template="bot-avatar-23-bear"]')!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("plays only the hovered, focused, or selected tile", async () => {
+    open();
+    await screen.findByText("Choose photo · Narrator");
+    const tile = (id: string) => document.querySelector(`[data-avatar-template="${id}"]`) as HTMLElement;
+    const playing = () => [...document.querySelectorAll("[data-avatar-template]")].filter((node) => node.querySelectorAll("img").length > 1).map((node) => node.getAttribute("data-avatar-template"));
+    // Dialog memfokuskan ubin pertama sendiri.
+    fireEvent.blur(tile("bot-avatar-00-truffle"));
+    expect(playing()).toEqual([]);
+    fireEvent.pointerEnter(tile("bot-avatar-01-luna"));
+    expect(playing()).toEqual(["bot-avatar-01-luna"]);
+    fireEvent.pointerLeave(tile("bot-avatar-01-luna"));
+    fireEvent.focus(tile("bot-avatar-02-zest"));
+    expect(playing()).toEqual(["bot-avatar-02-zest"]);
+    fireEvent.blur(tile("bot-avatar-02-zest"));
+    fireEvent.click(tile("bot-avatar-03-hex"));
+    expect(playing()).toEqual(["bot-avatar-03-hex"]);
   });
 
   it("shows a friendly error for an SVG file", async () => {
