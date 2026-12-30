@@ -212,7 +212,7 @@ try {
   // Galeri
   check("picker opens", await openPicker());
   check("30 templates", (await ev(`document.querySelectorAll('[data-avatar-template]').length`)) === 30);
-  await clickSelector('[data-avatar-template="bot-avatar-02-blue"]');
+  await clickSelector('[data-avatar-template="bot-avatar-03-hex"]');
   check("gallery light 1280 no overflow", !(await overflow()));
   await shot("gallery-light-1280");
   await setTheme("dark");

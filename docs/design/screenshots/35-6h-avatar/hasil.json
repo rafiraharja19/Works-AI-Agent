@@ -1,0 +1,141 @@
+{
+  "checks": {
+    "25 bots created (10 with old ids)": {
+      "ok": true,
+      "detail": 25
+    },
+    "25 animated avatars visible in side panel, old ids included": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "visible": 26,
+        "moving": 25,
+        "broken": 0
+      }
+    },
+    "Works Reduce motion shows stills at once": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "visible": 26,
+        "moving": 0,
+        "broken": 0
+      }
+    },
+    "animation returns": {
+      "ok": true
+    },
+    "OS reduce motion shows stills at once": {
+      "ok": true,
+      "detail": {
+        "rows": 26,
+        "art": 25,
+        "visible": 26,
+        "moving": 0,
+        "broken": 0
+      }
+    },
+    "list-and-tabs light 1280 no overflow": {
+      "ok": true
+    },
+    "list-and-tabs light 720 no overflow": {
+      "ok": true
+    },
+    "list-and-tabs dark 1280 no overflow": {
+      "ok": true
+    },
+    "list-and-tabs dark 720 no overflow": {
+      "ok": true
+    },
+    "theme really changes": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "status badges sit on bot avatars": {
+      "ok": true
+    },
+    "team rail shows a bare template": {
+      "ok": true
+    },
+    "40 templates": {
+      "ok": true
+    },
+    "picker tiles rest until pointed at": {
+      "ok": true,
+      "detail": []
+    },
+    "hovered tile animates": {
+      "ok": true,
+      "detail": [
+        "bot-avatar-01-luna"
+      ]
+    },
+    "picker stills under Reduce motion": {
+      "ok": true
+    },
+    "picker-top light 1280 no overflow": {
+      "ok": true
+    },
+    "picker-top light 720 no overflow": {
+      "ok": true
+    },
+    "picker-top dark 1280 no overflow": {
+      "ok": true
+    },
+    "picker-top dark 720 no overflow": {
+      "ok": true
+    },
+    "picker-bottom light 1280 no overflow": {
+      "ok": true
+    },
+    "picker-bottom light 720 no overflow": {
+      "ok": true
+    },
+    "picker-bottom dark 1280 no overflow": {
+      "ok": true
+    },
+    "picker-bottom dark 720 no overflow": {
+      "ok": true
+    },
+    "picker buttons stay visible at 720x600": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "load": {
+    "panel-25-still": {
+      "cpuPercentOfOneCore": 7.2,
+      "privateMb": 354,
+      "hidden": false
+    },
+    "panel-25-animated": {
+      "cpuPercentOfOneCore": 125,
+      "privateMb": 367,
+      "hidden": false
+    },
+    "picker-40-still": {
+      "cpuPercentOfOneCore": 3.9,
+      "privateMb": 382,
+      "hidden": false
+    },
+    "picker-40-hover-only": {
+      "cpuPercentOfOneCore": 168.2,
+      "privateMb": 384,
+      "hidden": false
+    },
+    "picker-40-frozen": {
+      "cpuPercentOfOneCore": 156,
+      "privateMb": 375,
+      "hidden": false
+    }
+  }
+}
