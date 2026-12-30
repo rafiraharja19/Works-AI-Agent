@@ -304,7 +304,7 @@ class GoalTests(Base):
 
     def test_the_first_goal_turn_gets_the_skills_and_the_next_does_not(self) -> None:
         self.assertEqual(self.put(skills=["pdf-tools"]).status_code, 200)
-        with patch_main("learning_turn", mock.MagicMock()), mock.patch.object(goals, "judge", mock.Mock(return_value=None), create=True):
+        with patch_main("learning_turn", mock.MagicMock()), mock.patch.object(goals, "judge_after_turn", mock.Mock(return_value=None)):
             self.assertIn(BODY, self.turn(None, conversation_id=self.cid, message="Begin working on the goal."))
             self.assertEqual(self.recorded(self.user_rows()[-1]), ["pdf-tools"])
             self.assertNotIn(BODY, self.turn(None, conversation_id=self.cid, message="Continue working toward the goal."))

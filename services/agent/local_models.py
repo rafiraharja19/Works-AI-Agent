@@ -210,6 +210,15 @@ def installed_models() -> Optional[list[dict[str, Any]]]:
     return found
 
 
+def delete_model(model: str) -> bool:
+    """``DELETE /api/delete`` di server lokal yang SUDAH berjalan (pembersih penyimpanan, 36.12c). ``model`` berasal dari daftar Ollama sendiri."""
+    try:
+        status, _data = _request("DELETE", "/api/delete", body={"model": model})
+    except (OSError, http.client.HTTPException):
+        return False
+    return status == 200
+
+
 def context_window(model: str) -> Optional[tuple[int, str]]:
     """Batas konteks satu model terpasang dari ``POST /api/show`` (loopback yang sama): ``(num_ctx, "provider")`` bila Modelfile menetapkan ``num_ctx``
     (batas efektif), ``(<arsitektur>.context_length, "estimate")`` bila hanya maksimum arsitektur yang diketahui (default efektif Ollama bergantung
