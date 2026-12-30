@@ -1,10 +1,10 @@
 # Rencana: saran pesan berikutnya di composer (38.2q, 38.2r)
 
-Status: draf, menunggu persetujuan pemilik. Mockup: [mockup-saran-pesan.html](mockup-saran-pesan.html).
+Status: **disetujui pemilik 2026-12-30**, termasuk tambahan §4.1; kode belum dikerjakan. Mockup: [mockup-saran-pesan.html](mockup-saran-pesan.html).
 
 ## 1. Permintaan pemilik (2026-12-30)
 
-Pelajari fitur saran pesan di composer Orca, lalu buat rencana dan mockup untuk Works.
+Pelajari fitur saran pesan di composer Orca, lalu buat rencana dan mockup untuk Works. Tambahan: saat composer terlipat, tombol mode hanya menampilkan ikon.
 
 ## 2. Acuan Orca (`stablyai/orca` @ `a9413350`, dibaca dari kode)
 
@@ -48,6 +48,21 @@ Saran tampil hanya bila kolom kosong tanpa lampiran atau chip, dan agen tidak be
 
 Selama saran dibuat tidak ada tanda apa pun; kolom menampilkan teks biasa.
 
+### 4.1 Composer terlipat
+
+Composer di percakapan melipat menjadi satu baris setelah pesan dikirim (25d.2), jadi saran paling sering muncul dalam keadaan ini.
+
+| Bagian | Saat terlipat |
+|---|---|
+| Tombol mode | **Hanya ikon**, tanpa tulisan dan panah. Klik tetap membuka menu mode. Nama mode ada di tooltip dan label pembaca layar ("Work mode: Manual") |
+| Warna mode | Tetap: Plan biru, Auto oranye, Full access oranye dengan latar, supaya mode berisiko tetap terlihat |
+| Saran | Satu baris, dipotong dengan "…" bila panjang; lencana Tab selalu terlihat |
+| `Tab` atau panah kanan | Composer terbuka dan teks saran masuk utuh |
+| Klik kolom | Composer terbuka, saran tetap redup |
+| Layar sempit | Pemilih model dan mikrofon disembunyikan selama saran tampil, supaya teksnya terbaca. Keduanya kembali saat composer terbuka atau saran hilang |
+
+Tombol mode ikon saja berlaku setiap kali composer terlipat, dengan atau tanpa saran. Saat terbuka, tulisannya kembali.
+
 ## 5. Cara membuat saran
 
 1. UI meminta `POST /api/conversations/{id}/next-prompt` dengan id jawaban terakhir. Hanya untuk giliran yang selesai selama aplikasi berjalan dan hanya saat chat-nya terlihat. Membuka chat lama tidak memicu permintaan.
@@ -65,9 +80,10 @@ Saran bawaan Claude Code dan Codex tidak dipakai dulu, supaya semua agen berperi
 
 | # | Usulan | Status |
 |---|---|---|
-| SP-1 | Sakelar "Suggest next message" di Settings › Chat, **menyala** secara bawaan | menunggu |
-| SP-2 | Model Fast tasks untuk semua chat, termasuk agen eksternal | menunggu |
-| SP-3 | Tersedia juga di web remote dengan tombol "Use" | menunggu |
+| SP-1 | Sakelar "Suggest next message" di Settings › Chat, **menyala** secara bawaan | disetujui 2026-12-30 |
+| SP-2 | Model Fast tasks untuk semua chat, termasuk agen eksternal | disetujui 2026-12-30 |
+| SP-3 | Tersedia juga di web remote dengan tombol "Use" | disetujui 2026-12-30 |
+| SP-4 | Tombol mode hanya ikon saat composer terlipat (§4.1) | permintaan pemilik 2026-12-30 |
 
 **Biaya:** satu permintaan model untuk tiap jawaban di chat yang terbuka, sekitar 2.000 token masuk dan kurang dari 50 token keluar (perkiraan dari batas 6.000 karakter, belum diukur). Bila sakelar mati, tidak ada permintaan sama sekali.
 
@@ -78,11 +94,11 @@ Urutan `38.2q 🔒 → 38.2r`. 38.2q bisa dikerjakan sekarang. 38.2r mengubah `c
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
 | 38.2q 🔒 | **Pembuat saran**: rute, ringkasan, saringan, syarat §4, setelan, rute web remote | `next_prompt.py` *(baru)*, `routers/conversations.py`, `routers/ui_settings.py`, `remote_access.py` | Semua syarat §4 ditegakkan di server | pytest: tiap syarat, saringan, isi luar yang berusaha memengaruhi, model lokal, batas belanja; uji mutu di bawah; tinjauan keamanan | S-m |
-| 38.2r | **Saran di composer dan sakelar Settings** | `chat-composer.tsx`, `composer-suggestion.tsx` *(baru)*, `chat-store.ts`, `chat-section.tsx`, `styles.css`; keterangan role Fast tasks di `providers-section.tsx` | Sesuai mockup | Vitest: `Tab`, panah, `Esc`, `Shift+Tab`, IME, basi, melipat; Electron terang dan gelap, 1280 dan 720 px | S-m |
+| 38.2r | **Saran di composer, tombol mode ikon saja saat terlipat (§4.1), dan sakelar Settings** | `chat-composer.tsx`, `chat-mode-picker.tsx`, `composer-suggestion.tsx` *(baru)*, `chat-store.ts`, `chat-section.tsx`, `styles.css`; keterangan role Fast tasks di `providers-section.tsx` | Sesuai mockup | Vitest: `Tab`, panah, `Esc`, `Shift+Tab`, IME, basi, terlipat (saran, mode ikon saja, label pembaca layar); Electron terang dan gelap, 1280 dan 720 px | S-m |
 
 **Uji mutu 38.2q:** 40 contoh percakapan Indonesia dan Inggris (kode, tulisan, riset, obrolan), sebagian di antaranya sudah selesai. Lulus bila paling sedikit 70% saran dinilai masuk akal dan paling banyak 10% percakapan yang sudah selesai tetap mendapat saran. Uji ini memakai model berbayar, jadi perlu izin pemilik. Bila tidak lulus, bawaannya menjadi mati.
 
 ## 8. Batas pemeriksaan
 
-- Mockup: uji interaksi jsdom 26 lulus, 0 gagal; dilihat di Chrome pada 1280, 720, dan 390 px. Belum diperiksa di aplikasi Works.
+- Mockup: uji interaksi jsdom 33 lulus, 0 gagal; dilihat di Chrome pada 1280, 720, dan 390 px. Belum diperiksa di aplikasi Works.
 - Saran di mockup adalah contoh, bukan keluaran model. Mutu dan biaya nyata baru diketahui di 38.2q.
