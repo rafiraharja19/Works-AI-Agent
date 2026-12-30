@@ -380,11 +380,24 @@ parts.compact = async () => {
   await shots("compact-done");
 };
 
+const SIZES = [[1280, 800], [720, 800], [720, 600]];
+/** Selisih titik tengah kotak centang dan teks di sebelahnya, paling banyak 1 px. */
+async function aligned(label, pairs) {
+  const found = await ev(`(() => { const mid = (r) => r.top + r.height / 2; return ${pairs}.map(([box, text, name]) => ({ name, off: mid(box.getBoundingClientRect()) - mid(text.getClientRects()[0]) })); })()`);
+  const off = found.filter((item) => Math.abs(item.off) > 1);
+  check(`${label} kotak centang sejajar`, found.length > 0 && !off.length, `${found.length} kotak, ${off.length} meleset${off.length ? `, mis. ${off[0].name} ${off[0].off.toFixed(1)} px` : ""}`);
+}
+const TREE_PAIRS = `[...document.querySelectorAll('[role="treeitem"]')].filter((e) => e.querySelector("[data-checkbox-box]")).map((e) => [e.querySelector("[data-checkbox-box]"), e.querySelector("span.truncate[title]"), e.querySelector("span.truncate[title]").title])`;
+const DIALOG_PAIRS = `[...${DIALOG}.querySelectorAll("[data-checkbox-box]")].map((e) => [e, e.nextElementSibling.firstElementChild, "persetujuan"])`;
+
 parts.sizes = async () => {
   await openRow("works.db");
   for (const t of ["light", "dark"]) {
-    for (const [width, height] of [[1280, 800], [720, 800], [720, 600]]) {
+    for (const [width, height] of SIZES) {
       await look(t, width, height);
+      await aligned(`${t} ${width}x${height} pohon:`, TREE_PAIRS);
+      // Sasaran tetikus kotak pohon tetap ≥ 28x32.
+      check(`${t} ${width}x${height} sasaran sentuh kotak pohon`, await ev(`[...document.querySelectorAll('[role="tree"] [data-check]')].every((e) => { const r = e.getBoundingClientRect(); return r.width >= 28 && r.height >= 32; })`));
       backgrounds[t] = await ev(`getComputedStyle(document.body).backgroundColor`);
       check(`${t} ${width}x${height} tanpa gulir horizontal`, await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth && [...document.querySelectorAll('[role="tree"]')].every((e) => e.scrollWidth <= e.clientWidth + 1)`));
       const clipped = await ev(`[...document.querySelectorAll('[role="treeitem"] > span:last-child')].filter((e) => e.clientWidth > 1 && e.firstElementChild && e.firstElementChild.getBoundingClientRect().width > e.clientWidth + 0.5).map((e) => e.parentElement.getAttribute("aria-label"))`);
@@ -392,6 +405,15 @@ parts.sizes = async () => {
     }
   }
   await shot("small-dark-720x600");
+
+  await pick();
+  await openDialog();
+  for (const t of ["light", "dark"]) {
+    for (const [width, height] of SIZES) {
+      await look(t, width, height);
+      await aligned(`${t} ${width}x${height} dialog:`, DIALOG_PAIRS);
+    }
+  }
 };
 
 try {

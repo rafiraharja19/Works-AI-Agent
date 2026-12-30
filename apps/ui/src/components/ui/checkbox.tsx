@@ -19,7 +19,8 @@ export function Checkbox({ checked, onChange, label, disabled, name, id, indeter
   const on = checked || !!indeterminate;
   const Wrapper = bare ? "span" : "label";
   return (
-    <Wrapper className={cn("relative flex cursor-pointer items-start gap-2 text-body leading-[1.45] max-md:min-h-8 max-md:py-1", bare && "inline-flex", disabled && "cursor-not-allowed opacity-60")}>
+    // Tinggi sentuh sempit hanya untuk label sendiri; pada `bare` sasarannya milik baris pemanggil, dan tambahan ini menurunkan kotaknya.
+    <Wrapper className={cn("relative flex cursor-pointer items-start gap-2 text-body leading-[1.45]", bare ? "inline-flex" : "max-md:min-h-8 max-md:py-1", disabled && "cursor-not-allowed opacity-60")}>
       <input
         type="checkbox"
         ref={ref}
