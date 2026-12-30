@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { IconButton } from "@/components/icon-button";
+import { PopularMcps } from "@/components/knowledge/popular-mcps";
 import { catalogRowOf, useApprovedItems, useRemoveFromCatalog } from "@/components/knowledge/skills-tools-data";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, QueryState, Row, pageInput, useAction } from "@/components/kit";
@@ -505,6 +506,7 @@ function RecommendedView() {
           count={`${filtering ? items.length : all.length} of ${all.length}`}
         />
       ) : null}
+      {filtering ? null : <PopularMcps items={all} />}
       <PaneCard
         title="Recommended"
         note={`Install only queues an item; you still review and approve it before anything runs.${origin}`}
