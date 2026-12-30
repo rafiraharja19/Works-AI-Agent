@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CrossTeamActivityPopover } from "@/components/bots/cross-team-activity-popover";
 import { CrossTeamSignalBridge } from "@/components/bots/cross-team-signal-bridge";
@@ -9,6 +9,7 @@ import { TeamList } from "@/components/bots/team-list";
 import { __devSeedChatState, refreshConversationList } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
 import { getActiveTeamId, switchTeam } from "@/lib/workspace";
+import { setAppearance } from "@/lib/appearance";
 import { stubBackend } from "@/test/render";
 
 beforeAll(() => {
@@ -375,5 +376,81 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     // Clicking Switch switches activeTeamId to coding
     opts?.onClick?.();
     expect(getActiveTeamId()).toBe("coding");
+  });
+});
+
+describe("Side panel avatars move only when working or pointed at (35.6h)", () => {
+  const preset = (ref: string) => ({ avatar_kind: "preset", avatar_ref: ref });
+  const teams = TEAMS.map((team) =>
+    team.id !== "video"
+      ? team
+      : {
+          ...team,
+          ...preset("bot-avatar-11-star"),
+          bots: team.bots.map((bot) => ({ ...bot, ...preset(bot.is_boss ? "bot-avatar-32-moon" : "bot-avatar-01-luna") })),
+        },
+  );
+  const bot = () => document.querySelector<HTMLElement>('[data-bot-row="bot-nar"]')!;
+  const boss = () => document.querySelector<HTMLElement>('[data-bot-row="boss-video"]')!;
+  const teamRow = () => document.querySelector<HTMLElement>('[data-team-row="video"], [data-team-rail-item="video"]')!;
+  const moving = (row: HTMLElement) => [...row.querySelectorAll("img")].some((img) => /-(80|128)[.-]/.test(img.src) && !img.src.includes("still"));
+  const count = (row: HTMLElement) => row.querySelectorAll("img").length;
+
+  async function open(rail: boolean, live: string[] = []) {
+    stubBackend({
+      "GET /api/bot-teams": { teams },
+      "GET /api/inbox": { count: 0, items: [] },
+      "GET /api/activity": { items: [], total: 0, waiting_count: 0, unread_count: 0 },
+    });
+    window.localStorage.setItem("works.sidebarOpenTeams", JSON.stringify({ video: true }));
+    switchTeam("video");
+    renderWithMiniRouter(<TeamList rail={rail} />);
+    await waitFor(() => expect(bot()).toBeTruthy());
+    act(() => __devSeedChatState({
+      conversations: [
+        { id: "c-nar", title: "Script", archived: false, pinned: false, unread: false, ai_status: live.length ? "generating" : "idle", ai_status_at: new Date().toISOString(), running_summary: null, summary_upto: null, last_message_at: "2026-12-21T02:00:00Z", created_at: "2026-12-21T01:00:00Z", updated_at: "2026-12-21T02:00:00Z", team_id: "video", bot_id: "bot-nar" },
+      ],
+      conversationId: null,
+      liveConversationIds: live,
+    }));
+  }
+
+  for (const rail of [false, true]) {
+    it(`rests on stills, then moves on hover and keyboard focus (${rail ? "rail" : "list"})`, async () => {
+      await open(rail);
+      expect([moving(bot()), moving(boss()), moving(teamRow())]).toEqual([false, false, false]);
+      expect(count(bot())).toBe(1);
+
+      fireEvent.pointerEnter(bot());
+      expect([moving(bot()), moving(boss()), moving(teamRow())]).toEqual([true, false, false]);
+      fireEvent.pointerLeave(bot());
+      expect(moving(bot())).toBe(false);
+
+      const target = teamRow().querySelector<HTMLElement>("[data-team-select]") ?? teamRow();
+      act(() => target.focus());
+      expect(moving(teamRow())).toBe(false); // mouse focus
+      act(() => target.blur());
+      // jsdom has no keyboard heuristic for :focus-visible
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+        return selector === ":focus-visible" ? this === document.activeElement : matches.call(this, selector);
+      });
+      act(() => target.focus());
+      expect([moving(teamRow()), moving(bot())]).toEqual([true, false]);
+      act(() => target.blur());
+      expect(moving(teamRow())).toBe(false);
+    });
+  }
+
+  it("moves the Bot that is working, but Reduce motion wins", async () => {
+    await open(false, ["c-nar"]);
+    await waitFor(() => expect(bot().getAttribute("data-bot-signal") ?? bot().outerHTML).toBe("working"), { timeout: 3000 });
+    expect([moving(bot()), moving(boss())]).toEqual([true, false]);
+    act(() => void setAppearance({ motion: "reduced" }));
+    expect(moving(bot())).toBe(false);
+    fireEvent.pointerEnter(boss());
+    expect(moving(boss())).toBe(false);
+    act(() => void setAppearance({ motion: "system" }));
+    expect([moving(bot()), moving(boss())]).toEqual([true, true]);
   });
 });
