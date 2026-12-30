@@ -288,6 +288,31 @@ class RealPipelineTests(unittest.TestCase):
         # Balasan `open` memuat skema tool (31e.8c2): jauh lebih besar daripada teks panduannya saja.
         self.assertGreater(record["tokens"] * 4, len(loader.text("guides/reminder")) + 1000)
 
+    def test_guide_mode_records_features_handled_without_open(self):
+        def stream(self, request):
+            yield Delta(parts=[
+                tool_call_part("progress", {"title": "x"}, "c1"),  # nama fitur = `open` (31e.7d)
+                tool_call_part("list_personal_reminders", {}, "c2"),  # tool fitur, argumen sah, tidak dideklarasikan
+                tool_call_part("use_tool", {"name": "session_search", "arguments": {"query": "kebun"}}, "c3"),
+                tool_call_part("use_tool", {"name": "send_message", "arguments": {}}, "c4"),  # argumen tidak sah
+            ])
+
+        needed = ["progress", "reminder", "session_search", "send_message"]
+        case = {"id": "g3", "group": "guide", "split": "score", "lang": "id", "guides": needed, "turns": ["halo"]}
+        self.addCleanup(db.close)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"GEMINI_API_KEY": "kunci-tiruan"}), \
+             mock.patch.object(GeminiAdapter, "stream", stream):
+            budget = cc.Budget(Path(tmp) / "records.jsonl", 20, 5.0)
+            with cc.pipeline(budget):
+                record = cc.pipeline_guide(SMALL, case, budget)
+        self.assertIsNone(record["error"], record)
+        self.assertEqual(record["opened"], ["progress"])
+        self.assertEqual(record["called"], {"reminder": False, "session_search": True})  # False = ditolak loop dulu
+        stored = [{"kind": "guide", "model": SMALL, "case": case["id"], "hash": cc._digest(case), **record}]
+        row = cc.guide_summary(stored, SMALL, [case])
+        self.assertEqual((row["loaded"], row["handled"], row["handled_refused"]), (1, 3, 1))
+        self.assertIn("| 3 dari 4 (1 ditolak dulu) |", "\n".join(cc.guide_report(stored, [SMALL], [case])))
+
     def test_guide_mode_makes_one_call_and_records_open(self):
         requests = []
 
