@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSidebarLayout } from "@/lib/sidebar-layout";
+import { clampTeams, TEAMS_MIN, teamsMin } from "@/lib/sidebar-split";
 import { TEAM_SIZE_DEFAULT, TEAM_SIZE_PRESETS, TEAM_SIZE_RANGE, teamSizePreset, teamSizeProps } from "@/lib/team-size";
 
 const parse = (saved: object) => parseSidebarLayout(JSON.stringify({ version: 1, ...saved }));
@@ -50,5 +51,18 @@ describe("team and bot size storage (38.2t)", () => {
     expect(sized["data-team-indent"]).toBeUndefined();
     expect(sized.style["--tl-bot-h"]).toBe("46px");
     expect((teamSizeProps({ botH: 30 }, 40) as { style: Record<string, string> }).style["--tl-bot-h"]).toBe("30px");
+  });
+});
+
+describe("38.2t + 38.2y: batas bawah Teams mengikuti ukuran baris", () => {
+  it("bawaan dan baris kecil tetap 128; baris besar menaikkan batas agar satu Team dan satu Bot muat", () => {
+    expect(teamsMin(undefined, undefined)).toBe(TEAMS_MIN);
+    expect(teamsMin({ teamH: 32, botH: 24 }, undefined)).toBe(TEAMS_MIN);
+    expect(teamsMin({ teamH: 56, botH: 52 }, undefined)).toBe(152);
+    expect(teamsMin({ botA: 40, botH: 24, teamH: 56 }, undefined)).toBe(145);
+  });
+  it("clampTeams memakai batas yang diberikan", () => {
+    expect(clampTeams(0, 600, 152)).toBe(152);
+    expect(clampTeams(0, 600)).toBe(TEAMS_MIN);
   });
 });

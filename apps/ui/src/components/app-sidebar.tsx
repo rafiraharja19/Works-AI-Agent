@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, CircleDollarSign, Ellipsis, Gauge, PanelLeftClose, PanelLeftOpen, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
@@ -12,6 +12,8 @@ import { useSidebarArrange } from "@/components/sidebar-arrange";
 import { ALERT_LABELS, ResourceButton, ResourcePopover, useMemoryAlert } from "@/components/resources/resource-button";
 import { PreviewRecents, PreviewTeams } from "@/components/sidebar-preview-sections";
 import { SidebarRecents } from "@/components/sidebar-recents";
+import { SidebarSplitter } from "@/components/sidebar-split";
+import { RECENTS_MIN, splitStyle, teamsMin } from "@/lib/sidebar-split";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PopoverAnchor } from "@/components/ui/popover";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -103,10 +105,10 @@ function useSidebarSections() {
 }
 
 /** Judul accordion (mockup 14b `.grp`: chevron + judul, `aria-expanded`); isi hanya dirender saat terbuka. */
-function SidebarSection({ id, title, open, onToggle, grow = false, action, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; action?: React.ReactNode; children: React.ReactNode }) {
+function SidebarSection({ id, title, open, onToggle, grow = false, style, action, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; style?: React.CSSProperties; action?: React.ReactNode; children: React.ReactNode }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <section data-sidebar-section={id} className={cn("flex flex-col", !open ? "shrink-0" : grow ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0")}>
+    <section data-sidebar-section={id} style={style} className={cn("flex flex-col", !open ? "shrink-0" : grow ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0")}>
       <div data-sidebar-item={id} draggable className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
         <UnstyledButton
           type="button"
@@ -255,7 +257,7 @@ function SidebarMore({ hidden, counts, rail, desktop, onSelect, onUsage, onCusto
   );
 }
 
-function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean; fold?: React.ReactNode }) {
+function NavContent({ pending, showSettings, onNavigate, rail = false, resizable = false, fold }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean; resizable?: boolean; fold?: React.ReactNode }) {
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
   const [sections, toggleSection] = useSidebarSections();
@@ -282,6 +284,10 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
   // Bawaan (Teams di atas Recents, tanpa baris di antaranya) punya dua area gulir; susunan lain digulir sebagai satu (36.11c).
   // 38.2w: Recents minimal min(isinya, max(min(240px,70%), tinggi − 458px)); 458 = judul Teams 38 + 420 batas lama. Sisanya milik Teams.
   const single = !rail && !["", "teams", "recents", "teams,recents"].includes(blocks.join());
+
+  // 38.2y: pembatas hanya saat Teams di atas Recents, keduanya terbuka, sebagai dua area gulir.
+  const split = resizable && !rail && blocks.join() === "teams,recents" && sections.teams && sections.recents;
+  const teamsShare = split ? layout.teamsShare : undefined;
 
   const startChat = () => {
     openNewChatWorkspaceTab();
@@ -371,6 +377,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
           key="teams"
           id="teams"
           title="Teams"
+          style={teamsShare === undefined ? undefined : splitStyle(teamsShare, teamsMin(layout.size, layout.row))}
           open={sections.teams}
           onToggle={toggleSection}
           action={
@@ -393,7 +400,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     }
     if (rail) return null;
     return (
-      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow={!single} action={foldFor("recents")}>
+      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow={!single} style={teamsShare === undefined ? undefined : splitStyle(1 - teamsShare, RECENTS_MIN)} action={foldFor("recents")}>
         <div className="-ml-2 -mr-0.5 flex min-h-0 flex-1 flex-col"><SidebarRecents inline={single} /></div>
       </SidebarSection>
     );
@@ -412,7 +419,13 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
         </>
       ) : (
         <div data-sidebar-scroll={single ? "" : undefined} className={cn("sidebar-scroll -mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto pl-2 pr-0.5", single && "[&>*]:shrink-0")}>
-          {blocks.map(renderBlock)}
+          {blocks.map((block, index) => (
+            // Pembatas jadi saudara kedua bagian; key tetap supaya bagian tidak dipasang ulang saat ia muncul.
+            <Fragment key={Array.isArray(block) ? block[0] : block}>
+              {split && index === 1 ? <SidebarSplitter share={teamsShare} min={teamsMin(layout.size, layout.row)} /> : null}
+              {renderBlock(block)}
+            </Fragment>
+          ))}
           {sections.recents ? null : <div className="flex-1" />}
         </div>
       )}
@@ -553,7 +566,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
             <PanelLeftOpen aria-hidden="true" />
           </IconButton>
         ) : null}
-        <NavContent pending={pending} showSettings={showSettings} rail={rail} fold={logo || rail ? undefined : collapseButton} />
+        <NavContent pending={pending} showSettings={showSettings} rail={rail} resizable fold={logo || rail ? undefined : collapseButton} />
         {rail ? null : (
           <div
             role="separator"

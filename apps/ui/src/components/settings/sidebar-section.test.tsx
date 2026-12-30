@@ -104,6 +104,16 @@ describe("Settings › Sidebar (36.11b)", () => {
     expect(readSidebarLayout()).toMatchObject({ vis: { tasks: "hide" }, logo: false });
   });
 
+  it("returns the Teams/Recents split to automatic on reset and previews no splitter (38.2y)", async () => {
+    undoSpy();
+    window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, teamsShare: 0.7 }));
+    render();
+    const reset = await screen.findByRole("button", { name: "Reset" });
+    expect((await screen.findByTestId("sidebar-preview")).querySelector("[data-sidebar-split]")).toBeNull();
+    fireEvent.click(reset);
+    expect(readSidebarLayout().teamsShare).toBeUndefined();
+  });
+
   it("previews the sidebar without adding anything to the tab order", async () => {
     window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, vis: { tasks: "hide" } }));
     render();

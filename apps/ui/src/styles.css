@@ -895,13 +895,14 @@ svg.lucide {
   top: 71%;
   animation-delay: calc(var(--duration-status-working) / -4);
 }
-.status-icon--approval svg {
+/* Yang digerakkan pembungkus HTML: transform pada <svg> tidak di-composite (main thread tiap frame). */
+.status-icon--approval .status-icon__glyph {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
 }
-.status-icon--question svg {
+.status-icon--question .status-icon__glyph {
   animation: status-tilt var(--duration-status-attention) ease-in-out infinite;
 }
-.status-icon--failed svg {
+.status-icon--failed .status-icon__glyph {
   animation: status-shake var(--duration-status-attention) ease-in-out infinite;
 }
 .status-icon--unread .status-icon__dot {
