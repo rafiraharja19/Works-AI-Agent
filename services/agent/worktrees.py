@@ -13,8 +13,9 @@ import os
 import re
 import secrets
 import subprocess
+import time
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Callable, Collection, Optional, Sequence
 
 import permissions
 
@@ -25,6 +26,7 @@ REF_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/@~^-]{0,99}$")
 GIT_TIMEOUT_SECONDS = 120
 MAX_DIFF_BYTES = 1024 * 1024
 MAX_WORKTREES = 8
+ORPHAN_MIN_AGE_SECONDS = 86400  # salinan yang baru dibuat belum tentu sudah dicatat
 HOOKS_OFF = "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null"
 # Berkas yang tidak boleh ikut digabung otomatis; pemanggil merge (15.12-e) menolak atau meminta kartu terpisah.
 SENSITIVE_PREFIXES = (".git/", ".github/workflows/", ".works-worktrees/")
@@ -94,8 +96,8 @@ def _ensure_container(repo: Path) -> Path:
     return container
 
 
-def create(folder: str, base_ref: str = "HEAD", runner: GitRunner = _git_runner) -> dict[str, Any]:
-    """Buat worktree baru dari ``base_ref`` (bawaan HEAD). Menolak repo tanpa commit atau dengan perubahan terlacak yang belum disimpan."""
+def create(folder: str, base_ref: str = "HEAD", runner: GitRunner = _git_runner, exempt: Collection[str] = ()) -> dict[str, Any]:
+    """Buat worktree baru dari ``base_ref`` (bawaan HEAD). Menolak repo tanpa commit atau dengan perubahan terlacak yang belum disimpan. ``exempt`` = id salinan yatim: tidak dihitung pada batas."""
     repo = _repo_root(folder, runner)
     if not isinstance(base_ref, str) or not REF_PATTERN.match(base_ref) or ".." in base_ref:
         raise WorktreeError("The base ref is not valid.")
@@ -108,7 +110,7 @@ def create(folder: str, base_ref: str = "HEAD", runner: GitRunner = _git_runner)
     dirty = _git(runner, repo, "status", "--porcelain", "--untracked-files=no")
     if dirty.returncode != 0 or _text(dirty):
         raise WorktreeError("The repository has uncommitted changes; commit or stash them first.")
-    if len(list_worktrees(folder, runner)) >= MAX_WORKTREES:
+    if sum(item["id"] not in exempt for item in list_worktrees(folder, runner)) >= MAX_WORKTREES:
         raise WorktreeError(f"At most {MAX_WORKTREES} agent worktrees can exist; remove one first.")
     container = _ensure_container(repo)
     worktree_id = secrets.token_hex(6)
@@ -151,11 +153,48 @@ def remove(folder: str, worktree_id: str, runner: GitRunner = _git_runner) -> bo
         raise WorktreeError("The worktree path is a link; remove it by hand.")
     if worktree_id not in {item["id"] for item in list_worktrees(folder, runner)}:
         return False
+    try:
+        _unlink_links(path)
+    except OSError:
+        raise WorktreeError("A link inside the worktree could not be removed; remove the worktree by hand.") from None
     removed = _git(runner, repo, "worktree", "remove", "--force", str(path))
     if removed.returncode != 0:
         raise WorktreeError("git could not remove the worktree.")
     _git(runner, repo, "branch", "-D", BRANCH_PREFIX + worktree_id)
     return True
+
+
+def _unlink_links(root: Path) -> None:
+    """Lepas symlink/junction di dalam salinan (tautannya saja) sebelum dihapus, supaya penghapusan tidak menjangkau targetnya."""
+    for current, dirs, files in os.walk(root):
+        for name in [*dirs, *files]:
+            entry = os.path.join(current, name)
+            if permissions.is_link_like(entry):
+                os.rmdir(entry) if os.name == "nt" and os.path.isdir(entry) else os.unlink(entry)
+                if name in dirs:
+                    dirs.remove(name)  # os.walk mengikuti junction
+
+
+def orphans(folder: str, known: Collection[str], runner: GitRunner = _git_runner) -> list[dict[str, str]]:
+    """Salinan buatan Works (nama folder = akhiran cabang) tanpa catatan run dan berumur lebih dari sehari. Hanya membaca; yang tidak pasti dilewati."""
+    repo = _repo_root(folder, runner)
+    found: list[dict[str, str]] = []
+    for item in list_worktrees(folder, runner):
+        path = _worktree_path(repo, item["id"])
+        if item["id"] in known or item["branch"] != BRANCH_PREFIX + item["id"]:
+            continue
+        if permissions.is_link_like(path) or permissions.is_link_like(path.parent) or os.path.normcase(os.path.realpath(path)) != os.path.normcase(os.path.realpath(item["path"])):
+            continue
+        try:
+            if time.time() - (path / ".git").stat().st_mtime < ORPHAN_MIN_AGE_SECONDS:
+                continue
+            _assert_worktree_belongs(repo, path, runner)
+        except (OSError, WorktreeError):
+            continue
+        base = _git(runner, repo, "merge-base", "HEAD", item["head"])
+        if base.returncode == 0:
+            found.append({"id": item["id"], "path": str(path), "branch": item["branch"], "base_commit": _text(base)})
+    return found
 
 
 def is_sensitive(relative_path: str) -> bool:
@@ -352,8 +391,6 @@ def github_repo(url: str) -> Optional[str]:
 
 def git_info(folder: str, runner: GitRunner = _git_runner) -> Optional[dict[str, Any]]:
     """Info git folder kerja (cabang, worktree, repo GitHub, cabang lokal, worktree); ``None`` bila bukan repo. Hanya membaca; cache 10 dtk per folder."""
-    import time
-
     key = os.path.normcase(os.path.abspath(folder))
     now = time.monotonic()
     hit = _info_cache.get(key)

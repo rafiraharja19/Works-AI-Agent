@@ -116,7 +116,7 @@ class FeedTests(RunCase):
     def test_old_finished_runs_are_hidden_from_the_feed_and_pruned_but_running_ones_stay(self):
         old_done, old_running = self.make("old"), self.make("older")
         runs.finish(old_done["id"], "completed")
-        db.execute("UPDATE agent_runs SET created_at = ? ", (ago(100),))
+        db.execute("UPDATE agent_runs SET created_at = ?, repo = ?", (ago(100), self.tmp.name))  # repo ada, salinan tidak
         self.assertEqual({item["id"] for item in activity.collect(now=NOW)["items"]}, {old_running["id"]})
         removed = retention.prune_tables(retention.get_settings(), NOW)
         self.assertEqual(removed["agent_runs"], 1)
