@@ -1,36 +1,32 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: **belum selesai, jangan di-PR** (lihat serah terima di bawah). Berikutnya 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: kode dan tes selesai, **bukti Electron dan PR belum** (lihat serah terima di bawah). Berikutnya 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
 
 ## 38.2b2 (gabungan perintah dan urutan kirim): serah terima
 
-Berhenti di batas 3 kali compact (tugas `task_887448ffbc7c`). Branch `gabungan-perintah` dari `origin/main` `33e13b02f`.
+Sesi 2 dari 3 selesai (tugas `task_cdf27d2f459b`). Branch `gabungan-perintah`, **belum ada PR**.
 
-**Commit:** `9be912e6a` tes merah (`composer-combine.test.tsx`, `chat-store-background.test.ts`); commit WIP sesudahnya berisi produksi yang sudah ditulis.
+**Jalur kirim tersambung:** tiap langkah (mode, model, tugas atau pesan) mengembalikan gagal; langkah berikutnya tidak jalan, isi kolom dan chip kembali, dan toast menyebut yang sudah diterapkan. 10 berkas produksi (batas 10; `chat-landing-state.tsx` hanya tipe prop).
 
-**Sudah ditulis (6 berkas produksi):** `composer-commands.ts` (tabel gabungan, `splitSettings`, `revealSettings`, `composerChips`, `menuItems`, `applyCommand`, `modelItems`, `emptyArg`), `composer-editor.tsx` (tempel, placeholder argumen, logo di chip), `composer-slash-menu.tsx` (daftar model, "Replaces"), `chat-mode-picker.tsx` (`AutoModeConfirm`), `chat-composer.tsx` (urutan kirim, pemulihan, konfirmasi Auto, kunci Bot, antrean), `styles.css`.
+**Tes lama yang diubah** (aturan "mode harus sendirian" dicabut):
+1. `composer-chip.test.tsx`: `/plan now` pindah dari daftar teks biasa ke harapan chip.
+2. `composer-chip.test.tsx`: tes `/auto now` kini mengharapkan chip (judul ikut diganti).
+3. `composer-skill-menu.test.tsx`: tes "Enter dan Tab saat semua baris redup" memakai `/learn /pd`, karena baris mode dan model kini aktif sesudah `/learn`.
 
-**WIP tidak aman dipakai:** pane belum mengembalikan `false` saat gagal, jadi composer menganggap gagal = berhasil. `/model` di New chat masih galat, tetapi pesannya tetap terkirim.
+**Review keamanan (`securitymaxxing:diff`):** satu temuan sedang, sudah diperbaiki dan diuji. New chat menelan kegagalan `PUT /api/work-mode/settings`, sehingga `/plan teks` bisa terkirim dengan mode terakhir (mungkin Auto). Sekarang pesan tidak dikirim; ini juga berlaku untuk mode dari pemilih mode di New chat. Full access tidak punya perintah. Tempel, jatuhkan, saran Tab, suara, draf artefak, `initialDraft`, dan `prefill` lewat `revealSettings`. Auto pertama kali dan kunci Bot sama dengan pemilih; chat Bot juga ditolak server (409). Diterima: `/auto` yang DIKETIK tanpa spasi lalu Enter sesudah menu ditutup tetap diterapkan.
 
-**Sisa produksi (3 berkas, total 9, batas 10):**
+**Uji mutasi:** tiap langkah kirim dirusak sebentar (22 mutasi: composer, pane, hook, store) dan semuanya membuat tes merah.
 
-1. `lib/chat-store.ts`: opsi `applied?: string` di `sendChatMessage`, diteruskan ke loop kirim. Catat `gotFrame`. Bila gagal (galat apa pun, bukan abort), `applied` ada, dan belum ada frame: batalkan seperti `rollbackRejectedUpload`, pesan `<galat bertipe atau "Your message was not sent."> Already applied: <applied>.` Bila `ensureConversation` gagal dan `applied` ada: isi `prefill` dengan `draft` dan beri tahu.
-2. `lib/use-works-chat.ts` `send`: `skills: skills?.names.length ? skills.names : undefined`, teruskan `applied: skills?.applied`.
-3. `components/chat-pane-content.tsx`: `runModel`, `runMode`, `runLearn`, `runCompact` mengembalikan `false` saat gagal (juga tipe prop `onModel`/`onMode`/`onLearn`/`onCompact`). New chat: `runModel` memilih dari `GET /api/models` lalu `setRuntimePendingModel` (atau `setPendingModel` tanpa `runtimeKey`); `runMode` memakai `setRuntimePendingMode(runtimeKey)`, selain itu `setLastMode`. `runMode` menu header dibiarkan.
+**Sisa sesi 3:**
+- Skrip Electron mesin palsu: urutan HTTP, gagal simpan mode, gagal model, gagal pesan, New chat dan chat lama, terang dan gelap, 1280x800 dan 720x600.
+- Gambar dan GIF di `docs/design/screenshots/gabungan-perintah/`, rencana dan `works-design.md`, PR, `ci-ok`. Jangan merge.
 
-**Tes:**
-- Sebelum implementasi: 30 gagal, 12 lulus. Sesudah implementasi **belum dijalankan**; lint belum; typecheck 1 galat yang diharapkan (`applied` belum ada di opsi `sendChatMessage`).
-- Usang karena aturan "mode harus sendirian" dicabut: `composer-chip.test.tsx` (`/plan now` di daftar teks biasa; tes `/auto now`). Periksa harapan redup mode/model di `composer-skill-menu.test.tsx`.
-- `rtk vitest` dari `apps/ui`, `--maxWorkers=2`; hasil JSON di `apps/ui/.vitest/json/output.json`.
+**Beda dari mockup (sejauh kode, belum dilihat di Electron):** alasan redup "Not available with /x"; menu di tengah pesan hanya skill; galat berupa toast (mockup tidak menggambarnya); chip model memakai `ProviderLogo`.
 
-**Sisa bukti:** skrip Electron mesin palsu (urutan HTTP, kegagalan model dan pesan, New chat dan chat lama, terang/gelap, 1280x800 dan 720x600), gambar dan GIF di `docs/design/screenshots/gabungan-perintah/`, `securitymaxxing:diff` butir 5 (tempel, suara, draf, Tab, konfirmasi Auto, kunci Bot), rencana dan `works-design.md`, PR, `ci-ok`. Jangan merge.
-
-**Beda dari mockup (sejauh kode):** alasan redup "Not available with /x"; menu di tengah pesan hanya skill; galat berupa toast (mockup tidak menggambarnya); chip model memakai `ProviderLogo`.
-
-**Usul pemecahan:** sesi 1 = tiga berkas sisa, tes hijau, typecheck, lint, `securitymaxxing:diff`; sesi 2 = Electron, gambar, dokumen, PR.
+`rtk vitest` dari `apps/ui`, `--maxWorkers=2`; hasil JSON di `apps/ui/.vitest/json/output.json`.
 
 ## 38.1 (daftar perintah)
 
