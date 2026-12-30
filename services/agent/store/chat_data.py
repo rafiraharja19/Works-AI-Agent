@@ -149,6 +149,27 @@ def check_work_folder_path(path: str) -> str:
     return real
 
 
+def recent_work_folders(limit: int = 20) -> list[dict]:
+    """38.2n: folder kerja percakapan (terbaru dulu, tanpa milik Bot) lalu folder izin readwrite, tanpa duplikat."""
+    import permissions
+    from store import audit
+
+    rows = db.rows("SELECT work_folder FROM conversations WHERE work_folder IS NOT NULL AND bot_id IS NULL ORDER BY updated_at DESC")
+    paths = [row["work_folder"] for row in rows] + [f["path"] for f in audit.list_folders() if f["access"] == "readwrite"]
+    unique: dict[str, str] = {}
+    for path in paths:
+        unique.setdefault(os.path.normcase(os.path.normpath(path)), path)
+    found: list[dict] = []
+    for path in unique.values():
+        if len(found) == limit:
+            break
+        real = permissions._original_case(path)  # ejaan asli (folder izin tersimpan huruf kecil); tidak menghubungi server
+        if real.startswith(("\\\\", "//")):  # juga folder lokal yang kini tautan ke komputer lain: jangan disentuh
+            continue
+        found.append({"path": real, "name": os.path.basename(real.rstrip("\\/")) or real, "missing": not os.path.isdir(real)})
+    return found
+
+
 def set_work_folder(conversation_id: str, path: str) -> Optional[str]:
     """Validasi lalu simpan folder kerja. ``None`` bila percakapan tidak ada. Rute HTTP melewati ``folder_gate`` dulu."""
     from store import audit
