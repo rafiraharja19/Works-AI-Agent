@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
-import { clampTeams, RECENTS_MIN, TEAMS_MIN } from "@/components/sidebar-split";
+import { clampTeams, RECENTS_MIN, TEAMS_MIN } from "@/lib/sidebar-split";
 import { parseSidebarLayout, readSidebarLayout, SIDEBAR_LAYOUT_KEY } from "@/lib/sidebar-layout";
 import { resetWorkspaceStore } from "@/lib/workspace";
 import { renderWithApp } from "@/test/render";

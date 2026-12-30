@@ -75,6 +75,7 @@ export const ARBITRARY_SIZES = {
   "size-[7px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
   "top-[5px]": "offset optik piksel eksak (sejajarkan dengan baris/ikon); di antara token spasi",
   "tracking-[0.04em]": "mengikuti ukuran font (em) sehingga ikut skala teks",
+  "w-[52px]": "pegangan pembatas Teams/Recents mendatar (38.2y), padanan h-[52px] pengubah lebar sidebar",
   "w-[120px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
   "w-[200px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
   "w-[210px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",

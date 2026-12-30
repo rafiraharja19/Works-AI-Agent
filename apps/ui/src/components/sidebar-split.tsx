@@ -1,20 +1,8 @@
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { readSidebarLayout, saveSidebarLayout } from "@/lib/sidebar-layout";
+import { clampTeams, RECENTS_MIN, splitStyle, TEAMS_MIN } from "@/lib/sidebar-split";
 
-/** 38.2y: batas bawah = judul + satu Team + satu Bot, dan judul + dua chat. */
-export const TEAMS_MIN = 128;
-export const RECENTS_MIN = 128;
 const KEY_STEP = 16;
-
-/** Jendela terlalu pendek untuk kedua batas: batas mengalah, masing-masing paling banyak separuh. */
-export function clampTeams(teams: number, total: number): number {
-  return Math.min(total - Math.min(RECENTS_MIN, total / 2), Math.max(Math.min(TEAMS_MIN, total / 2), teams));
-}
-
-/** Perbandingan lewat flex-grow berbasis 0, jadi ikut tinggi jendela tanpa JavaScript. */
-export function splitStyle(share: number, min: number): CSSProperties {
-  return { flex: `${share} 1 0px`, minHeight: `min(${min}px, 50%)` };
-}
 
 /** Pembatas di antara bagian sebelum (Teams) dan sesudahnya (Recents). `share` kosong = pembagian otomatis (38.2w). */
 export function SidebarSplitter({ share }: { share?: number }) {
