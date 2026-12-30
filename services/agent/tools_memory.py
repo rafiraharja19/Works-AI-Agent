@@ -16,6 +16,7 @@ from typing import Any, Iterator, Optional
 
 import agent_memory
 import run_context
+import tool_registry
 import untrusted
 from providers.tools import FunctionDeclaration, Tool
 from secret_redaction import redact_secrets
@@ -98,6 +99,7 @@ ABOUT_ME_UPDATE = FunctionDeclaration(
 
 MEMORY_TOOL = Tool(function_declarations=[MEMORY_SEARCH, MEMORY_SAVE, SESSION_SEARCH, ABOUT_ME_UPDATE])
 MEMORY_TOOL_NAMES = {"memory_search", "memory_save", "session_search", "about_me_update"}
+OWNER_ONLY_TOOLS = frozenset(tool_registry.marked("owner_only"))  # AB-07-01
 MAX_ABOUT_ME_EDITS_PER_TASK = 3
 _about_edits: "OrderedDict[str, int]" = OrderedDict()
 
@@ -281,7 +283,7 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             detail = {"team_id": scope_team_id, "bot_id": scope_bot_id} if scope_bot_id is not None else None
             _audit("session_search", "read", "allowed", f"{len(sessions)} percakapan", detail=detail)
             return untrusted.mark({"sessions": sessions}, "sessions"), None
-        if name in ("about_me_update", "memory_save") and run_context.current_origin() != run_context.ORIGIN_OWNER:
+        if name in OWNER_ONLY_TOOLS and run_context.current_origin() != run_context.ORIGIN_OWNER:
             _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01
             return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot save facts about the user."), None
         if name == "about_me_update":

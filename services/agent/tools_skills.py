@@ -21,6 +21,7 @@ import yaml
 
 import artifacts
 import run_context
+import tool_registry
 import skill_format
 import skill_requirements
 import skill_sandbox
@@ -152,6 +153,7 @@ FIND_SKILL = FunctionDeclaration(
 
 SKILL_TOOL = Tool(function_declarations=[USE_SKILL, FIND_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, RUN_SKILL_SCRIPT, *tool_authoring.DECLARATIONS, *tool_runtime.DECLARATIONS])
 SKILL_TOOL_NAMES = {"use_skill", "find_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script"} | tool_authoring.NAMES | tool_runtime.NAMES
+OWNER_ONLY_TOOLS = frozenset(tool_registry.marked("owner_only"))  # AB-07-01
 SIMILARITY_THRESHOLD = 0.5
 
 
@@ -188,7 +190,7 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 
     args = args if isinstance(args, dict) else {}
     policy = bot_policy.active_policy()
-    if policy is not None and name in ("use_skill", "run_skill_script"):
+    if policy is not None and name in bot_policy.SKILL_SCOPED_TOOLS:
         skill_req = str(args.get("name") or "").strip()
         if not skill_req or not policy.allows_skill(skill_req):
             _audit(name, "read", "blocked", f"bot_policy:{skill_req[:60]}")
@@ -243,7 +245,7 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         if name == "report_skill_outcome":
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
             return ({"ok": True} if ok else _error("not_found", "Skill not found.")), None
-        if name in ("propose_skill", "create_skill", "update_skill") and run_context.current_origin() != run_context.ORIGIN_OWNER:
+        if name in OWNER_ONLY_TOOLS and run_context.current_origin() != run_context.ORIGIN_OWNER:
             _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan skill
             return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose skills."), None
         if name == "propose_skill":

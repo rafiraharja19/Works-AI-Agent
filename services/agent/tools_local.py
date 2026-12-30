@@ -84,7 +84,7 @@ from tools_cards import (  # noqa: F401
     _outside_card, _run_outside,
 )
 from tools_secret_files import (  # noqa: F401
-    SECRET_CARD, SECRET_READS, SECRET_ACTIONS, _secret_once, secret_approved, _moves, _secret_card, _run_secret, MAX_SECRET_REFS, MIN_SECRET_CHARS, _SECRET_REF, _secret_env_name,
+    SECRET_CARD, SECRET_READS, SECRET_ACTIONS, SECRET_ELSEWHERE, _secret_once, secret_approved, _moves, _secret_card, _run_secret, MAX_SECRET_REFS, MIN_SECRET_CHARS, _SECRET_REF, _secret_env_name,
     _reserved_env_name, _check_secret_refs, _secret_values,
 )
 
@@ -424,7 +424,7 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 
 def secret_targets(name: str, args: dict[str, Any]) -> list[str]:
     """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama. ``run_shell`` dinilai di ``_prepare_shell``; ``write_file`` (hanya menimpa) di ``_prepare_write``."""
-    if name not in SECRET_ACTIONS or name in ("run_shell", "mcp_call", "write_file"):
+    if name not in SECRET_ACTIONS or name in SECRET_ELSEWHERE:
         return []
     paths = _paths_of(name, args) if name != "move_files" else [str(item.get(key) or "") for item in _moves(args) for key in ("from", "to")]
     return [path for path in paths if path and permissions_module.is_secret_path(path)]
