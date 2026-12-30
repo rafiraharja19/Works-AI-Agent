@@ -10,7 +10,8 @@ import uuid
 from typing import Any, Optional
 
 from secret_redaction import redact_secrets
-from store import db
+import worktrees
+from store import audit, db
 
 FINISHED = ("completed", "failed", "cancelled", "interrupted")
 TITLE_CHARS = 120
@@ -54,8 +55,6 @@ def adopt_orphans(repo: str) -> set[str]:
     """Buat ulang catatan untuk salinan yatim ``repo`` supaya muncul di daftar run dan bisa dihapus pemiliknya. Tidak menghapus apa pun.
 
     Mengembalikan id semua salinan berjenis itu (tidak dihitung pada batas salinan)."""
-    import worktrees
-
     with _adopt_lock:
         known = {row["worktree_id"] for row in db.rows("SELECT worktree_id FROM agent_runs")}
         for item in worktrees.orphans(repo, known):
@@ -70,9 +69,6 @@ def adopt_orphans(repo: str) -> set[str]:
 
 def adopt_all_orphans() -> int:
     """``adopt_orphans`` untuk setiap repo yang dikenal (folder ``readwrite`` dan repo catatan run)."""
-    import worktrees
-    from store import audit
-
     repos = {row["path"] for row in audit.list_folders() if row["access"] == "readwrite"} | {row["repo"] for row in db.rows("SELECT DISTINCT repo FROM agent_runs")}
     before = db.scalar("SELECT count(*) FROM agent_runs")
     for repo in {os.path.normcase(os.path.abspath(r)): r for r in repos}.values():

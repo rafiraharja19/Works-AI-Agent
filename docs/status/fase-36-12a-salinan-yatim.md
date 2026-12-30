@@ -20,6 +20,7 @@
 - Merah sebelum perbaikan: `test_orphan_copies` 12 tes, 9 gagal, 2 galat.
 - Hijau lewat `run_offline_tests.py -k`: orphan_copies 12, retention 11, worktrees 29, coding_agent 52, agent_runs_api 5, external_agents_api 6, docs_sync 4, repo_hygiene 10, route_inventory 3, checkpoints 16, data_sisa_21_7_9 16, usage 40, audit_35_9 17.
 - Suite penuh: diserahkan ke CI.
+- CI pertama (834611e07): 2 gagal, `test_import_cycles` (dua impor di dalam fungsi di `store/agent_runs.py`) dan `test_agent_runs.FeedTests` (repo palsu dianggap belum pasti). Diperbaiki; lokal import_cycles 3, agent_runs 12, activity 22, orphan_copies 12, retention 11, coding_agent 52 hijau.
 
 ### Tidak disapu aplikasi (dicatat saja)
 - Awalan milik pengujian dan skrip manual, mis. `works-test-data-`, `works-offline-tests-`, `works-live-*`, `works-audit-*`, `works-gerbang-`.
