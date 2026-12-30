@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useContext } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
@@ -31,7 +32,10 @@ import {
   subscribeArtifactDraft,
   type ArtifactDraft,
 } from "@/lib/chat-foundation/artifact-draft";
-import { availableCommands, commandLabel, composerChip, filterCommands } from "@/lib/composer-commands";
+import { availableCommands, composerChips, menuItems, menuQuery, outgoingText, type ChosenSkills, type MenuItem } from "@/lib/composer-commands";
+import { ComposerSlashMenu } from "@/components/composer-slash-menu";
+import { localSource } from "@/lib/files/sources/local";
+import { skillsApi } from "@/lib/knowledge-api";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
 import { ModelPicker } from "@/components/model-picker";
@@ -226,7 +230,8 @@ export function ChatComposer({
   onStop?: () => void;
   attachments: ChatAttachment[];
   prefill: string | null;
-  onSend: (text: string) => Promise<boolean>;
+  /** `skills`: skill yang dipilih sebagai chip (38.2b1); `draft` mengembalikan kolom bila server menolaknya. */
+  onSend: (text: string, skills?: ChosenSkills) => Promise<boolean>;
   /** `side`: composer jendela Side Chat (R6); tanpa menu slash, lampiran lewat `onAttachFiles`/`onRemoveAttachment`. */
   variant?: "chat" | "landing" | "side";
   placeholder?: string;
@@ -251,9 +256,9 @@ export function ChatComposer({
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onLearn?: (source?: string) => Promise<void>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onGoal?: (command: GoalCommand) => Promise<void>;
+  onGoal?: (command: GoalCommand, skills?: string[]) => Promise<void | boolean>;
   /** 15.5-f: perintah `/bg <tugas>` (sesi latar); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onBackground?: (instruction?: string) => Promise<void>;
+  onBackground?: (instruction?: string, skills?: string[]) => Promise<void | boolean>;
   /** 18.6: perintah `/plan`, `/manual`, `/auto` (mode pengerjaan); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onMode?: (mode: WorkMode) => Promise<void>;
   /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
@@ -299,7 +304,8 @@ export function ChatComposer({
       window.removeEventListener("resize", measure);
     };
   }, [variant]);
-  const [showSlashMenu, setShowSlashMenu] = useState(false);
+  /** Posisi `/kata` yang sedang diketik; `null` = menu tertutup. */
+  const [slash, setSlash] = useState<{ start: number; caret: number } | null>(null);
   const [activeSlash, setActiveSlash] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<ComposerEditorHandle>(null);
@@ -343,7 +349,7 @@ export function ChatComposer({
     if (draft.scope !== getChatDraftScope(runtimeKey)) return;
     insertedArtifactDraft.current = draft;
     updateInput(draft.text);
-    setShowSlashMenu(false);
+    setSlash(null);
     setArtifactHint(true);
     window.setTimeout(() => editorRef.current?.focus(), 0);
   };
@@ -356,7 +362,7 @@ export function ChatComposer({
         else {
           insertedArtifactDraft.current = draft;
           updateInput(draft.text);
-          setShowSlashMenu(false);
+          setSlash(null);
           setArtifactHint(true);
           window.setTimeout(() => editorRef.current?.focus(), 0);
         }
@@ -470,15 +476,23 @@ export function ChatComposer({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [autoFocusKey, isActivePane]);
-  const commands = availableCommands(
-    { btw: onSideChat, compact: onCompact, model: onModel, learn: onLearn, goal: onGoal, bg: onBackground, plan: onMode, manual: onMode, auto: onMode },
-    { plugins: pluginCommands, remote: isRemoteBrowser() },
-  );
-  const filtered = filterCommands(commands, input);
+  const navigate = useNavigate();
+  const hasMenu = variant !== "side";
   // Saat menjawab kartu, teks terkirim apa adanya: tidak ada perintah, tidak ada chip.
-  const chip = answerTarget ? null : composerChip(input, commands);
-  // Tanpa hasil tidak ada kotak menu (38.1).
-  const menuOpen = showSlashMenu && filtered.length > 0;
+  const skillList = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list, enabled: hasMenu && !answerTarget && input.includes("/") }).data;
+  const commands = availableCommands(
+    {
+      btw: onSideChat, compact: onCompact, model: onModel, learn: onLearn, goal: onGoal, bg: onBackground, plan: onMode, manual: onMode, auto: onMode,
+      // Item Works membuka fiturnya; "New document" belum punya fitur tujuan sehingga tidak ditampilkan.
+      "add-files": hasMenu, usage: hasMenu, "schedule-task": hasMenu,
+    },
+    { plugins: pluginCommands, skills: hasMenu ? skillList?.filter((skill) => skill.enabled && !skill.tampered) : [], remote: isRemoteBrowser() },
+  );
+  const chips = answerTarget ? [] : composerChips(input, commands);
+  const query = slash && !answerTarget ? menuQuery(input, slash.caret) : null;
+  const menuOpen = query !== null && query.start === slash!.start;
+  const items = menuOpen ? menuItems(commands, input, query) : [];
+  const activeIndex = items[activeSlash] && !items[activeSlash].disabled ? activeSlash : items.findIndex((item) => !item.disabled);
   useShortcut("escape", () => onStop?.(), {
     enabled: isActivePane && canStop && !menuOpen,
     allowInInput: true,
@@ -491,18 +505,20 @@ export function ChatComposer({
   const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
   const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
-  const selectCommand = (command = filtered[activeSlash]) => {
-    if (!command) return;
-    if (command.insertText === undefined) {
-      // Perintah nyata (bukan teks sisipan): jalankan dan kosongkan komposer.
-      updateInput("");
-      setShowSlashMenu(false);
-      if (command.id === "btw") onSideChat?.();
-      return;
-    }
-    updateInput(command.insertText);
-    setShowSlashMenu(false);
+  const selectItem = ({ command, disabled }: MenuItem) => {
+    if (disabled || !slash) return;
+    const insert = command.insertText ?? "";
+    let rest = input.slice(slash.caret);
+    if (insert.endsWith(" ") && rest.startsWith(" ")) rest = rest.slice(1);
+    setSlash(null);
+    pendingCaretRef.current = slash.start + insert.length;
+    updateInput(input.slice(0, slash.start) + insert + rest);
     editorRef.current?.focus();
+    // Perintah nyata dan item Works (bukan teks sisipan) dijalankan langsung.
+    if (command.id === "btw") onSideChat?.();
+    if (command.id === "add-files") void localSource.pick({ accept: CHAT_ATTACHMENT_ACCEPT, multiple: true }).then((files) => files.length && addFiles(files));
+    if (command.id === "usage") void navigate({ to: "/settings", search: { section: "usage" } });
+    if (command.id === "schedule-task") void navigate({ to: "/tasks/$kind/$id", params: { kind: "job", id: "new" } });
   };
   const submit = async (overrideText?: string) => {
     const sent = await submitMessage(overrideText);
@@ -514,12 +530,15 @@ export function ChatComposer({
     }
   };
   const submitMessage = async (overrideText?: string): Promise<boolean> => {
-    const value = (overrideText ?? inputRef.current).trim();
+    const draft = overrideText ?? inputRef.current;
+    const sent = outgoingText(draft, answerTarget ? [] : composerChips(draft, commands));
+    const value = sent.text;
+    const skills = sent.skills.length ? sent.skills : null;
     if (answerTarget && value) {
       // Teks yang akan terkirim sebagai pesan membawa lampirannya: tunggu sampai lampiran siap.
       if (answerTarget.sendsMessage && (blocked || compressing)) return false;
       updateInput("");
-      setShowSlashMenu(false);
+      setSlash(null);
       await answerTarget.onAnswer(answerTarget.sendsMessage ? withPinNotes(value, attachments.map((attachment) => attachment.file)) : value);
       return true;
     }
@@ -531,11 +550,16 @@ export function ChatComposer({
         await onCompact(busyCompact.focus);
         return false;
       }
+      // Antrean dan catatan giliran hanya menerima teks: skill tidak boleh hilang diam-diam.
+      if (skills && onQueue) {
+        notify.error("Skills can't be added to a queued message. Send it when this answer is done.");
+        return false;
+      }
       // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
       if (onQueue && value && !value.startsWith("/") && !attachments.length) {
         onQueue(value);
         updateInput("");
-        setShowSlashMenu(false);
+        setSlash(null);
         return true;
       }
       return false;
@@ -543,7 +567,7 @@ export function ChatComposer({
     updateInput("");
     insertedArtifactDraft.current = null;
     setArtifactHint(false);
-    setShowSlashMenu(false);
+    setSlash(null);
     const compact = onCompact ? parseCompactCommand(value) : null;
     if (compact && onCompact) {
       await onCompact(compact.focus);
@@ -561,20 +585,24 @@ export function ChatComposer({
     }
     const bgCommand = onBackground ? parseBgCommand(value) : null;
     if (bgCommand && onBackground) {
-      await onBackground(bgCommand.instruction);
-      return true;
+      const started = skills ? await onBackground(bgCommand.instruction, skills) : await onBackground(bgCommand.instruction);
+      if (started === false) updateInput(draft);
+      return started !== false;
     }
     const goalCommand = onGoal ? parseGoalCommand(value) : null;
     if (goalCommand && onGoal) {
-      await onGoal(goalCommand);
-      return true;
+      const saved = skills ? await onGoal(goalCommand, skills) : await onGoal(goalCommand);
+      if (saved === false) updateInput(draft);
+      return saved !== false;
     }
     const learnCommand = onLearn ? parseLearnCommand(value) : null;
     if (learnCommand && onLearn) {
       await onLearn(learnCommand.source);
       return true;
     }
-    await onSend(withPinNotes(value, attachments.map((attachment) => attachment.file)));
+    const message = withPinNotes(value, attachments.map((attachment) => attachment.file));
+    if (skills) await onSend(message, { names: skills, draft });
+    else await onSend(message);
     return true;
   };
   const handleChange = ({ value, caret, typedSpace }: ComposerChange) => {
@@ -586,31 +614,38 @@ export function ChatComposer({
       setFocused(true);
       setJustSent(false);
     }
-    setShowSlashMenu(variant !== "side" && next.startsWith("/"));
+    const at = hasMenu ? menuQuery(next, detected?.caret ?? caret) : null;
+    setSlash(at ? { start: at.start, caret: detected?.caret ?? caret } : null);
     setActiveSlash(0);
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (menuOpen) {
+    if (menuOpen && !event.nativeEvent.isComposing) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        setActiveSlash((current) =>
-          event.key === "ArrowDown"
-            ? (current + 1) % filtered.length
-            : (current - 1 + filtered.length) % filtered.length,
-        );
+        const step = event.key === "ArrowDown" ? 1 : items.length - 1;
+        for (let offset = 1; offset <= items.length; offset += 1) {
+          const index = (Math.max(activeIndex, 0) + step * offset) % items.length;
+          if (!items[index]!.disabled) {
+            setActiveSlash(index);
+            break;
+          }
+        }
         return;
       }
       if (event.key === "Escape") {
         event.preventDefault();
-        setShowSlashMenu(false);
+        setSlash(null);
         return;
       }
-      if (event.key === "Enter" && !event.shiftKey) {
+      // Tanpa hasil, Enter dan Tab bekerja seperti biasa; bila semua baris redup, tidak terjadi apa-apa.
+      if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && items.length > 0) {
         event.preventDefault();
-        selectCommand();
+        if (activeIndex >= 0) selectItem(items[activeIndex]!);
         return;
       }
     }
+    // Caret berpindah tanpa mengetik: kata pencarian tidak lagi berlaku.
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) setSlash(null);
     if (!event.nativeEvent.isComposing && event.keyCode !== 229) {
       if (ghostText) {
         if ((event.key === "Tab" || event.key === "ArrowRight") && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -982,33 +1017,7 @@ export function ChatComposer({
         className="max-w-[calc(var(--chat-column-width)*0.7)] data-[compact=false]:max-w-(--chat-column-width) composer-shell @container/composer relative z-(--z-raised) mx-auto w-full rounded-composer border-hairline-strong bg-composer text-composer-foreground"
       >
         {menuOpen && (
-          <div
-            id={slashMenuId}
-            role="listbox"
-            aria-label="Type / for quick commands"
-            aria-activedescendant={
-              filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
-            }
-            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border-hairline bg-surface p-1.5 shadow-popover"
-          >
-            {filtered.map((command, index) => (
-              <UnstyledButton
-                id={`${slashMenuId}-option-${index}`}
-                key={command.id}
-                type="button"
-                role="option"
-                aria-selected={index === activeSlash}
-                onMouseEnter={() => setActiveSlash(index)}
-                onClick={() => selectCommand(command)}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent-soft" : "hover:bg-accent-soft"}`}
-              >
-                <span className="font-mono text-accent-link" aria-hidden>
-                  /
-                </span>
-                {commandLabel(command)}
-              </UnstyledButton>
-            ))}
-          </div>
+          <ComposerSlashMenu id={slashMenuId} items={items} active={activeIndex} grouped={!query.query} onHover={setActiveSlash} onSelect={selectItem} />
         )}
         <form
           onSubmit={(event) => {
@@ -1084,7 +1093,7 @@ export function ChatComposer({
                   An artifact suggested this message; press Send to send it.
                 </p>
               )}
-              <div className="relative grid grid-cols-[minmax(0,1fr)] pb-1">
+              <div className="relative grid grid-cols-[minmax(0,1fr)] pb-1" onMouseDown={() => setSlash(null)}>
                 <ComposerEditor
                   ref={editorRef}
                   value={input}
@@ -1094,13 +1103,12 @@ export function ChatComposer({
                   placeholder={ghostText ? "" : placeholderText}
                   aria-describedby={ghostText ? suggestionId : undefined}
                   linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
-                  chip={chip}
-                  chipIcon={chip ? <chip.command.icon aria-hidden /> : null}
+                  chips={chips}
                   aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
                   aria-controls={menuOpen ? slashMenuId : undefined}
                   aria-expanded={menuOpen}
                   aria-activedescendant={
-                    menuOpen && filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
+                    menuOpen && activeIndex >= 0 ? `${slashMenuId}-option-${activeIndex}` : undefined
                   }
                   className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left [grid-area:1/1]"
                   style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}

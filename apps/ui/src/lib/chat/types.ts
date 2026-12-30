@@ -133,6 +133,8 @@ export type LastRequest = {
   prompt: string;
   fileReferences: string[];
   attachments: ChatAttachment[];
+  skills?: string[];
+  draft?: string;
 };
 
 export type ActiveQuestion = {

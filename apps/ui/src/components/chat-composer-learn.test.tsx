@@ -27,6 +27,8 @@ async function setup(onLearn?: (source?: string) => Promise<void>) {
 
 function type(editor: HTMLElement, text: string) {
   editor.textContent = text;
+  window.getSelection()!.selectAllChildren(editor);
+  window.getSelection()!.collapseToEnd(); // caret di ujung, seperti mengetik
   fireEvent.input(editor);
 }
 
@@ -34,11 +36,11 @@ describe("/learn in the composer", () => {
   it("offers the command only when the composer can handle it", async () => {
     const withHandler = await setup(async () => undefined);
     type(withHandler.editor, "/");
-    expect(await screen.findByText(/\/learn: learn a skill from a folder or web page/)).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /learn\s*learn a skill from a folder or web page/ })).toBeTruthy();
     cleanup();
     const without = await setup();
     type(without.editor, "/");
-    expect(screen.queryByText(/\/learn: learn a skill/)).toBeNull();
+    expect(screen.queryByRole("option", { name: /learn\s*learn a skill/ })).toBeNull();
   });
 
   it("runs the command with the source instead of sending it as a message", async () => {

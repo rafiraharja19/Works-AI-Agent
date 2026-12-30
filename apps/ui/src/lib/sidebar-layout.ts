@@ -3,6 +3,7 @@ import { isToday, isYesterday, subDays } from "date-fns";
 import { Brain, History, Inbox, ListChecks, Plus, Search, UsersRound, Wrench } from "lucide-react";
 import { CHANNEL_FILTERS, channelOf, groupByChannel, type ChannelGroup } from "@/lib/conversation-channels";
 import type { ConversationRow } from "@/lib/conversations";
+import { parseTeamSize, type TeamSize } from "@/lib/team-size";
 
 /**
  * Susunan sidebar yang bisa diatur (36.11a, docs/design/rencana-sidebar-kustom.md): satu daftar item dan penyimpanannya.
@@ -35,10 +36,11 @@ export type SidebarLayout = {
   row?: 28 | 40;
   logo?: false;
   counts?: false;
-  /** Teams (36.11c, SB-7). Kosong = urutan sendiri, pesan terakhir tampil, semua Team tampil. */
+  /** Teams (36.11c, SB-7). Kosong = urutan sendiri, semua Team tampil. */
   teamSort?: "needs" | "recent" | "name";
-  teamPreview?: false;
   teamHideQuiet?: true;
+  /** Ukuran baris Team dan Bot (38.2t): hanya nilai bukan bawaan. */
+  size?: Partial<TeamSize>;
   /** Recents (36.11c, SB-8). Kosong = grup tanggal, semua chat, Starred dan saringan kanal tampil. */
   chatGroup?: "none";
   chatLimit?: 5 | 20;
@@ -81,12 +83,15 @@ export function parseSidebarLayout(raw: string | null): SidebarLayout {
   if (saved.logo === false) layout.logo = false;
   if (saved.counts === false) layout.counts = false;
   if (saved.teamSort === "needs" || saved.teamSort === "recent" || saved.teamSort === "name") layout.teamSort = saved.teamSort;
-  if (saved.teamPreview === false) layout.teamPreview = false;
   if (saved.teamHideQuiet === true) layout.teamHideQuiet = true;
   if (saved.chatGroup === "none") layout.chatGroup = "none";
   if (saved.chatLimit === 5 || saved.chatLimit === 20) layout.chatLimit = saved.chatLimit;
   if (saved.starred === false) layout.starred = false;
   if (saved.channelFilter === false) layout.channelFilter = false;
+  // Sakelar "Show last message" lama (36.11c) = posisi "Hidden".
+  const stored = isRecord(saved.size) ? saved.size : {};
+  const size = parseTeamSize(saved.teamPreview === false ? { sub: "none", ...stored } : stored);
+  if (size) layout.size = size;
   if (typeof saved.teamsShare === "number" && saved.teamsShare > 0 && saved.teamsShare < 1) layout.teamsShare = saved.teamsShare;
   return layout;
 }

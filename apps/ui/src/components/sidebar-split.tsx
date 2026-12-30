@@ -5,7 +5,7 @@ import { clampTeams, RECENTS_MIN, splitStyle, TEAMS_MIN } from "@/lib/sidebar-sp
 const KEY_STEP = 16;
 
 /** Pembatas di antara bagian sebelum (Teams) dan sesudahnya (Recents). `share` kosong = pembagian otomatis (38.2w). */
-export function SidebarSplitter({ share }: { share?: number }) {
+export function SidebarSplitter({ share, min = TEAMS_MIN }: { share?: number; min?: number }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; teams: number; total: number; next?: number } | null>(null);
@@ -48,10 +48,10 @@ export function SidebarSplitter({ share }: { share?: number }) {
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const start = drag.current;
     if (!start || !start.total || (start.next === undefined && event.clientY === start.y)) return;
-    start.next = clampTeams(start.teams + event.clientY - start.y, start.total);
+    start.next = clampTeams(start.teams + event.clientY - start.y, start.total, min);
     const value = start.next / start.total;
     const [teams, recents] = sections();
-    if (teams) Object.assign(teams.style, splitStyle(value, TEAMS_MIN));
+    if (teams) Object.assign(teams.style, splitStyle(value, min));
     if (recents) Object.assign(recents.style, splitStyle(1 - value, RECENTS_MIN));
     describe(value, false);
   };
@@ -70,7 +70,7 @@ export function SidebarSplitter({ share }: { share?: number }) {
     const next = { ArrowUp: teams - KEY_STEP, ArrowDown: teams + KEY_STEP, Home: 0, End: total }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    commit(clampTeams(next, total), total);
+    commit(clampTeams(next, total, min), total);
   };
 
   return (

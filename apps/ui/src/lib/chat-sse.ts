@@ -296,6 +296,8 @@ export function parseSseChunks(buffer: string): { frames: SseFrame[]; rest: stri
 export type StreamChatOptions = {
   regenerateOf?: string;
   editOf?: string;
+  /** Nama skill pilihan pemilik (38.1b). */
+  skills?: string[];
   message: string;
   conversationId: string | null;
   incognito: boolean;
@@ -500,7 +502,15 @@ export class ChatWorkFolderError extends Error {
   }
 }
 
-/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan atau percakapan sibuk; selain itu galat umum. */
+/** Server menolak `skills` pilihan (38.1b); pesan tidak diproses. */
+export class ChatSkillError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChatSkillError";
+  }
+}
+
+/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan, skill, atau percakapan sibuk; selain itu galat umum. */
 async function throwForFailedResponse(res: Response): Promise<never> {
   let detail: unknown;
   try {
@@ -511,6 +521,7 @@ async function throwForFailedResponse(res: Response): Promise<never> {
   if (detail && typeof detail === "object") {
     const d = detail as { code?: unknown; message?: unknown; filename?: unknown };
     if (typeof d.code === "string" && /^(work_)?folder_/.test(d.code)) throw new ChatWorkFolderError(typeof d.message === "string" ? d.message : "That folder cannot be used.");
+    if (typeof d.code === "string" && /^skills?_/.test(d.code)) throw new ChatSkillError(typeof d.message === "string" ? d.message : "That skill cannot be used.");
     if (d.code === "conversation_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "The previous answer is still running.");
     if (d.code === "side_chat_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "This side chat is already running a response. Wait for it to finish, or stop it, before sending another message.");
     if (typeof d.code === "string" && UPLOAD_ERROR_CODES.includes(d.code)) {
@@ -533,6 +544,7 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
   if (options.regenerateOf) body.append("regenerate_of", options.regenerateOf);
   if (options.editOf) body.append("edit_of", options.editOf);
   body.append("message", options.message);
+  for (const name of options.skills ?? []) body.append("skills", name);
   body.append("user_name", options.userName);
   if (options.conversationId) body.append("conversation_id", options.conversationId);
   if (options.model && !options.conversationId && !options.incognito) body.append("model", options.model);
