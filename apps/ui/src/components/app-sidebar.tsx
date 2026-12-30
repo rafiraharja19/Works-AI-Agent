@@ -395,7 +395,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     if (rail) return null;
     return (
       <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow={!single} action={foldFor("recents")}>
-        <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents inline={single} /></div>
+        <div className="-ml-2 -mr-0.5 flex min-h-0 flex-1 flex-col"><SidebarRecents inline={single} /></div>
       </SidebarSection>
     );
   };
