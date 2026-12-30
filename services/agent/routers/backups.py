@@ -17,7 +17,7 @@ from store.maintenance import RestoreError, restore_database
 
 router = APIRouter()
 
-NAME_PATTERN = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-pre-migrate-v\d+)?\.(db|zip)$")
+NAME_PATTERN = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-before-compact|-pre-migrate-v\d+)?\.(db|zip)$")
 
 
 def backups_dir() -> Path:

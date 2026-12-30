@@ -68,7 +68,7 @@ Urutan: `36.12a 🔒 → 36.12b → 36.12c 🔒 (bagian 1, lalu bagian 2) → 36
 | 36.12a 🔒 | **Perbaikan bug.** Catatan tugas tidak dihapus selama salinannya ada; salinan yatim bisa dihapus; semua awalan folder sementara milik aplikasi disapu | Tugas baru tidak lagi tertolak karena salinan yatim |
 | 36.12b | **Pemindai dan status**, hanya membaca, berjalan di latar | Setiap aturan di bagian 3 punya tes; yang tidak dikenal = Keep |
 | 36.12c 🔒 bagian 1 | **Pembersih**: pemeriksaan ulang, Recycle Bin, audit ([status](../status/fase-36-12c-pembersih.md)) | Junction ke luar folder tidak pernah ikut terhapus |
-| 36.12c 🔒 bagian 2 | **Pemadatan basis data** | Isi basis data utuh setelah dipadatkan |
+| 36.12c 🔒 bagian 2 | **Pemadatan basis data** ([status](../status/fase-36-12c2-pemadatan.md)) | Isi basis data utuh setelah dipadatkan |
 | 36.12d | **UI** sesuai mockup | Gelap, terang, 1280 dan 720 px; bisa dipakai penuh dengan keyboard |
 | 36.12e | **Pembersihan otomatis** | Tidak pernah menyentuh "Check first" |
 | 36.12f | **Audit** | Temuan tinggi ditutup |
@@ -80,7 +80,7 @@ Urutan: `36.12a 🔒 → 36.12b → 36.12c 🔒 (bagian 1, lalu bagian 2) → 36
 ## 6. Belum terverifikasi
 
 1. Folder Edge mana saja yang aman dihapus. `component_crx_cache`, `ProvenanceData`, dan `BrowserMetrics` dinilai dari namanya; 36.12b mengujinya dengan memeriksa bahwa login tetap ada.
-2. Berapa ruang yang kembali dari pemadatan basis data, dan berapa lama prosesnya.
+2. Berapa ruang yang kembali dari pemadatan basis data milik pemilik (lama proses sudah diukur pada data buatan, lihat status 36.12c2).
 3. Apakah Ollama melaporkan kapan sebuah model terakhir dipakai. Bila tidak, dipakai catatan pemakaian Works.
 4. Berapa bagian dari 2.218 folder sementara yang dibuat aplikasi, bukan pengujian.
 
