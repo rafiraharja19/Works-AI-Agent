@@ -206,6 +206,7 @@
   --duration-composer: 180ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-linear: linear;
   /* L7.2: `transition-colors`/`transition-opacity` tanpa durasi eksplisit memakai token, bukan 150 ms + kurva bawaan Tailwind. */
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
@@ -883,7 +884,7 @@ svg.lucide {
   height: 17%;
   border-radius: var(--radius-full);
   background: currentColor;
-  animation: status-slide var(--duration-status-working) linear infinite;
+  animation: status-slide var(--duration-status-working) var(--ease-linear) infinite;
 }
 .status-icon__bars > span:nth-child(2) {
   top: 41.5%;

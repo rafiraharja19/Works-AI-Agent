@@ -31,7 +31,7 @@ describe("StatusIcon (36.0h)", () => {
     expect(bars?.children).toHaveLength(3);
     expect(css).toMatch(/\.status-icon--working \{\s*color: var\(--status-success-text\);/);
     expect(css).toMatch(/\.status-icon__bars > span \{[^}]*left: 15%;\s*width: 70%;\s*height: 17%;/);
-    expect(css).toContain("animation: status-slide var(--duration-status-working) linear infinite;");
+    expect(css).toContain("animation: status-slide var(--duration-status-working) var(--ease-linear) infinite;");
     expect(css).toContain("--duration-status-working: 900ms");
     expect(css).not.toMatch(/status-icon__ring|status-spin/);
   });
