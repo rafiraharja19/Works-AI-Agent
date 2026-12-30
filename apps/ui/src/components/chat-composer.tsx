@@ -4,7 +4,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { ChatModePicker } from "@/components/chat-mode-picker";
+import { AutoModeConfirm, ChatModePicker } from "@/components/chat-mode-picker";
+import { useChatMode } from "@/lib/full-access";
+import { providerGroupLabel } from "@/components/provider-logo";
 import { useShortcut } from "@/hooks/use-shortcut";
 import {
   consumePrefillAppend,
@@ -32,14 +34,14 @@ import {
   subscribeArtifactDraft,
   type ArtifactDraft,
 } from "@/lib/chat-foundation/artifact-draft";
-import { availableCommands, composerChips, menuItems, menuQuery, outgoingText, type ChosenSkills, type MenuItem } from "@/lib/composer-commands";
+import { applyCommand, availableCommands, COMPOSER_COMMANDS, composerChips, emptyArg, menuItems, menuQuery, modelItems, modelQuery, outgoingText, revealSettings, splitSettings, type ChosenSkills, type MenuItem } from "@/lib/composer-commands";
 import { ComposerSlashMenu } from "@/components/composer-slash-menu";
 import { localSource } from "@/lib/files/sources/local";
 import { skillsApi } from "@/lib/knowledge-api";
 import { parseCompactCommand } from "@/lib/compact-command";
-import { parseModelCommand } from "@/lib/model-command";
+import { getConversationModel, parseModelCommand, resolveModelArg, type SelectableModel } from "@/lib/model-command";
 import { ModelPicker } from "@/components/model-picker";
-import { parseModeCommand, type WorkMode } from "@/lib/work-mode";
+import { autoWarningSeen, markAutoWarningSeen, MODE_LABEL, type WorkMode } from "@/lib/work-mode";
 import { parseLearnCommand } from "@/lib/learn-command";
 import { parseGoalCommand, type GoalCommand } from "@/lib/goal-command";
 import { parseBgCommand } from "@/lib/bg-command";
@@ -61,6 +63,9 @@ import { cn } from "@/lib/utils";
 import { AttachmentAnnotator } from "@/components/chat-attachment-annotator";
 import { withPinNotes } from "@/lib/image-pins";
 import { SplitPanesContext } from "@/lib/workspace/split-panes";
+
+/** Teks yang datang bukan dari ketikan: setelan di dalamnya harus tampil sebagai chip sebelum dikirim (38.2b2). */
+const reveal = (text: string) => revealSettings(text, COMPOSER_COMMANDS);
 
 export const VOICE_SETTINGS_STORAGE_KEY = "works.voiceSettings";
 const VOICE_SETTINGS_EVENT = "works:voice-settings-change";
@@ -246,21 +251,21 @@ export function ChatComposer({
   /** Phase 308: perintah slash `/btw` (membuka Side Chat); tanpa prop ini perintahnya tidak muncul. */
   onSideChat?: () => void;
   /** 15.3-c: perintah `/compact [fokus]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onCompact?: (focus?: string) => Promise<void>;
+  onCompact?: (focus?: string) => Promise<void | boolean>;
   /** 15.3-d: perintah `/model [nama]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onModel?: (arg?: string) => Promise<void>;
+  onModel?: (arg?: string) => Promise<void | boolean>;
   /** 14b.10a-2: id percakapan untuk pemilih model di bilah composer; `undefined` = pemilih tidak ditampilkan (incognito), `null` = belum ada percakapan (dinonaktifkan). */
   modelConversationId?: string | null;
   /** 14b.10a-R: id percakapan untuk pemilih mode Manual/Plan/Auto di baris kontrol; `undefined` = disembunyikan (incognito), `null` = percakapan baru. */
   modeConversationId?: string | null;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onLearn?: (source?: string) => Promise<void>;
+  onLearn?: (source?: string) => Promise<void | boolean>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onGoal?: (command: GoalCommand, skills?: string[]) => Promise<void | boolean>;
   /** 15.5-f: perintah `/bg <tugas>` (sesi latar); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onBackground?: (instruction?: string, skills?: string[]) => Promise<void | boolean>;
   /** 18.6: perintah `/plan`, `/manual`, `/auto` (mode pengerjaan); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onMode?: (mode: WorkMode) => Promise<void>;
+  onMode?: (mode: WorkMode) => Promise<void | boolean>;
   /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
   pluginCommands?: Array<{ command: string; description: string }>;
   /** Kunci fokus otomatis lembut saat tab landing baru aktif; tetap lipat saat idle (KD-2). */
@@ -277,7 +282,7 @@ export function ChatComposer({
   const suggestionId = `next-prompt-${uniqueId}`;
   const attachmentHelpId = `attachment-help-${uniqueId}`;
   const runtime = useConversationRuntime(runtimeKey ?? null);
-  const [input, setInput] = useState(initialDraft ?? (runtimeKey ? runtime.draft : ""));
+  const [input, setInput] = useState(initialDraft !== undefined ? reveal(initialDraft) : runtimeKey ? runtime.draft : "");
   const [annotating, setAnnotating] = useState<number | null>(null);
   const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -347,8 +352,9 @@ export function ChatComposer({
   const insertedArtifactDraft = useRef<ArtifactDraft | null>(null);
   const applyArtifactDraft = (draft: ArtifactDraft) => {
     if (draft.scope !== getChatDraftScope(runtimeKey)) return;
-    insertedArtifactDraft.current = draft;
-    updateInput(draft.text);
+    const text = reveal(draft.text);
+    insertedArtifactDraft.current = { ...draft, text };
+    updateInput(text);
     setSlash(null);
     setArtifactHint(true);
     window.setTimeout(() => editorRef.current?.focus(), 0);
@@ -359,13 +365,7 @@ export function ChatComposer({
         if (variant === "side") return; // draft artifact milik main chat
         if (draft.scope !== getChatDraftScope(runtimeKey)) return;
         if (artifactDraftAction(inputRef.current) === "confirm") setSuggestion(draft);
-        else {
-          insertedArtifactDraft.current = draft;
-          updateInput(draft.text);
-          setSlash(null);
-          setArtifactHint(true);
-          window.setTimeout(() => editorRef.current?.focus(), 0);
-        }
+        else applyArtifactDraft(draft);
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runtimeKey ditautkan ke scope
     [variant, runtimeKey],
@@ -384,7 +384,7 @@ export function ChatComposer({
     if (!prefill) return;
     const append = consumePrefillAppend(runtimeKey);
     const current = inputRef.current;
-    const next = append && current.trim() ? `${current.replace(/\s+$/, "")}\n\n${prefill}` : prefill;
+    const next = reveal(append && current.trim() ? `${current.replace(/\s+$/, "")}\n\n${prefill}` : prefill);
     const unchanged = next === current;
     pendingCaretRef.current = next.length;
     updateInput(next);
@@ -488,11 +488,47 @@ export function ChatComposer({
     },
     { plugins: pluginCommands, skills: hasMenu ? skillList?.filter((skill) => skill.enabled && !skill.tampered) : [], remote: isRemoteBrowser() },
   );
-  const chips = answerTarget ? [] : composerChips(input, commands);
-  const query = slash && !answerTarget ? menuQuery(input, slash.caret) : null;
+  // Daftar `/model` memakai kueri yang sama dengan pemilih model.
+  const wantsModels = hasMenu && !answerTarget && !!onModel && /(?<!\S)\/model /i.test(input);
+  const conversationModels = useQuery({ queryKey: ["conversation-model", modelConversationId], queryFn: () => getConversationModel(modelConversationId!), enabled: wantsModels && !!modelConversationId, staleTime: 30_000, retry: false }).data?.available;
+  const newChatModels = useQuery({ queryKey: ["selectable-models"], queryFn: () => apiJson<{ selectable?: SelectableModel[] }>("/api/models"), enabled: wantsModels && modelConversationId === null, staleTime: 30_000, retry: false }).data?.selectable;
+  const models = modelConversationId ? conversationModels : modelConversationId === null ? newChatModels : undefined;
+  const chips = answerTarget
+    ? []
+    : composerChips(input, commands).map((chip) => {
+        const choice = chip.arg ? resolveModelArg(chip.arg, models ?? []) : null;
+        const providerId = choice?.kind === "model" ? models?.find((model) => model.id === choice.id)?.provider_id : undefined;
+        return providerId ? { ...chip, providerId } : chip;
+      });
+  const modelAt = slash && !answerTarget && onModel && models ? modelQuery(input, slash.caret, commands) : null;
+  const query = slash && !answerTarget ? (modelAt ?? menuQuery(input, slash.caret)) : null;
   const menuOpen = query !== null && query.start === slash!.start;
-  const items = menuOpen ? menuItems(commands, input, query) : [];
+  const items = !menuOpen
+    ? []
+    : modelAt
+      ? modelItems((models ?? []).map((model) => ({ id: model.id, provider: providerGroupLabel(model.provider_id), providerId: model.provider_id })), input, modelAt, commands)
+      : menuItems(commands, input, query);
   const activeIndex = items[activeSlash] && !items[activeSlash].disabled ? activeSlash : items.findIndex((item) => !item.disabled);
+  // Model yang namanya masih diketik untuk menyaring daftar belum menjadi chip.
+  const shownChips = modelAt && menuOpen ? chips.filter((chip) => chip.start !== modelAt.start) : chips;
+  const argJob = answerTarget ? null : emptyArg(input, commands);
+  // `/auto` lewat pesan memakai peringatan pertama kali yang sama dengan pemilih mode.
+  const [autoAsk, setAutoAsk] = useState<((ok: boolean) => void) | null>(null);
+  const askingRef = useRef(false);
+  const confirmAuto = async () => {
+    if (askingRef.current) return false;
+    askingRef.current = true;
+    try {
+      return (await autoWarningSeen()) || (await new Promise<boolean>((resolve) => setAutoAsk(() => resolve)));
+    } finally {
+      askingRef.current = false;
+    }
+  };
+  const answerAuto = (ok: boolean) => {
+    autoAsk?.(ok);
+    setAutoAsk(null);
+  };
+  const botLocked = !!useChatMode(modeConversationId ?? null, { enabled: hasMenu && !!modeConversationId }).row?.bot_id;
   useShortcut("escape", () => onStop?.(), {
     enabled: isActivePane && canStop && !menuOpen,
     allowInInput: true,
@@ -507,12 +543,12 @@ export function ChatComposer({
   const compressing = attachments.some((attachment) => attachment.compressing);
   const selectItem = ({ command, disabled }: MenuItem) => {
     if (disabled || !slash) return;
-    const insert = command.insertText ?? "";
-    let rest = input.slice(slash.caret);
-    if (insert.endsWith(" ") && rest.startsWith(" ")) rest = rest.slice(1);
-    setSlash(null);
-    pendingCaretRef.current = slash.start + insert.length;
-    updateInput(input.slice(0, slash.start) + insert + rest);
+    const next = applyCommand(input, commands, slash.start, slash.caret, command);
+    // `/model` dari daftar perintah membuka daftar model di menu yang sama.
+    setSlash(command.id === "model" ? { start: next.caret - "/model ".length, caret: next.caret } : null);
+    setActiveSlash(0);
+    pendingCaretRef.current = next.caret;
+    updateInput(next.value);
     editorRef.current?.focus();
     // Perintah nyata dan item Works (bukan teks sisipan) dijalankan langsung.
     if (command.id === "btw") onSideChat?.();
@@ -531,7 +567,9 @@ export function ChatComposer({
   };
   const submitMessage = async (overrideText?: string): Promise<boolean> => {
     const draft = overrideText ?? inputRef.current;
-    const sent = outgoingText(draft, answerTarget ? [] : composerChips(draft, commands));
+    // 38.2b2: urutan kirim = mode, model, lalu tugas utama atau pesan (§3).
+    const plan: ReturnType<typeof splitSettings> = answerTarget ? { rest: draft } : splitSettings(draft, commands);
+    const sent = outgoingText(plan.rest, answerTarget ? [] : composerChips(plan.rest, commands));
     const value = sent.text;
     const skills = sent.skills.length ? sent.skills : null;
     if (answerTarget && value) {
@@ -542,15 +580,22 @@ export function ChatComposer({
       await answerTarget.onAnswer(answerTarget.sendsMessage ? withPinNotes(value, attachments.map((attachment) => attachment.file)) : value);
       return true;
     }
-    if ((!value && !attachments.length) || blocked || compressing) return false;
+    const mode = onMode ? (plan.mode as WorkMode | undefined) : undefined;
+    const modelArg = onModel ? plan.model : undefined;
+    const settings = !!(mode || modelArg);
+    if ((!value && !settings && !attachments.length) || blocked || compressing) return false;
     if (streaming) {
+      // Antrean dan catatan giliran hanya menerima teks: setelan dan skill tidak boleh hilang diam-diam.
+      if (settings) {
+        notify.error("Mode and model changes can't be added to a queued message. Send it when this answer is done.");
+        return false;
+      }
       // `/compact` saat sibuk: penangan memberi petunjuk di dock (L6.5); teks tetap di kolom tulis.
       const busyCompact = onCompact ? parseCompactCommand(value) : null;
       if (busyCompact && onCompact) {
         await onCompact(busyCompact.focus);
         return false;
       }
-      // Antrean dan catatan giliran hanya menerima teks: skill tidak boleh hilang diam-diam.
       if (skills && onQueue) {
         notify.error("Skills can't be added to a queued message. Send it when this answer is done.");
         return false;
@@ -564,57 +609,75 @@ export function ChatComposer({
       }
       return false;
     }
+    if (plan.blocked) {
+      notify.error(plan.blocked);
+      return false;
+    }
+    if (!answerTarget && emptyArg(draft, commands)?.requiresArg) return false;
+    // Aturan izin sama dengan pemilih mode: chat Bot terkunci, Auto pertama kali minta konfirmasi.
+    if (mode && botLocked) {
+      notify.error("Set on the Bot. Change it in Settings > Teams & bots.");
+      return false;
+    }
+    if (mode === "auto" && !(await confirmAuto())) return false;
     updateInput("");
     insertedArtifactDraft.current = null;
     setArtifactHint(false);
     setSlash(null);
-    const compact = onCompact ? parseCompactCommand(value) : null;
-    if (compact && onCompact) {
-      await onCompact(compact.focus);
-      return true;
+    const applied: string[] = [];
+    // Satu langkah gagal: langkah berikutnya tidak jalan, isi kolom kembali, dan yang sudah diterapkan disebut.
+    const fail = () => {
+      updateInput(draft);
+      if (applied.length) notify.error(`Already applied: ${applied.join(", ")}. Nothing after that was sent.`);
+      return false;
+    };
+    if (mode && onMode) {
+      if ((await onMode(mode)) === false) return fail();
+      applied.push(`${MODE_LABEL[mode]} mode`);
     }
+    if (modelArg && onModel) {
+      if ((await onModel(modelArg)) === false) return fail();
+      applied.push(`model ${modelArg}`);
+    }
+    if (settings && !value) return true;
+    const compact = onCompact ? parseCompactCommand(value) : null;
+    if (compact && onCompact) return (await onCompact(compact.focus)) === false ? fail() : true;
+    // Hanya `/model` tanpa nama yang masih sampai di sini.
     const model = onModel ? parseModelCommand(value) : null;
     if (model && onModel) {
       await onModel(model.arg);
       return true;
     }
-    const modeCommand = onMode ? parseModeCommand(value) : null;
-    if (modeCommand && onMode) {
-      await onMode(modeCommand.mode);
-      return true;
-    }
     const bgCommand = onBackground ? parseBgCommand(value) : null;
     if (bgCommand && onBackground) {
       const started = skills ? await onBackground(bgCommand.instruction, skills) : await onBackground(bgCommand.instruction);
-      if (started === false) updateInput(draft);
-      return started !== false;
+      return started === false ? fail() : true;
     }
     const goalCommand = onGoal ? parseGoalCommand(value) : null;
     if (goalCommand && onGoal) {
       const saved = skills ? await onGoal(goalCommand, skills) : await onGoal(goalCommand);
-      if (saved === false) updateInput(draft);
-      return saved !== false;
+      return saved === false ? fail() : true;
     }
     const learnCommand = onLearn ? parseLearnCommand(value) : null;
-    if (learnCommand && onLearn) {
-      await onLearn(learnCommand.source);
-      return true;
-    }
+    if (learnCommand && onLearn) return (await onLearn(learnCommand.source)) === false ? fail() : true;
     const message = withPinNotes(value, attachments.map((attachment) => attachment.file));
-    if (skills) await onSend(message, { names: skills, draft });
+    if (skills || applied.length) await onSend(message, { names: skills ?? [], draft, ...(applied.length && { applied: applied.join(", ") }) });
     else await onSend(message);
     return true;
   };
-  const handleChange = ({ value, caret, typedSpace }: ComposerChange) => {
+  const handleChange = ({ value, caret, typedSpace, pasted }: ComposerChange) => {
     const detected = typedSpace ? indentOnDetect(value, caret) : null;
     if (detected) pendingCaretRef.current = detected.caret;
-    const next = detected?.value ?? value;
+    const typed = detected?.value ?? value;
+    const next = pasted ? reveal(typed) : typed;
+    // `reveal` hanya menambah spasi di ujung, jadi caret ikut ke ujung.
+    if (next !== typed) pendingCaretRef.current = caret = next.length;
     updateInput(next);
     if (next.length > 0) {
       setFocused(true);
       setJustSent(false);
     }
-    const at = hasMenu ? menuQuery(next, detected?.caret ?? caret) : null;
+    const at = hasMenu ? (menuQuery(next, detected?.caret ?? caret) ?? modelQuery(next, detected?.caret ?? caret, commands)) : null;
     setSlash(at ? { start: at.start, caret: detected?.caret ?? caret } : null);
     setActiveSlash(0);
   };
@@ -640,7 +703,13 @@ export function ChatComposer({
       // Tanpa hasil, Enter dan Tab bekerja seperti biasa; bila semua baris redup, tidak terjadi apa-apa.
       if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && items.length > 0) {
         event.preventDefault();
-        if (activeIndex >= 0) selectItem(items[activeIndex]!);
+        if (activeIndex < 0) return;
+        const item = items[activeIndex]!;
+        // `/model nama` yang diketik sendirian tetap langsung diterapkan saat Enter, seperti dulu.
+        if (modelAt?.query && event.key === "Enter" && input.trim().toLowerCase() === `/model ${modelAt.query}`) {
+          setSlash(null);
+          void submit(item.command.insertText!);
+        } else selectItem(item);
         return;
       }
     }
@@ -859,8 +928,10 @@ export function ChatComposer({
           return;
         }
         const existing = inputRef.current;
-        const nextText = existing.trim() ? `${existing.replace(/\s+$/, "")} ${transcript}` : transcript;
-        if (settings.autoSend) {
+        const nextText = reveal(existing.trim() ? `${existing.replace(/\s+$/, "")} ${transcript}` : transcript);
+        // Setelan tidak pernah diterapkan tanpa dilihat: transkrip berawalan /auto atau /model menunggu Send.
+        const heard = splitSettings(nextText, commands);
+        if (settings.autoSend && !heard.mode && !heard.model) {
           const sent = await submitMessage(nextText);
           if (sent) {
             setJustSent(true);
@@ -890,6 +961,7 @@ export function ChatComposer({
   };
   const canSubmit =
     (input.trim().length > 0 || attachments.length > 0) &&
+    !argJob?.requiresArg &&
     (!streaming || steering) &&
     !blocked &&
     !compressing;
@@ -927,8 +999,9 @@ export function ChatComposer({
   const acceptSuggestion = () => {
     if (!ghostText) return;
     expandAndFocus();
-    pendingCaretRef.current = ghostText.length;
-    updateInput(ghostText);
+    const next = reveal(ghostText);
+    pendingCaretRef.current = next.length;
+    updateInput(next);
   };
   const handleShellMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!collapsed) return;
@@ -989,6 +1062,16 @@ export function ChatComposer({
           }}
         />
       ) : null}
+      <AutoModeConfirm
+        open={autoAsk !== null}
+        onOpenChange={(open) => {
+          if (!open) answerAuto(false);
+        }}
+        onConfirm={async () => {
+          await markAutoWarningSeen();
+          answerAuto(true);
+        }}
+      />
       <ConfirmDialog
         open={Boolean(suggestion && suggestion.scope === draftScope)}
         onOpenChange={(open) => {
@@ -1017,7 +1100,7 @@ export function ChatComposer({
         className="max-w-[calc(var(--chat-column-width)*0.7)] data-[compact=false]:max-w-(--chat-column-width) composer-shell @container/composer relative z-(--z-raised) mx-auto w-full rounded-composer border-hairline-strong bg-composer text-composer-foreground"
       >
         {menuOpen && (
-          <ComposerSlashMenu id={slashMenuId} items={items} active={activeIndex} grouped={!query.query} onHover={setActiveSlash} onSelect={selectItem} />
+          <ComposerSlashMenu id={slashMenuId} items={items} active={activeIndex} grouped={!modelAt && !query.query} models={!!modelAt} onHover={setActiveSlash} onSelect={selectItem} />
         )}
         <form
           onSubmit={(event) => {
@@ -1103,7 +1186,8 @@ export function ChatComposer({
                   placeholder={ghostText ? "" : placeholderText}
                   aria-describedby={ghostText ? suggestionId : undefined}
                   linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
-                  chips={chips}
+                  chips={shownChips}
+                  argPlaceholder={argJob?.placeholder}
                   aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
                   aria-controls={menuOpen ? slashMenuId : undefined}
                   aria-expanded={menuOpen}

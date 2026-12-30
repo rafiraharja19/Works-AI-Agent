@@ -1,9 +1,36 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), dan 38.2a (#1254) sudah merge. 38.2b1 di branch `menu-berikon`: selesai, menunggu CI dan persetujuan gambar. Berikutnya 38.2b2 lalu 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: **belum selesai, jangan di-PR** (lihat serah terima di bawah). Berikutnya 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
+
+## 38.2b2 (gabungan perintah dan urutan kirim): serah terima
+
+Berhenti di batas 3 kali compact (tugas `task_887448ffbc7c`). Branch `gabungan-perintah` dari `origin/main` `33e13b02f`.
+
+**Commit:** `9be912e6a` tes merah (`composer-combine.test.tsx`, `chat-store-background.test.ts`); commit WIP sesudahnya berisi produksi yang sudah ditulis.
+
+**Sudah ditulis (6 berkas produksi):** `composer-commands.ts` (tabel gabungan, `splitSettings`, `revealSettings`, `composerChips`, `menuItems`, `applyCommand`, `modelItems`, `emptyArg`), `composer-editor.tsx` (tempel, placeholder argumen, logo di chip), `composer-slash-menu.tsx` (daftar model, "Replaces"), `chat-mode-picker.tsx` (`AutoModeConfirm`), `chat-composer.tsx` (urutan kirim, pemulihan, konfirmasi Auto, kunci Bot, antrean), `styles.css`.
+
+**WIP tidak aman dipakai:** pane belum mengembalikan `false` saat gagal, jadi composer menganggap gagal = berhasil. `/model` di New chat masih galat, tetapi pesannya tetap terkirim.
+
+**Sisa produksi (3 berkas, total 9, batas 10):**
+
+1. `lib/chat-store.ts`: opsi `applied?: string` di `sendChatMessage`, diteruskan ke loop kirim. Catat `gotFrame`. Bila gagal (galat apa pun, bukan abort), `applied` ada, dan belum ada frame: batalkan seperti `rollbackRejectedUpload`, pesan `<galat bertipe atau "Your message was not sent."> Already applied: <applied>.` Bila `ensureConversation` gagal dan `applied` ada: isi `prefill` dengan `draft` dan beri tahu.
+2. `lib/use-works-chat.ts` `send`: `skills: skills?.names.length ? skills.names : undefined`, teruskan `applied: skills?.applied`.
+3. `components/chat-pane-content.tsx`: `runModel`, `runMode`, `runLearn`, `runCompact` mengembalikan `false` saat gagal (juga tipe prop `onModel`/`onMode`/`onLearn`/`onCompact`). New chat: `runModel` memilih dari `GET /api/models` lalu `setRuntimePendingModel` (atau `setPendingModel` tanpa `runtimeKey`); `runMode` memakai `setRuntimePendingMode(runtimeKey)`, selain itu `setLastMode`. `runMode` menu header dibiarkan.
+
+**Tes:**
+- Sebelum implementasi: 30 gagal, 12 lulus. Sesudah implementasi **belum dijalankan**; lint belum; typecheck 1 galat yang diharapkan (`applied` belum ada di opsi `sendChatMessage`).
+- Usang karena aturan "mode harus sendirian" dicabut: `composer-chip.test.tsx` (`/plan now` di daftar teks biasa; tes `/auto now`). Periksa harapan redup mode/model di `composer-skill-menu.test.tsx`.
+- `rtk vitest` dari `apps/ui`, `--maxWorkers=2`; hasil JSON di `apps/ui/.vitest/json/output.json`.
+
+**Sisa bukti:** skrip Electron mesin palsu (urutan HTTP, kegagalan model dan pesan, New chat dan chat lama, terang/gelap, 1280x800 dan 720x600), gambar dan GIF di `docs/design/screenshots/gabungan-perintah/`, `securitymaxxing:diff` butir 5 (tempel, suara, draf, Tab, konfirmasi Auto, kunci Bot), rencana dan `works-design.md`, PR, `ci-ok`. Jangan merge.
+
+**Beda dari mockup (sejauh kode):** alasan redup "Not available with /x"; menu di tengah pesan hanya skill; galat berupa toast (mockup tidak menggambarnya); chip model memakai `ProviderLogo`.
+
+**Usul pemecahan:** sesi 1 = tiga berkas sisa, tes hijau, typecheck, lint, `securitymaxxing:diff`; sesi 2 = Electron, gambar, dokumen, PR.
 
 ## 38.1 (daftar perintah)
 

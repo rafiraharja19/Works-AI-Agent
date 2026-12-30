@@ -1294,6 +1294,7 @@ svg.lucide {
 .composer-input [data-composer-chip] {
   /* 38.2a: 20 px (garis ikut), tidak pernah lebih tinggi dari baris pada ukuran teks kecil. */
   --chip-height: min(1.25rem, 1.5em);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1314,6 +1315,20 @@ svg.lucide {
   flex: none;
   width: 13px;
   height: 13px;
+}
+.composer-input [data-composer-chip] [data-provider-logo] {
+  width: 13px;
+  height: 13px;
+}
+/* 38.2b2: petunjuk argumen menempel di belakang chip terakhir; absolut supaya tidak turun ke baris <br> penanda. */
+.composer-input[data-arg-placeholder] > span[data-composer-chip]:last-of-type::after {
+  content: var(--composer-arg);
+  position: absolute;
+  left: calc(100% + 10px);
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--color-muted-foreground);
+  pointer-events: none;
 }
 /* Nama menentukan garis dasar chip, jadi sejajar dengan teks di sebelahnya. */
 .composer-input [data-composer-chip-name] {

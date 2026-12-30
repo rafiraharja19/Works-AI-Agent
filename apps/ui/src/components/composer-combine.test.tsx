@@ -103,7 +103,7 @@ describe("menu gabungan", () => {
     expect(apply("/goal /", "/plan").value).toBe("/plan /goal ");
     expect(apply("/plan /goal /", "/auto").value).toBe("/auto /goal ");
     expect(apply("/goal /", "/learn").value).toBe("/learn ");
-    expect(apply("/goal /", "/model")).toEqual({ value: "/model /goal ", caret: 7 });
+    expect(apply("/goal /", "/model")).toEqual({ value: "/model  /goal ", caret: 7 });
     expect(apply("fix /pd", "/pdf").value).toBe("fix /pdf ");
   });
 });
