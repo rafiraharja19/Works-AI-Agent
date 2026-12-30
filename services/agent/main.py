@@ -60,6 +60,7 @@ import webhooks
 import background
 import workflows
 import side_proposals
+import storage_compact
 from agent_context import lookup, registry
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
@@ -639,6 +640,7 @@ class DbNewerGuard:
 
 
 app.add_middleware(DbNewerGuard)
+app.add_middleware(storage_compact.Gate)  # 36.12c2: permintaan menunggu selagi database dipadatkan; di dalam kunci akses
 
 
 # Kunci akses (Fase 1b): di dalam CORS agar preflight dijawab CORS dan penolakan tetap membawa header CORS.
