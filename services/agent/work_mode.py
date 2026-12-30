@@ -14,7 +14,9 @@ tetapi hanya lewat ``/mode auto`` yang dikonfirmasi dengan tombol, per percakapa
 from __future__ import annotations
 
 import json
-from typing import Optional
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Iterator, Optional
 
 import run_context
 from store import db, remote
@@ -148,11 +150,45 @@ def _view_only(context: run_context.RunContext) -> bool:
     return remote.sent_by_view_only(context.conversation_id or "")
 
 
-def _from_others(context: run_context.RunContext) -> bool:
-    if context.channel not in FULL_ACCESS_CHANNELS:
+def opened_by_others(context: run_context.RunContext) -> bool:
+    """Giliran webhook/email, atau lanjutan percakapan yang asalnya webhook/email (mis. kartunya dijawab dari desktop)."""
+    if context.channel in OTHERS_CHANNELS:
         return True
     origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (context.conversation_id,)) if context.conversation_id else None
     return origin in OTHERS_CHANNELS
+
+
+OTHERS_REFUSAL = ("Refused: this conversation was started by an email or webhook, so this does not run here, even after a message from the owner. "
+                  "Tell the owner why this step did not run; they can ask for it in a new chat.")
+# Aksi yang sedang dijalankan karena pemilik menyetujui kartunya: (tool, argumen).
+_approved: ContextVar[Optional[tuple[str, dict]]] = ContextVar("approved_action", default=None)
+
+
+@contextmanager
+def approved_action(tool: str, args: dict) -> Iterator[None]:
+    token = _approved.set((tool, args))
+    try:
+        yield
+    finally:
+        _approved.reset(token)
+
+
+def approved_args(tool: str) -> Optional[dict]:
+    approved = _approved.get()
+    return approved[1] if approved and approved[0] == tool else None
+
+
+def origin_refusal(tool: str, args: dict, schedule_message: Optional[str] = None) -> Optional[str]:
+    """Pesan tolak untuk tool ``owner_only``/``no_inbound``; None = boleh. ``schedule_message`` kosong = jadwal pemilik boleh."""
+    if approved_args(tool) == args:
+        return None
+    if opened_by_others(run_context.current()):
+        return OTHERS_REFUSAL
+    return schedule_message if run_context.current_origin() != run_context.ORIGIN_OWNER else None
+
+
+def _from_others(context: run_context.RunContext) -> bool:
+    return context.channel not in FULL_ACCESS_CHANNELS or opened_by_others(context)
 
 
 def shown_mode(conversation: dict, channel: str, device: str = "") -> Optional[str]:

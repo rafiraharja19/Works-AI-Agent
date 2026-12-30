@@ -145,6 +145,9 @@ _UNASSERTED = frozenset("apakah apa bagaimana gimana kalau kalo jika andai andai
 _DENIALS = _NEGATIONS | {"ngga", "ga", "kagak", "ndak", "cannot"}
 # Orang lain: kalimatnya kabar tentang mereka, kecuali ingatannya memang tentang mereka.
 _OTHERS = frozenset("teman sahabat pacar istri suami anak kakak adik ibu ayah mama papa bos atasan rekan tetangga saudara dia mereka friend boss colleague coworker neighbor brother sister mom dad wife husband partner son daughter he she they".split())
+# Kabar yang didengar, dilihat, atau dikira: bukan pernyataan pemilik, walau ada "aku" ("aku dengar Budi ..."). Dicocokkan tanpa
+# akhiran -nya; kata yang memang ada di ingatan lama dikecualikan (ingatan tentang membaca tetap bisa diganti).
+_HEARSAY = frozenset("dengar denger kedengaran lihat liat kelihatan baca kabar kayak kaya seperti konon kira heard hear saw seen read seems apparently reportedly think guess".split())
 
 
 # Kata tambahan yang menyatakan perpindahan atau pergantian ("bukan lagi" tertangkap lewat "bukan").
@@ -174,7 +177,7 @@ def _owned(clause: str, old: set[str], new: set[str]) -> bool:
 def _asserted(message: str, old: set[str], new: set[str]) -> set[str]:
     """Kata dari bagian pesan yang menyatakan sesuatu tentang pemilik; ``old`` dan ``new`` = kata di isi lama dan baru.
 
-    shortcut: daftar kata, bukan tata bahasa (andaian tanpa kata penanda, atau "aku dengar Budi ..." lolos); ganti bila soal uji ingatan menunjukkannya.
+    shortcut: daftar kata, bukan tata bahasa (andaian atau kabar tanpa kata penanda lolos); ganti bila soal uji ingatan menunjukkannya.
     """
     def stem(word: str) -> str:
         return re.sub(r"(ku|mu|nya)$", "", word)
@@ -182,9 +185,11 @@ def _asserted(message: str, old: set[str], new: set[str]) -> set[str]:
     safe: set[str] = set()
     known = old | new
     topics = {stem(word) for word in known}
+    heard = _HEARSAY - {stem(word) for word in old}  # hanya ingatan lama: isi baru ditulis model dan bisa menyalin "dengar"
     for sentence in re.split(r"(?<=[.!?;])\s+|\n+", (message or "").casefold().replace("\u2019", "'")):
         words = set(re.findall(r"[\w']+", sentence))
-        if "?" in sentence or words & _UNASSERTED or _KEEP.search(sentence) or ({stem(w) for w in words} & _OTHERS) - topics:
+        stems = {stem(w) for w in words}
+        if "?" in sentence or words & _UNASSERTED or stems & heard or _KEEP.search(sentence) or (stems & _OTHERS) - topics:
             continue
         for clause in _CLAUSE.split(sentence):  # "Bean, not Peanut": sangkalan hanya membatalkan klausanya
             found = set(re.findall(r"[\w']+", clause))
