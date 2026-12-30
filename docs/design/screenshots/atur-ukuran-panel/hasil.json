@@ -1271,6 +1271,15 @@
         "teamA": 43
       }
     },
+    "largest rows at the splitter floor still show one whole Bot": {
+      "ok": true,
+      "detail": {
+        "section": 152.0625,
+        "teamAbove": -37.600006103515625,
+        "botBelow": -4.462493896484375,
+        "share": 0.316
+      }
+    },
     "Settings search finds it": {
       "ok": true,
       "detail": {

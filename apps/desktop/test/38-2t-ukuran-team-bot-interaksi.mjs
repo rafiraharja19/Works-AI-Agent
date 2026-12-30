@@ -328,6 +328,23 @@ for slug in [k for k in bid if k != "bot1"]:
   check("Reset returns to default", (await click(button("Reset"))) && (await waitFor(async () => (await stored()) === null)), await stored());
   check("Undo restores the custom size", (await click(button("Undo"))) && (await waitFor(async () => (await stored())?.teamA === 43)), await stored());
 
+  // 38.2y: pembatas di batas terbawah dengan baris terbesar tetap memperlihatkan satu Team dan satu Bot utuh.
+  await ev(`location.hash = "#/chat"; localStorage.setItem("works.sidebarLayout", ${JSON.stringify(JSON.stringify({ version: 1, size: CONFIGS["all-max"] }))});`);
+  await reload();
+  await ev(`document.querySelector("[data-sidebar-split]").focus()`);
+  await key("Home", 36);
+  await sleep(500);
+  const floor = await ev(`(() => {
+    // General (tertutup) ada di atas Studio: gulir daftar sampai Studio paling atas, lalu satu Team + satu Bot harus utuh.
+    const studio = [...document.querySelectorAll("aside [data-team-row]")].find((e) => e.textContent.includes("Studio"));
+    studio.scrollIntoView({ block: "start" });
+    const section = document.querySelector('aside [data-sidebar-section="teams"]').getBoundingClientRect();
+    const team = studio.getBoundingClientRect(), bot = document.querySelector("aside [data-bot-row]").getBoundingClientRect();
+    return { section: section.height, teamAbove: section.top - team.top, botBelow: bot.bottom - section.bottom, share: JSON.parse(localStorage.getItem("works.sidebarLayout")).teamsShare };
+  })()`);
+  check("largest rows at the splitter floor still show one whole Bot", floor.share > 0 && floor.teamAbove <= 0 && floor.botBelow <= 1, floor);
+  save("panel-batas-teams-dark", await shot(await box("aside")));
+
   // Cari di Settings.
   await ev(`location.hash = "#/settings?section=general"`);
   await sleep(500);
