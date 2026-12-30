@@ -26,7 +26,7 @@ const slash = (id: string, description: string, icon: LucideIcon, combine: Combi
   icon,
   group: combine === "mode" || combine === "model" ? "mode" : "commands",
   combine,
-  insertText: combine === "mode" ? `/${id}` : `/${id} `,
+  insertText: `/${id} `,
   ...extra,
 });
 /** Item KB-6: baru tampil setelah composer memberi penangannya (38.2). */
@@ -92,6 +92,21 @@ export function tokenizeComposer(text: string, commands: ComposerCommand[]): Com
   }
   if (last < text.length) tokens.push({ type: "text", value: text.slice(last) });
   return tokens;
+}
+
+export type ComposerChip = { start: number; end: number; command: ComposerCommand };
+
+/**
+ * 38.2a: perintah yang dijalankan parser bila teks ini dikirim — nama di awal pesan diikuti spasi; mode harus sendirian.
+ * `end` mencakup satu spasi agar chip dan spasinya terhapus sebagai satu kesatuan.
+ */
+export function composerChip(text: string, commands: ComposerCommand[]): ComposerChip | null {
+  const [first, second] = tokenizeComposer(text, commands);
+  const token = first?.type === "text" && !first.value.trim() ? second : first;
+  if (token?.type !== "command" || token.command.insertText === undefined) return null;
+  const after = text.slice(token.end);
+  if (!/^\s/.test(after) || (token.command.combine === "mode" && after.trim())) return null;
+  return { start: token.start, end: after.startsWith(" ") ? token.end + 1 : token.end, command: token.command };
 }
 
 const clashes = (a: ComposerCommand, b: ComposerCommand) =>

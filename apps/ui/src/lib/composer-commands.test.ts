@@ -27,7 +27,7 @@ describe("command list", () => {
       "/pack:review: Review",
       "/pack:bare",
     ]);
-    expect(get("/plan").insertText).toBe("/plan");
+    expect(get("/plan").insertText).toBe("/plan ");
     expect(get("/goal").insertText).toBe("/goal ");
   });
   it("leaves out commands without a handler", () => {

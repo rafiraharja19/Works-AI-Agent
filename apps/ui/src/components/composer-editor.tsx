@@ -10,7 +10,9 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
 } from "react";
+import type { ComposerChip } from "@/lib/composer-commands";
 import { splitLinks, type TextSegment } from "@/lib/link-detect";
 import { ensureFavicon, faviconStatus, faviconUrl, faviconsAvailable, subscribeFavicons } from "@/lib/favicon-cache";
 
@@ -19,6 +21,8 @@ import { ensureFavicon, faviconStatus, faviconUrl, faviconsAvailable, subscribeF
 // Tab, deteksi indent) bekerja seperti di textarea. DOM hanya berisi teks (`white-space: pre-wrap`)
 // dan <span data-composer-link> per URL; favicon digambar lewat ::before (bukan node), jadi offset
 // caret, salin-tempel, dan pembaca layar hanya melihat teks URL.
+// 38.2a: perintah dikenal digambar sebagai chip `contenteditable=false`; di `value` ia tetap teks sumbernya (`/goal `),
+// jadi semua offset menghitung chip sepanjang sumbernya dan memperlakukannya sebagai satu karakter atomik.
 
 export type ComposerEditorHandle = {
   focus: () => void;
@@ -35,6 +39,7 @@ type EditKind = "type" | "edit" | "history";
 
 const LINK_ATTR = "data-composer-link";
 const TRAILING_ATTR = "data-composer-trailing";
+const CHIP_ATTR = "data-composer-chip";
 const HISTORY_LIMIT = 100;
 const COALESCE_MS = 1000;
 
@@ -47,6 +52,11 @@ function readText(node: Node): string {
       return;
     }
     if (current instanceof HTMLElement) {
+      const source = current.getAttribute(CHIP_ATTR);
+      if (source !== null) {
+        out += source;
+        return;
+      }
       // Baris baru selalu disimpan sebagai "\n" di node teks. <br> hanya penanda baris akhir milik
       // editor atau sisa browser (mis. Chrome menyisipkan <br> saat semua isi dihapus): abaikan.
       if (current.tagName === "BR") return;
@@ -63,7 +73,10 @@ function readText(node: Node): string {
 function offsetOf(root: HTMLElement, node: Node, offset: number): number {
   const range = document.createRange();
   range.setStart(root, 0);
-  range.setEnd(node, offset);
+  const chip = (node instanceof Element ? node : node.parentElement)?.closest(`[${CHIP_ATTR}]`);
+  // Titik di dalam chip digeser ke depan/belakangnya.
+  if (chip && root.contains(chip)) range[offset > 0 ? "setEndAfter" : "setEndBefore"](chip);
+  else range.setEnd(node, offset);
   return readText(range.cloneContents()).length;
 }
 
@@ -79,29 +92,60 @@ function selectionIn(root: HTMLElement, fallback: number): { start: number; end:
   };
 }
 
-function placeCaret(root: HTMLElement, offset: number) {
-  const selection = window.getSelection();
-  if (!selection) return;
-  const range = document.createRange();
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+/** Titik DOM untuk offset di `value`. */
+function pointAt(root: HTMLElement, offset: number): [Node, number] {
+  const nodes = root.childNodes;
   let remaining = offset;
-  let placed = false;
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    if (remaining <= node.data.length) {
-      range.setStart(node, remaining);
-      placed = true;
-      break;
+  for (let index = 0; index < nodes.length; index += 1) {
+    const node = nodes[index]!;
+    if (node instanceof HTMLElement && node.hasAttribute(CHIP_ATTR)) {
+      if (remaining <= 0) return [root, index];
+      remaining -= node.getAttribute(CHIP_ATTR)!.length;
+      if (remaining <= 0 && nodes[index + 1]?.nodeType !== Node.TEXT_NODE) return [root, index + 1];
+      continue;
     }
-    remaining -= node.data.length;
+    const text = (node.nodeType === Node.TEXT_NODE ? node : node.firstChild) as Text | null;
+    if (!text) continue;
+    if (remaining <= text.data.length) return [text, Math.max(remaining, 0)];
+    remaining -= text.data.length;
   }
-  if (!placed) {
-    const trailing =
-      root.lastChild instanceof HTMLElement && root.lastChild.hasAttribute(TRAILING_ATTR);
-    range.setStart(root, root.childNodes.length - (trailing ? 1 : 0));
-  }
-  range.collapse(true);
-  selection.removeAllRanges();
-  selection.addRange(range);
+  const trailing = root.lastChild instanceof HTMLElement && root.lastChild.hasAttribute(TRAILING_ATTR);
+  return [root, nodes.length - (trailing ? 1 : 0)];
+}
+
+function placeCaret(root: HTMLElement, offset: number) {
+  window.getSelection()?.collapse(...pointAt(root, offset));
+}
+
+function select(root: HTMLElement, anchor: number, focus: number) {
+  window.getSelection()?.setBaseAndExtent(...pointAt(root, anchor), ...pointAt(root, focus));
+}
+
+type Part = TextSegment | { text: string; chip: ComposerChip };
+
+function toParts(value: string, chip: ComposerChip | null | undefined): Part[] {
+  if (!chip) return splitLinks(value);
+  return [
+    ...splitLinks(value.slice(0, chip.start)),
+    { text: value.slice(chip.start, chip.end), chip },
+    ...splitLinks(value.slice(chip.end)),
+  ];
+}
+
+function chipElement(source: string, chip: ComposerChip, icon: Node | null) {
+  const span = document.createElement("span");
+  span.setAttribute("contenteditable", "false");
+  span.setAttribute(CHIP_ATTR, source);
+  span.title = chip.command.description;
+  if (icon) span.append(icon.cloneNode(true));
+  const hidden = document.createElement("span");
+  hidden.className = "sr-only";
+  hidden.textContent = "Command: ";
+  const name = document.createElement("span");
+  name.setAttribute("data-composer-chip-name", "");
+  name.textContent = chip.command.name.slice(1);
+  span.append(hidden, name);
+  return span;
 }
 
 function applyFavicon(span: HTMLElement) {
@@ -111,11 +155,13 @@ function applyFavicon(span: HTMLElement) {
 }
 
 /** DOM sudah mencerminkan `segments` persis? Bila ya, tak perlu dibangun ulang (caret aman). */
-function domMatches(root: HTMLElement, segments: TextSegment[], trailingNewline: boolean): boolean {
+function domMatches(root: HTMLElement, segments: Part[], trailing: boolean): boolean {
   const nodes = root.childNodes;
-  if (nodes.length !== segments.length + (trailingNewline ? 1 : 0)) return false;
+  if (nodes.length !== segments.length + (trailing ? 1 : 0)) return false;
   const segmentsMatch = segments.every((segment, index) => {
     const node = nodes[index];
+    if ("chip" in segment)
+      return node instanceof HTMLElement && node.getAttribute(CHIP_ATTR) === segment.text;
     if (!segment.link)
       return node.nodeType === Node.TEXT_NODE && (node as Text).data === segment.text;
     return (
@@ -128,19 +174,24 @@ function domMatches(root: HTMLElement, segments: TextSegment[], trailingNewline:
     );
   });
   if (!segmentsMatch) return false;
-  if (!trailingNewline) return true;
+  if (!trailing) return true;
   const last = nodes[nodes.length - 1];
   return last instanceof HTMLElement && last.hasAttribute(TRAILING_ATTR);
 }
 
 function renderInto(
   root: HTMLElement,
-  segments: TextSegment[],
-  trailingNewline: boolean,
+  segments: Part[],
+  trailing: boolean,
   linkHint: string,
+  chipIcon: Node | null,
 ) {
   const fragment = document.createDocumentFragment();
   for (const segment of segments) {
+    if ("chip" in segment) {
+      fragment.append(chipElement(segment.text, segment.chip, chipIcon));
+      continue;
+    }
     if (!segment.link) {
       fragment.append(document.createTextNode(segment.text));
       continue;
@@ -154,8 +205,9 @@ function renderInto(
     applyFavicon(span);
     fragment.append(span);
   }
-  // `pre-wrap` tidak menampilkan baris kosong untuk "\n" terakhir; <br> penanda membuatnya terlihat.
-  if (trailingNewline) {
+  // `pre-wrap` tidak menampilkan baris kosong untuk "\n" terakhir; <br> penanda membuatnya terlihat
+  // (juga memberi caret tempat di belakang chip penutup).
+  if (trailing) {
     const br = document.createElement("br");
     br.setAttribute(TRAILING_ATTR, "");
     fragment.append(br);
@@ -174,6 +226,9 @@ type ComposerEditorProps = {
   placeholder: string;
   /** Tooltip pada link di dalam editor (cara membukanya). */
   linkHint: string;
+  /** Chip perintah untuk `value` saat ini; `chipIcon` digambar tersembunyi lalu disalin ke dalamnya. */
+  chip?: ComposerChip | null;
+  chipIcon?: ReactNode;
   className?: string;
   style?: CSSProperties;
 } & Pick<
@@ -193,6 +248,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       disabled = false,
       placeholder,
       linkHint,
+      chip = null,
+      chipIcon,
       className,
       style,
       ...aria
@@ -204,6 +261,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     const onChangeRef = useRef(onChange);
     const linkHintRef = useRef(linkHint);
     const composingRef = useRef(false);
+    const chipRef = useRef(chip);
+    const iconRef = useRef<HTMLSpanElement>(null);
     /** Caret tujuan setelah perubahan berikutnya dirender (dari input user/undo). */
     const pendingCaretRef = useRef<number | null>(null);
     const caretBeforeRef = useRef<number | null>(null);
@@ -218,6 +277,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     valueRef.current = value;
     onChangeRef.current = onChange;
     linkHintRef.current = linkHint;
+    chipRef.current = chip;
 
     const emit = (next: string, caret: number, kind: EditKind, typedSpace = false) => {
       pendingCaretRef.current = caret;
@@ -230,13 +290,15 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       const root = rootRef.current;
       if (!root || composingRef.current) return;
       const current = valueRef.current;
-      const segments = splitLinks(current);
-      const trailingNewline = current.endsWith("\n");
+      // Chip dihitung untuk `value` dari props; nilai lain (DOM mendahului render) menunggu render berikutnya.
+      const shown = chipRef.current;
+      const segments = toParts(current, shown);
+      const trailing = current.endsWith("\n") || (!!shown && shown.end === current.length);
       const pending = pendingCaretRef.current;
       pendingCaretRef.current = null;
-      if (domMatches(root, segments, trailingNewline)) return;
+      if (domMatches(root, segments, trailing)) return;
       const focused = document.activeElement === root;
-      renderInto(root, segments, trailingNewline, linkHintRef.current);
+      renderInto(root, segments, trailing, linkHintRef.current, iconRef.current?.firstChild ?? null);
       if (focused) placeCaret(root, Math.min(pending ?? current.length, current.length));
     };
 
@@ -284,6 +346,50 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       const current = valueRef.current;
       caretBeforeRef.current = start;
       emit(current.slice(0, start) + text + current.slice(end), start + text.length, "edit");
+    };
+
+    /** Hapus rentang lewat kode (chip atomik tidak diserahkan ke browser). */
+    const removeRange = (start: number, end: number) => {
+      const current = valueRef.current;
+      caretBeforeRef.current = end;
+      emit(current.slice(0, start) + current.slice(end), start, "edit");
+    };
+
+    /** Seleksi menyentuh chip: salin/potong/seret harus membawa teks sumber, bukan teks DOM chip. */
+    const chipSelection = () => {
+      const shown = chipRef.current;
+      const { start, end } = currentSelection();
+      return shown && start < shown.end && end > shown.start ? { start, end, text: valueRef.current.slice(start, end) } : null;
+    };
+
+    /** Panah, Backspace, dan Delete di batas chip: chip diperlakukan sebagai satu karakter. */
+    const handleChipKey = (event: KeyboardEvent<HTMLDivElement>) => {
+      const root = rootRef.current;
+      const shown = chipRef.current;
+      const selection = window.getSelection();
+      if (!root || !shown || !selection?.focusNode || !selection.anchorNode || !root.contains(selection.focusNode)) return;
+      const { start, end } = currentSelection();
+      const collapsed = start === end;
+      if (event.key === "Backspace" || event.key === "Delete") {
+        if (!collapsed) {
+          if (start >= shown.end || end <= shown.start) return;
+          event.preventDefault();
+          removeRange(start, end);
+        } else if (start === (event.key === "Backspace" ? shown.end : shown.start)) {
+          event.preventDefault();
+          removeRange(shown.start, shown.end);
+        }
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const left = event.key === "ArrowLeft";
+      if (!left && event.key !== "ArrowRight") return;
+      if (!collapsed && !event.shiftKey) return;
+      const focus = offsetOf(root, selection.focusNode, selection.focusOffset);
+      if (focus !== (left ? shown.end : shown.start)) return;
+      event.preventDefault();
+      const target = left ? shown.start : shown.end;
+      select(root, event.shiftKey ? offsetOf(root, selection.anchorNode, selection.anchorOffset) : target, target);
     };
 
     const travel = (direction: "undo" | "redo") => {
@@ -364,6 +470,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
       onKeyDown?.(event);
       if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+      handleChipKey(event);
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       if (mod && !event.altKey && (key === "z" || key === "y")) {
@@ -380,7 +487,21 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       if (text) insertText(text);
     };
 
+    const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
+      const taken = chipSelection();
+      if (!taken) return;
+      event.preventDefault();
+      event.clipboardData.setData("text/plain", taken.text);
+      if (event.type === "cut" && !disabled) removeRange(taken.start, taken.end);
+    };
+
     const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+      const clicked = (event.target as HTMLElement).closest<HTMLElement>(`[${CHIP_ATTR}]`);
+      const shown = chipRef.current;
+      if (clicked && shown && rootRef.current && !disabled) {
+        select(rootRef.current, shown.start, shown.end);
+        return;
+      }
       if (!event.ctrlKey && !event.metaKey) return;
       const link = (event.target as HTMLElement).closest<HTMLElement>(`[${LINK_ATTR}]`);
       if (!link?.dataset.href) return;
@@ -389,6 +510,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     };
 
     return (
+      <>
+      <span ref={iconRef} hidden>{chipIcon}</span>
       <div
         ref={rootRef}
         role="textbox"
@@ -419,9 +542,16 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         onFocus={onFocus}
         onBlur={onBlur}
         onClick={handleClick}
+        onCopy={handleCopy}
+        onCut={handleCopy}
+        onDragStart={(event) => {
+          const taken = chipSelection();
+          if (taken) event.dataTransfer.setData("text/plain", taken.text);
+        }}
         className={className}
         style={style}
       />
+      </>
     );
   },
 );

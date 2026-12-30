@@ -69,6 +69,8 @@ describe("/compact in the composer", () => {
     await waitFor(() => expect(onCompact).toHaveBeenCalledWith("fokus"));
     expect(onQueue).not.toHaveBeenCalled();
     expect(onSend).not.toHaveBeenCalled();
-    expect(editor.textContent).toBe("/compact fokus");
+    // Draf tetap "/compact fokus": perintahnya digambar sebagai chip (38.2a).
+    expect(editor.querySelector("[data-composer-chip]")?.getAttribute("data-composer-chip")).toBe("/compact ");
+    expect(editor.textContent).toBe("Command: compactfokus");
   });
 });
