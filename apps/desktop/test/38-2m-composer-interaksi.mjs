@@ -31,8 +31,8 @@ if (existsSync(seedScript)) {
   execFileSync(python, ["-I", seedScript, "--data-dir", dataDir], { stdio: "pipe" });
 }
 
-// Folder project contoh ada di dalam folder data sementara.
-const projectRoot = join(dataDir, "projects");
+// Folder project contoh (sementara, dihapus di akhir).
+const projectRoot = join(repoRoot, ".tmp-works-data", "projects-38-2m"); // di luar AppData: folder di sana dilindungi
 
 // Server openai_compat lokal agar giliran berjalan deterministik tanpa API key nyata atau jaringan luar.
 let releaseHold = null;
@@ -290,7 +290,14 @@ try {
       await sleep(500);
       s = await state();
       check(`${tag} percakapan: strip hilang, composer melipat`, s.strips === 0 && s.composer === "collapsed" && s.overflow <= 0, JSON.stringify(s));
-      check(`${tag} kartu Environment memuat Toko`, width < 900 || (await waitFor(() => ev(`[...document.querySelectorAll("button, span, p, div")].some((n) => n.childElementCount === 0 && n.textContent === "Toko")`), 8_000)));
+      if (width >= 900) {
+        await click('[data-rail-toggle][aria-label="Show session rail"]');
+        await click("button", "Environment");
+        await sleep(500);
+        check(`${tag} kartu Environment memuat Toko`, await waitFor(() => ev(`[...document.querySelectorAll("button, span, p, div")].some((n) => n.childElementCount === 0 && n.textContent === "Toko" && n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && n.getBoundingClientRect().height > 0)`), 8_000));
+        await shot(`${tag}-5b-environment`);
+        await click('[data-rail-toggle][aria-label="Hide session rail"]');
+      }
       await shot(`${tag}-5-percakapan-lipat`);
       await click(".composer-shell [data-composer-strip-placeholder]");
       s = await state();
@@ -317,6 +324,7 @@ try {
   try { page?.close?.(); } catch {}
   killProcessTree(electron);
   try { rmSync(dataDir, { recursive: true, force: true }); } catch {}
+  try { rmSync(projectRoot, { recursive: true, force: true }); } catch {}
   const bad = results.filter((r) => !r.ok).length;
   console.log(`\nTotal cek: ${results.length}, gagal: ${bad}`);
   process.exit(bad ? 1 : 0);
