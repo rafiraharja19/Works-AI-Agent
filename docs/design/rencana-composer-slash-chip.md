@@ -73,6 +73,12 @@ Urutan: `38.1 → 38.1b 🔒 → 38.2`, sebelum 37.11; 38.3 tidak berubah. Perin
 | 38.1b 🔒 *(baru)* | Skill pilihan dikirim sebagai data `skills`, bukan teks, di chat, goal, dan bg. Hanya skill aktif dan tidak `tampered`; tidak menambah izin; batas jumlah; perilaku `disable-model-invocation` diputuskan di sini | `services/agent/routers/chat_stream.py`, `background.py`, rute goal, penyusun prompt | Skill pilihan dimuat di giliran itu; skill nonaktif ditolak | pytest, tinjauan keamanan | S-m |
 | 38.2 *(direvisi)* | Menu berikon, chip di editor, gabungan, urutan kirim, chip di pesan terkirim, catatan di `works-design.md` | `composer-editor.tsx`, `chat-composer.tsx`, `chat-pane-content.tsx` | Sesuai mockup | Vitest (caret, undo, IME, tempel, salin), Electron terang + gelap, 1280 dan 720 | S-h |
 
+38.2 dipecah tiga supaya tiap PR kecil (2026-12-30):
+
+- **38.2a:** editor menggambar chip (`composer-editor.tsx`). Tinggi chip 20 px, bukan 24 px mockup (permintaan pemilik 2026-12-30).
+- **38.2b:** menu berikon dan berkelompok, skill, gabungan, urutan kirim.
+- **38.2c:** chip di pesan terkirim dan baris perubahan mode/model.
+
 ## 6. Risiko dan batas
 
 - **Editor** adalah `contentEditable` buatan sendiri dengan offset teks. Chip harus dihitung sebagai teks sumbernya (`/goal `) supaya kursor, urungkan, dan daftar otomatis tetap tepat. Ini bagian paling berisiko; 38.2 memulai dari tes editor.
