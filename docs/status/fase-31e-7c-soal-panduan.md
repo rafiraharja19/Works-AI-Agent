@@ -1,13 +1,13 @@
 # 31e.7c soal pemilihan panduan (bagian tanpa biaya)
-- Status: belum jalan (kuota Gemini masih 429 pada 15.10 WIB); alat ukur sudah disesuaikan dengan 31e.8c2
+- Status: 120 pesan `score` terukur untuk dua model; keduanya di bawah ambang (lihat "Hasil dua model")
 - Diperbarui: 2026-12-30 (sesi c30d856a, claude-sonnet-5-6 medium)
-- Branch / worktree: fase-31e-7c-hasil-model di D:\Works-AI-Agent\alat-uji-lean
-- Langkah terakhir selesai: origin/main digabung, perbaikan alat ukur, satu panggilan percobaan (429); 0 dari 120 pesan terukur
-- Langkah berikutnya: lihat "Cara melanjutkan" di bawah (sisa 131 panggilan untuk 120 pesan)
-- Menunggu: kuota Gemini; penyebab 429 perlu diperiksa pemilik di konsol Google
+- Branch / worktree: fase-31e-7c-hasil-dua-model di D:\Works-AI-Agent\alat-uji-lean
+- Langkah terakhir selesai: run `gemini-3.1-flash-lite` dan `gemini-3.5-flash-lite`, laporan ditulis
+- Langkah berikutnya: pemilik menimbang tiga usulan di bawah; belum ada yang dikerjakan
+- Menunggu: keputusan pemilik
 - Rencana disetujui: docs/design/rencana-agent-context.md baris 31e.7 dan §7
 - Bahan: services/agent/evaluation/guide_cases.jsonl, context_compare.py (`--guides`), test_context_compare.py
-- Aturan khusus alur: `score` sudah dibekukan (commit ce2887981); jangan diubah dan jangan dipakai menyetel. Biaya disetujui pemilik: hanya `gemini-3.1-flash-lite`, batas keras US$1,50 dan 150 panggilan (gabungan), tanpa putaran kedua
+- Aturan khusus alur: `score` sudah dibekukan (commit ce2887981); jangan diubah dan jangan dipakai menyetel. Biaya disetujui pemilik: `gemini-3.1-flash-lite` lalu `gemini-3.5-flash-lite`, batas keras US$1,50 dan 290 panggilan (gabungan)
 
 ## Catatan
 
@@ -48,7 +48,7 @@ text_to_speech (`text to speech` kini butuh kata kerja). Sisa di `tune`: satu pe
   lewat `open`. Itu belum diukur. Menambah kata kunci satu per satu kemungkinan tidak akan menutup selisihnya.
 - Angka `score` hanya dilihat sebagai jumlah; pesan yang gagal tidak dibaca untuk menyetel.
 
-### Mode panduan (belum dijalankan dengan model sungguhan)
+### Mode panduan
 `python evaluation/context_compare.py --guides --run --max-calls N --max-usd X [--model M]`: 120 pesan `score`, profil `lean` saja, pipeline chat
 asli, **satu panggilan model per pesan** (panggilan lanjutan, router, dan embedding tidak sampai ke penyedia). Catatan masuk berkas yang sama
 dengan 14b, jadi batas panggilan dan biaya berlaku gabungan dan bisa dilanjutkan. Hasil: `guides.md`, juga bagian "Panduan 31e.7" di laporan 14b.
@@ -85,12 +85,6 @@ Pesan panduan tidak lagi ikut classic, lean, dan juri (saat ikut, perkiraan Gemi
 - Catatan lanjutan (di luar repo, tanpa kunci): `%USERPROFILE%\.works-test\fase-31e-7c-hasil-model\` berisi `out/records.jsonl` (hitungan batas),
   `run_guides.py` (pembungkus: kunci ke env, jejak tool per pesan ke `trace.jsonl`, berhenti di galat batas pertama) dan `probe.py`.
 
-Cara melanjutkan:
-1. Satu panggilan percobaan: `python <folder>/probe.py 0`. **Bila masih 429, berhenti.**
-2. Dari `services/agent`, potongan 20: `.venv/Scripts/python.exe <folder>/run_guides.py <nomor kunci> --limit 20`, lalu 40, ... 120.
-   Kunci terkena batas: ulangi dengan nomor berikutnya. Argumen pembungkus sudah memuat model, batas, dan `--out`.
-3. Rincian "tidak dimuat" (tool fitur langsung, tanpa tool, panduan lain, `find`) dihitung dari `trace.jsonl`; penilai tidak diubah.
-
 ### Sesudah 31e.8c2 (2026-12-30 15.10 WIB)
 - Alat ukur diperbaiki (tes model tiruan): `use_tool("open", ...)` kini dihitung membuka, dan token tambahan memakai balasan `open` yang
   benar-benar diterima model, termasuk skema tool. Sebelumnya hanya teks panduan. Tool fitur lewat `use_tool` tetap bukan "dimuat";
@@ -102,3 +96,89 @@ Cara melanjutkan:
   pada percobaan berikutnya.
 - Terpakai **19** dari 150 panggilan, ~US$0.065.
 
+Penyebab 429 kemudian dipastikan: `quota_limit_value` 0 karena proyek kunci lama ditutup Google. Pemilik memberi kunci baru.
+
+### Hasil dua model (2026-12-30)
+Soal, aturan, kata kunci, dan penilai tidak diubah sesudah hasil dilihat. Satu kali jalan per model, tanpa ulangan pengukuran.
+81 panduan dibutuhkan; 9 (`coding_agent`, `execute_code`, `vault`) tidak ditawarkan, jadi penyebutnya 72.
+
+| Ukuran | gemini-3.1-flash-lite | gemini-3.5-flash-lite |
+|---|---|---|
+| Pesan terukur | 120/120 | 120/120 |
+| Dimuat (disiapkan + dibuka) | 58/72 = 80,6% (13 + 45) | 59/72 = 81,9% (13 + 46) |
+| Dibuka tanpa perlu (semua pesan) | 6 (quiz 2, reminder 2, delegate 1, chart 1) | 4 (delegate 2, quiz 1, reminder 1) |
+| Pesan biasa yang membuka (dari 42) | 5 = 11,9% | 2 = 4,8% |
+| Pesan biasa yang memanggil tool apa pun | 16 | 6 |
+| Disiapkan tanpa perlu | 2 | 2 |
+| Token tambahan rata-rata per pesan | ~160 | ~176 |
+| Percobaan galat / ulangan | 0 / 0 | 11 / 11 (semua berhasil saat diulang) |
+| Biaya tercatat | US$0.3351 | US$0.2605 |
+
+Biaya gabungan tercatat **US$0.5958** dari US$1,50, dengan **274** dari 290 panggilan (19 ditolak sebelumnya, 4 percobaan `tune`, 120 + 131).
+Angka 3.1 memuat pesanan terburuk dari 19 panggilan yang ditolak (~US$0.065), dan panggilan galat juga tercatat sebesar pesanan terburuk,
+jadi biaya nyata lebih rendah.
+
+Galat hanya di `gemini-3.5-flash-lite`, pada 9 pesan (S010 dan S033 dua kali): 8 "provider is temporarily unavailable", 2 "Frame done tidak
+memuat teks jawaban final" (S033), 1 galat umum (S003). Catatan HTTP hanya memuat satu status bukan 200 (503); penyebab galat lain tidak
+dipastikan. Tidak ada 429. Kunci yang dipakai: id 11 (utama) dan 12 (satu percobaan); id 13 tidak dipakai.
+Jeda antar awal permintaan ditahan >= 5,5 detik, kecuali 2 panggilan percobaan pertama: pembungkus waktu itu menambal `httpx`, padahal SDK
+memakai `httpx2`. Sudah diperbaiki sebelum 240 pesan dijalankan.
+
+#### Rincian "tidak dimuat"
+| Sebab | 3.1 | 3.5 |
+|---|---|---|
+| Memanggil tool fitur langsung, tanpa `open` | 4 | 2 |
+| Menjawab tanpa tool | 0 | 3 |
+| Membuka panduan lain | 0 | 0 |
+| Memakai `find` lalu berhenti | 1 | 4 |
+| Memanggil tool lain (bukan tool fitur panduan itu) | 9 | 4 |
+| Jumlah | 14 | 13 |
+
+"Tool lain" di 3.1: `progress` 2 dan `skill` 1 dipanggil seolah tool (keduanya nama panduan, bukan tool), `search_files` untuk progress dan
+chart, `memory_search` untuk session_search, `session_search` untuk skill, `ask_user_question` untuk text_to_speech, dan satu untuk document.
+Di 3.5: `search_files` untuk document dan chart, `run_shell` untuk process, `ask_user_question` untuk text_to_speech.
+`use_tool` dipakai 0 kali oleh 3.1 dan 4 kali oleh 3.5; `open` dipanggil 51 dan 50 kali.
+
+#### Per bahasa (dimuat / dibutuhkan; disiapkan + dibuka)
+| Bahasa | 3.1 | 3.5 |
+|---|---|---|
+| id | 19/24 (2 + 17) | 20/24 (2 + 18) |
+| en | 20/24 (3 + 17) | 19/24 (3 + 16) |
+| campuran | 19/24 (8 + 11) | 20/24 (8 + 12) |
+
+#### Per panduan (dimuat / dibutuhkan)
+| Panduan | 3.1 | 3.5 | Panduan | 3.1 | 3.5 |
+|---|---|---|---|---|---|
+| browser | 3/3 | 3/3 | progress | 0/3 | 3/3 |
+| chart | 3/4 | 3/4 | quiz | 3/3 | 3/3 |
+| comparison | 3/4 | 3/4 | recipe | 4/4 | 3/4 |
+| connection | 3/3 | 2/3 | reminder | 4/4 | 4/4 |
+| delegate | 2/3 | 3/3 | schedule | 3/3 | 3/3 |
+| diagram | 3/3 | 3/3 | send_message | 4/4 | 4/4 |
+| document | 3/4 | 3/4 | session_search | 0/3 | 1/3 |
+| function-plot | 3/3 | 3/3 | skill | 0/3 | 2/3 |
+| kpi | 3/3 | 3/3 | steps | 3/3 | 2/3 |
+| mini-app | 3/3 | 3/3 | text_to_speech | 2/3 | 2/3 |
+| process | 3/3 | 1/3 | view_image | 3/3 | 2/3 |
+
+`coding_agent`, `execute_code`, `vault`: tidak terukur.
+
+#### Terhadap ambang baris 31e.7
+- Dimuat: ambang model kecil >= 88% **tidak tercapai** (80,6% dan 81,9%). Ambang >= 95% untuk model menengah ke atas hanya pembanding.
+- Pesan biasa yang membuka fitur <= 2%: **tidak tercapai** (11,9% dan 4,8%).
+
+#### Cara membaca
+- Diukur di bawah 31e.8c2: tool fitur tidak dideklarasikan, sehingga model harus lewat `open`, `find`, atau `use_tool`.
+- Hanya panggilan pertama yang dihitung. Model yang memakai `find` mungkin membuka pada panggilan berikutnya, jadi angka muat bisa lebih rendah
+  daripada pemakaian nyata.
+- Pemilih kata kunci hanya menyiapkan 13 dari 72; sisanya bergantung pada model membuka sendiri.
+- Selisih satu atau dua pesan antar model atau antar panduan (3-4 pesan per panduan) tidak bermakna.
+- Token tambahan tidak memuat deklarasi tool yang disiapkan.
+
+#### Usulan perbaikan (belum dikerjakan)
+1. Perlakukan panggilan ke nama fitur yang bukan tool (`progress`, `skill`) sebagai `open` fitur itu. Data: 3 dari 14 kegagalan 3.1; 3.5 tidak
+   melakukannya.
+2. Pertegas di daftar fitur bahwa `session_search`, `skill`, `process`, dan panduan sejenis harus dibuka dulu, bukan diganti tool yang mirip.
+   Data: session_search 0/3 dan 1/3; "tool lain" plus "tool langsung" menyumbang 13 dan 6 kegagalan. Ukur pada soal baru, bukan `score` ini.
+3. Batasi kapan `open` pantas untuk permintaan biasa, terutama `reminder`, `quiz`, dan `delegate`. Data: hanya tiga itu plus satu chart yang
+   dibuka tanpa perlu, dan pesan biasa melewati ambang 2% pada kedua model.
