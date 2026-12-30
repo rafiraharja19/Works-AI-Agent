@@ -31,7 +31,9 @@ argumen untuk tool yang punya jaringan atau folder tulis, sedangkan giliran Full
 
 ## Keputusan yang menunggu
 
-`run_tool` dan `run_skill_script` dari `webhook`/`email`. Tes karakterisasi mengunci perilaku sekarang (jalan tanpa kartu).
+`run_tool` dan `run_skill_script` dari `webhook`/`email`. Diteruskan koordinator ke pemilik dengan saran A: tolak hanya yang punya jaringan atau
+bisa menulis; jadwal tidak berubah. **Penolakan belum dipasang.** `test_origin_tools_31e16b1.py` berisi tes pilihan A yang masih merah (18 subtest,
+semuanya `webhook`/`email`). Jangan buka PR sebelum jawaban datang: B mengubah tes, C membalikkannya ke perilaku sekarang.
 
 ## Verifikasi lokal
 

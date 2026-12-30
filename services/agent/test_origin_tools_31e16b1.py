@@ -50,34 +50,67 @@ class AuthoringOriginTests(test_tool_authoring.Case):
 
 
 class RunToolOriginTests(test_tool_runtime.RuntimeCase):
-    def test_an_approved_networked_tool_runs_without_a_card_from_every_origin(self):
-        """Perilaku sekarang (belum diputuskan): tidak ada kartu; pembatasnya hanya sandbox dan daftar host yang disetujui."""
-        self.approve(code=test_tool_runtime.NET_CODE, network=["api.example.com"])
-        before = cards()
+    """Pilihan A (menunggu keputusan pemilik): webhook/email tidak menjalankan tool yang punya jaringan atau bisa menulis."""
+
+    def run_from(self, channel, mode):
+        enter(self, channel, mode)
+        self.runner = test_tool_runtime.FakeRunner()
+        with mock.patch.object(tool_runtime.tool_net, "ToolNetwork"), mock.patch.object(host_executor, "DockerExecutor", return_value=self.runner):
+            return self.call("run_tool", name="penjumlah", function="add_numbers", args={"a": 1, "b": 2})
+
+    def check(self, refused_channels, **manifest):
+        code = test_tool_runtime.NET_CODE if "network" in manifest else "def add_numbers(a, b):\n    return a + b\n"
+        self.approve(code=code, **manifest)
         for channel in CHANNELS:
             for mode in MODES:
                 with self.subTest(channel=channel, mode=mode):
-                    enter(self, channel, mode)
-                    with mock.patch.object(tool_runtime.tool_net, "ToolNetwork"), mock.patch.object(host_executor, "DockerExecutor", return_value=test_tool_runtime.FakeRunner()):
-                        result = self.call("run_tool", name="penjumlah", function="add_numbers", args={"a": 1, "b": 2})
-                    self.assertEqual(result.get("result"), 3, result)
-        self.assertEqual(cards(), before)
+                    result = self.run_from(channel, mode)
+                    if channel in refused_channels:
+                        self.assertEqual(result.get("error"), "untrusted_origin", result)
+                        self.assertEqual(self.runner.calls, [])
+                    else:
+                        self.assertNotIn("error", result)
+        self.assertEqual(cards(), 0)
+
+    def test_a_tool_with_network_is_refused_from_webhook_and_email(self):
+        self.check(INBOUND, network=["api.example.com"])
+
+    def test_a_tool_that_can_write_is_refused_from_webhook_and_email(self):
+        self.check(INBOUND, mounts=[{"path": "data", "access": "rw"}])
+
+    def test_a_read_only_tool_without_network_runs_from_every_origin(self):
+        self.check((), mounts=[{"path": "data", "access": "ro"}])
 
 
 class RunScriptOriginTests(test_skill_sandbox.Case):
-    def test_a_skill_script_runs_without_a_card_from_every_origin(self):
-        """Perilaku sekarang (belum diputuskan)."""
+    """Pilihan A untuk skrip skill: jaringan hanya ada bila ``_reachable_hosts`` tidak kosong (salinan skill selalu hanya-baca)."""
+
+    def check(self, hosts, refused_channels):
+        import skill_sandbox
         import tools_skills
 
         self.install()
+        sandbox = mock.MagicMock()
+        sandbox.run.return_value = host_executor.ExecResult(exit_code=0, stdout="", stderr="")
         for channel in CHANNELS:
             for mode in MODES:
                 with self.subTest(channel=channel, mode=mode):
                     enter(self, channel, mode)
-                    result = tools_skills.dispatch_skill_tool_call("run_skill_script", {"name": "converter", "script": "scripts/convert.py"})[0]
-                    self.assertNotIn("error", result)
-        self.assertEqual(len(self.runner.calls), len(CHANNELS) * len(MODES))
+                    sandbox.run.reset_mock()
+                    with mock.patch.object(skill_sandbox, "_reachable_hosts", return_value=hosts), mock.patch.object(skill_sandbox.tool_net, "ToolNetwork"), mock.patch.object(host_executor, "DockerExecutor", return_value=sandbox):
+                        result = tools_skills.dispatch_skill_tool_call("run_skill_script", {"name": "converter", "script": "scripts/convert.py"})[0]
+                    if channel in refused_channels:
+                        self.assertEqual(result.get("error"), "untrusted_origin", result)
+                        sandbox.run.assert_not_called()
+                    else:
+                        self.assertNotIn("error", result)
         self.assertEqual(cards(), 0)
+
+    def test_a_script_with_network_is_refused_from_webhook_and_email(self):
+        self.check(["api.example.com"], INBOUND)
+
+    def test_a_script_without_network_runs_from_every_origin(self):
+        self.check([], ())
 
 
 if __name__ == "__main__":
