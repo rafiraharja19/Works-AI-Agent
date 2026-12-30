@@ -75,6 +75,21 @@ class GateRules(unittest.TestCase):
             with self.subTest(message):
                 self.assertTrue(agent_memory.replacement_said("The user's home is in Surabaya.", "The user's home is in Bandung.", message))
 
+    def test_news_the_owner_only_heard_or_saw_never_replaces(self):
+        for message in (
+            "aku dengar Budi tinggal di Surabaya",
+            "aku dengar Budi sekarang tinggal di Surabaya",
+            "kayaknya Budi pindah ke Surabaya, aku lihat di IG",
+            "aku lihat Budi udah pindah ke Surabaya",
+            "Budi pindah ke Surabaya kayaknya, aku baca di grup",
+            "I heard Budi lives in Surabaya",
+            "i saw budi moved to Surabaya",
+        ):
+            for new in (MOVED, "Budi tinggal di Surabaya.", "Pengguna pindah ke Surabaya."):
+                with self.subTest(message, new=new):
+                    self.assertFalse(agent_memory.replacement_said(new, HOME, message))
+        self.assertFalse(agent_memory.replacement_said("The user lives in Surabaya.", "The user lives in Bandung.", "I heard Budi lives in Surabaya"))
+
     def test_a_memory_about_someone_else_is_not_replaced_by_a_stranger(self):
         old = "Pacar pengguna tinggal di Bandung."
         for new in ("Pacar pengguna tinggal di Surabaya.", "Budi tinggal di Surabaya."):
@@ -85,6 +100,8 @@ class GateRules(unittest.TestCase):
         for old, new, message in (
             (HOME, MOVED, "aku dan Budi sekarang tinggal di Surabaya"),
             (HOME, MOVED, "gue udah tinggal di Surabaya"),
+            (HOME, MOVED, "Budi dan aku sekarang tinggal di Surabaya"),
+            (HOME, MOVED, "aku sama Budi udah pindah, tinggal di Surabaya"),
             (HOME, MOVED, "sekarang tinggal di Surabaya"),
             (HOME, MOVED, "tinggalnya sekarang di Surabaya, bukan Bandung lagi"),
             ("Rapat anggaran pengguna setiap hari Rabu.", "Rapat anggaran pengguna setiap hari Kamis.", "rapat anggarannya sekarang Kamis"),
