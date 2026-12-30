@@ -1,0 +1,234 @@
+{
+  "checks": {
+    "first bot created": {
+      "ok": true
+    },
+    "main build is loaded": {
+      "ok": true,
+      "detail": {
+        "faded": true
+      }
+    },
+    "branch build is loaded": {
+      "ok": true,
+      "detail": {
+        "faded": false
+      }
+    },
+    "tidak-tergulir theme really changes": {
+      "ok": true,
+      "detail": [
+        "rgb(245, 245, 245)",
+        "rgb(42, 42, 42)"
+      ]
+    },
+    "tidak-tergulir light: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 7,
+        "different": 0,
+        "heights": [
+          45.150001525878906,
+          32,
+          39.10000228881836,
+          24,
+          28
+        ]
+      }
+    },
+    "tidak-tergulir light: pixels identical to main with its mask switched off": {
+      "ok": true,
+      "detail": {
+        "maskOff": "None",
+        "raw": "(14, 281, 228, 544)"
+      }
+    },
+    "tidak-tergulir dark: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 7,
+        "different": 0,
+        "heights": [
+          45.150001525878906,
+          32,
+          39.10000228881836,
+          24,
+          28
+        ]
+      }
+    },
+    "tidak-tergulir dark: pixels identical to main with its mask switched off": {
+      "ok": true,
+      "detail": {
+        "maskOff": "None",
+        "raw": "(17, 281, 226, 544)"
+      }
+    },
+    "rail theme really changes": {
+      "ok": true,
+      "detail": [
+        "rgb(245, 245, 245)",
+        "rgb(42, 42, 42)"
+      ]
+    },
+    "rail light: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 5,
+        "different": 0,
+        "heights": [
+          36,
+          32,
+          24
+        ]
+      }
+    },
+    "rail light: pixels identical to main with its mask switched off": {
+      "ok": true,
+      "detail": {
+        "maskOff": "None",
+        "raw": "(20, 352, 52, 456)"
+      }
+    },
+    "rail dark: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 5,
+        "different": 0,
+        "heights": [
+          36,
+          32,
+          24
+        ]
+      }
+    },
+    "rail dark: pixels identical to main with its mask switched off": {
+      "ok": true,
+      "detail": {
+        "maskOff": "None",
+        "raw": "(20, 354, 52, 456)"
+      }
+    },
+    "tanpa-pesan theme really changes": {
+      "ok": true,
+      "detail": [
+        "rgb(245, 245, 245)",
+        "rgb(42, 42, 42)"
+      ]
+    },
+    "tanpa-pesan light: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 7,
+        "different": 0,
+        "heights": [
+          44,
+          32,
+          24,
+          28
+        ]
+      }
+    },
+    "tanpa-pesan light: pixels identical to main with its mask switched off": {
+      "ok": true,
+      "detail": {
+        "maskOff": "None",
+        "raw": "(14, 281, 228, 528)"
+      }
+    },
+    "tanpa-pesan dark: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 7,
+        "different": 0,
+        "heights": [
+          44,
+          32,
+          24,
+          28
+        ]
+      }
+    },
+    "tanpa-pesan dark: pixels identical to main with its mask switched off": {
+      "ok": true,
+      "detail": {
+        "maskOff": "None",
+        "raw": "(17, 281, 226, 528)"
+      }
+    },
+    "15 bots": {
+      "ok": true,
+      "detail": 15
+    },
+    "lima-belas-bot theme really changes": {
+      "ok": true,
+      "detail": [
+        "rgb(245, 245, 245)",
+        "rgb(42, 42, 42)"
+      ]
+    },
+    "lima-belas-bot light: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 35,
+        "different": 0,
+        "heights": [
+          45.150001525878906,
+          32,
+          39.10000228881836,
+          24,
+          28
+        ]
+      }
+    },
+    "lima-belas-bot dark: every row and avatar identical to main": {
+      "ok": true,
+      "detail": {
+        "elements": 35,
+        "different": 0,
+        "heights": [
+          45.150001525878906,
+          32,
+          39.10000228881836,
+          24,
+          28
+        ]
+      }
+    },
+    "light partly scrolled, no fading mask": {
+      "ok": true,
+      "detail": {
+        "top": 286.3999938964844,
+        "max": 538,
+        "masks": 0
+      }
+    },
+    "light scrolls to the last item": {
+      "ok": true,
+      "detail": {
+        "left": 0.4000244140625,
+        "under": 8.050003051757812
+      }
+    },
+    "dark partly scrolled, no fading mask": {
+      "ok": true,
+      "detail": {
+        "top": 286.3999938964844,
+        "max": 538,
+        "masks": 0
+      }
+    },
+    "dark scrolls to the last item": {
+      "ok": true,
+      "detail": {
+        "left": 0.4000244140625,
+        "under": 8.050003051757812
+      }
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
