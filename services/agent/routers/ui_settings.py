@@ -25,6 +25,7 @@ class UiSettingsUpdate(BaseModel):
     auto_continue_on_quota: Optional[bool] = None
     instruction_chars: Optional[StrictInt] = None  # di luar rentang: dijepit saat disimpan
     instruction_folders: Optional[StrictInt] = None
+    suggest_next_message: Optional[bool] = None
 
 
 @router.get("/api/ui-settings")
