@@ -148,11 +148,16 @@ def _view_only(context: run_context.RunContext) -> bool:
     return remote.sent_by_view_only(context.conversation_id or "")
 
 
-def _from_others(context: run_context.RunContext) -> bool:
-    if context.channel not in FULL_ACCESS_CHANNELS:
+def opened_by_others(context: run_context.RunContext) -> bool:
+    """Giliran webhook/email, atau lanjutan percakapan yang asalnya webhook/email (mis. kartunya dijawab dari desktop)."""
+    if context.channel in OTHERS_CHANNELS:
         return True
     origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (context.conversation_id,)) if context.conversation_id else None
     return origin in OTHERS_CHANNELS
+
+
+def _from_others(context: run_context.RunContext) -> bool:
+    return context.channel not in FULL_ACCESS_CHANNELS or opened_by_others(context)
 
 
 def shown_mode(conversation: dict, channel: str, device: str = "") -> Optional[str]:

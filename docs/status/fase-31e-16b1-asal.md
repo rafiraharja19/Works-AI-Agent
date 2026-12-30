@@ -1,6 +1,6 @@
 # 31e.16b1: tool dan skrip skill dari asal bukan pemilik, dan kabar yang didengar
 
-**Keadaan (2026-12-30): dua perbaikan selesai; satu keputusan pemilik (`run_tool`, `run_skill_script`) menunggu jawaban. Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
+**Keadaan (2026-12-30): selesai di cabang ini, termasuk keputusan pemilik (pilihan A). Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
 
 Cabang `fase-31e-16b1-asal`. Dispatch `task_a44a1e4fb64c`.
 
@@ -29,11 +29,20 @@ argumen untuk tool yang punya jaringan atau folder tulis, sedangkan giliran Full
    ("aku dapat info Budi ..."); kalimat tentang pemilik yang memuat penanda ("I saw ...") menjadi kartu.
    Aturan struktur (kata sesudah "aku" harus dari ingatan) dicoba dan dibuang: merusak kalimat sah soal c05 dan n01.
 
-## Keputusan yang menunggu
+## Keputusan pemilik 2026-12-30: pilihan A
 
-`run_tool` dan `run_skill_script` dari `webhook`/`email`. Diteruskan koordinator ke pemilik dengan saran A: tolak hanya yang punya jaringan atau
-bisa menulis; jadwal tidak berubah. **Penolakan belum dipasang.** `test_origin_tools_31e16b1.py` berisi tes pilihan A yang masih merah (18 subtest,
-semuanya `webhook`/`email`). Jangan buka PR sebelum jawaban datang: B mengubah tes, C membalikkannya ke perilaku sekarang.
+Dari email dan webhook, alat buatan agen dan skrip skill yang memakai internet atau bisa menulis ditolak; yang hanya menghitung atau membaca tetap
+jalan. Jadwal tidak berubah. Bila kemampuan tidak bisa dipastikan, tolak.
+
+- Penolakan di lapisan sandbox (`tools_local.code_refusal`, dipanggil `tool_runtime.run` dan `skill_sandbox.run_script`), jadi berlaku untuk
+  `run_tool` langsung, lewat `use_tool`, dan dari subagen. `dispatch_action` hanya meneruskan tool MCP, tidak bisa mencapai keduanya.
+- Yang dinilai adalah setelan sandbox: `network` atau mount yang bukan persis `ro` pada manifest yang disetujui; host yang benar-benar dibuka
+  untuk skrip skill. Manifest yang bentuknya tidak sah sudah ditolak `tool_runtime.unsupported`. Deskripsi tool tidak dipakai.
+- Asal dinilai `work_mode.opened_by_others`: kanal giliran atau `origin_channel` percakapan, jadi lanjutan dari desktop tetap ditolak. Pemilik
+  menjalankannya dari chat baru. `create_tool` dan `update_tool` memakai penilaian yang sama.
+- Ditolak dengan `untrusted_origin` yang menjelaskan alasannya, dan dicatat di audit (`blocked`, `source: inbound_origin`).
+- Risiko yang tersisa (diterima oleh pilihan A): tool hanya-baca yang memegang secret atau membaca folder datanya tetap bisa dijalankan dari
+  email, dan keluarannya bisa masuk ke balasan.
 
 ## Verifikasi lokal
 
@@ -42,6 +51,7 @@ Putar ulang jawaban tersimpan tanpa model (soal belajar, embedding dimatikan): g
 
 ## Temuan `securitymaxxing:diff`
 
-Tidak ada temuan baru dari perubahan ini. Satu temuan lama, ditelusuri di kode dan belum diuji, tidak diperbaiki di slice ini: giliran `email` atau
-`webhook` yang berhenti di kartu lalu dijawab dari desktop dilanjutkan dengan kanal desktop (`channels.start_resume`), sehingga penolakan
-`owner_only` dan `no_inbound` tidak berlaku lagi untuk sisa giliran itu.
+Tidak ada temuan baru dari perubahan ini. Satu temuan lama, ditelusuri di kode, **masih terbuka untuk `owner_only`** (di luar slice ini): giliran
+`email` atau `webhook` yang berhenti di kartu lalu dijawab dari desktop dilanjutkan dengan kanal desktop (`channels.start_resume`), sehingga
+penolakan `owner_only` (termasuk `delete_skill`, `delete_tool`) tidak berlaku lagi untuk sisa giliran itu. Penolakan slice ini tidak terkena
+karena membaca asal percakapan.

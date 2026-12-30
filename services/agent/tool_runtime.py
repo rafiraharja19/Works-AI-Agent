@@ -234,7 +234,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     if manifest.get("network") or any(mount.get("access") != "ro" for mount in manifest.get("mounts") or []):
         import tools_local
 
-        refusal = tools_local.tainted_code_refusal("run_tool", name)
+        refusal = tools_local.code_refusal("run_tool", name)
         if refusal:
             return refusal
     try:
