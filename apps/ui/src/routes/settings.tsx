@@ -1,7 +1,7 @@
 import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, KeyRound, MessageSquare, Monitor, PanelLeft, PanelLeftDashed, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, HardDrive, KeyRound, MessageSquare, Monitor, PanelLeft, PanelLeftDashed, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { SidebarSettingsSection } from "@/components/settings/sidebar-section";
@@ -10,6 +10,7 @@ import { isNewIn, revealInScroller } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
+import { StorageSection } from "@/components/settings/storage-section";
 import { DiagnosticsSection, useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { BrowserSection } from "@/components/settings/browser-section";
@@ -72,6 +73,7 @@ const PANES = [
   { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
   { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
   { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
+  { id: "storage", label: "Storage", group: "Devices", icon: HardDrive, component: StorageSection },
   { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true },
   { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
   { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },

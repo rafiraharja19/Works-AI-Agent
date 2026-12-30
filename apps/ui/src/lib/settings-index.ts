@@ -52,6 +52,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "progress-updates": "remote",
   "data-section": "data",
   "memory-upkeep-card": "data",
+  "storage-section": "storage",
   "desktop-section": "desktop",
   "dependencies-card": "desktop",
   "diagnostics-section": "diagnostics",
