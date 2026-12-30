@@ -145,6 +145,15 @@ def snapshot(
     return results
 
 
+lock = _lock  # pembersih penyimpanan memeriksa ulang dan menghapus tanpa snapshot baru di tengahnya
+
+
+@_locked
+def clear() -> int:
+    """Hapus semua catatan checkpoint (pembersih penyimpanan, 36.12c); berkas blob dihapus pemanggil."""
+    return int(db.execute("DELETE FROM checkpoints").rowcount or 0)
+
+
 def total_bytes() -> int:
     """Total ukuran blob yang dirujuk (blob berisi sama dihitung sekali)."""
     return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM (SELECT MAX(size) AS size FROM checkpoints WHERE blob_hash IS NOT NULL GROUP BY blob_hash)") or 0)
