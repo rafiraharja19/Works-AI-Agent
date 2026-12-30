@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -194,6 +195,21 @@ class RetentionTests(CheckpointCase):
         db.execute("DELETE FROM checkpoints")
         self.assertEqual(checkpoints.prune(orphan_grace_seconds=0)["blobs"], 1)
         self.assertFalse(checkpoints.blob_exists(row["blob_hash"]))
+
+    def test_the_sweep_does_not_follow_a_junction(self):  # 36.12c2
+        outside = self.outside / "penting.txt"
+        outside.write_bytes(b"jangan dihapus")
+        (self.outside / "kosong").mkdir()
+        root = self.root / "files" / checkpoints.BLOB_FOLDER
+        root.mkdir(parents=True)
+        link = root / "ab"
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(self.outside)], capture_output=True, check=True)
+        else:
+            os.symlink(self.outside, link, target_is_directory=True)
+        checkpoints._sweep_blobs(0)
+        self.assertEqual(outside.read_bytes(), b"jangan dihapus")
+        self.assertTrue((self.outside / "kosong").is_dir())
 
     def test_blob_hash_is_validated_before_touching_the_disk(self):
         for bad in ("../x", "zz", "a" * 63, ""):
