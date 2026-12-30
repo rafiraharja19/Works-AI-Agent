@@ -12,6 +12,7 @@ import learning_quota
 import provider_router
 import style_stats
 import tool_compression
+from api_errors import api_error
 from providers.common import format_utc_iso
 from store import activity_stats, audit, db, rate_limits, usage_calls
 
@@ -92,7 +93,7 @@ async def get_usage_tools(days: int = Query(default=7, ge=1, le=90)) -> dict:
 async def get_usage_activity(days: int = Query(default=30)) -> dict:
     """Activity insights (36.5): hitungan 7, 30, atau 90 hari (hari dan jam lokal mesin). Tanpa isi pesan atau judul; tidak tersedia dari web remote."""
     if days not in (7, 30, 90):
-        raise HTTPException(status_code=422, detail="days must be 7, 30 or 90")
+        raise api_error(422, "invalid_days", "days must be 7, 30 or 90")
     return await asyncio.to_thread(activity_stats.snapshot, days)
 
 
