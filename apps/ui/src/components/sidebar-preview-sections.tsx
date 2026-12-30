@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, Star } from "lucide-react";
 import { subDays } from "date-fns";
-import { TeamAvatar } from "@/components/bots/team-list";
+import { TEAM_LIST_SIZE, TeamAvatar } from "@/components/bots/team-list";
 import { ChannelFilterBar, ChannelIcon } from "@/components/sidebar-recents";
 import { StatusIcon } from "@/components/ui/status-icon";
 import type { ConversationRow } from "@/lib/conversations";
@@ -49,29 +49,29 @@ export function PreviewTeams({ layout, rail = false }: { layout: SidebarLayout; 
             {rail ? (
               avatar
             ) : (
-              <div className={cn("flex items-center gap-2 rounded-control px-2 py-1", team.name === "Video" && "bg-shell-selected")}>
+              <div className={cn("flex items-center rounded-control px-1.5", TEAM_LIST_SIZE.avatarGap, lines ? TEAM_LIST_SIZE.teamRow : TEAM_LIST_SIZE.teamRowQuiet, team.name === "Video" && "bg-shell-selected")}>
                 {avatar}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-baseline gap-1">
-                    <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">{team.name}</span>
+                    <span className={cn("min-w-0 flex-1 truncate font-medium text-foreground", TEAM_LIST_SIZE.teamName)}>{team.name}</span>
                     <span className="shrink-0 text-caption tabular-nums text-muted-foreground">{team.time}</span>
                   </span>
-                  {lines ? <span className="truncate text-caption text-muted-foreground">{team.line}</span> : null}
+                  {lines ? <span className={cn("truncate text-muted-foreground", TEAM_LIST_SIZE.sub)}>{team.line}</span> : null}
                 </span>
                 <Chevron className="icon-sm mx-1 shrink-0 text-muted-foreground" strokeWidth={1.75} />
               </div>
             )}
             {team.bots.length === 0 ? null : (
-              <div className={cn("flex flex-col gap-0.5", rail ? "items-center" : "ml-4 mt-0.5 border-l border-border-strong pb-1 pl-2.5")}>
+              <div className={cn("flex flex-col", rail ? "items-center gap-0.5" : ["mt-0.5 pb-1", TEAM_LIST_SIZE.botIndent, TEAM_LIST_SIZE.botGap])}>
                 {team.bots.map((bot) =>
                   rail ? (
                     <TeamAvatar key={bot.name} name={bot.name} colorFrom="" colorTo="" size="sm" />
                   ) : (
-                    <div key={bot.name} className="flex min-h-8 items-center gap-2 px-1.5 py-1">
-                      <TeamAvatar name={bot.name} colorFrom="" colorTo="" size="sm" />
+                    <div key={bot.name} className={cn("flex items-center px-1.5", TEAM_LIST_SIZE.avatarGap, lines ? TEAM_LIST_SIZE.botRow : TEAM_LIST_SIZE.botRowQuiet)}>
+                      <TeamAvatar name={bot.name} colorFrom="" colorTo="" size="bot" />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-footnote font-medium text-foreground">{bot.name}</span>
-                        {lines ? <span className="truncate text-caption text-muted-foreground">{bot.line}</span> : null}
+                        <span className={cn("truncate font-medium text-foreground", TEAM_LIST_SIZE.botName)}>{bot.name}</span>
+                        {lines ? <span className={cn("truncate text-muted-foreground", TEAM_LIST_SIZE.sub)}>{bot.line}</span> : null}
                       </span>
                       {bot.unread ? <StatusIcon state="unread" /> : null}
                     </div>

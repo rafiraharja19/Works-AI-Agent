@@ -202,7 +202,7 @@ describe("Settings › Sidebar preview examples (36.11c)", () => {
     const preview = await show({ row: 28 });
     expect(preview.getAttribute("data-sidebar-row")).toBe("28");
     expect(preview.querySelector("[data-sidebar-recents] [class*='min-h-[30px]']")).toBeTruthy();
-    expect(preview.querySelector("[data-team-list='expanded'] .min-h-8")).toBeTruthy();
+    expect(preview.querySelector("[data-team-list='expanded'] .min-h-11\\.25")).toBeTruthy();
     expect(preview.querySelectorAll("[aria-label='2 waiting']")).toHaveLength(2);
     cleanup();
     expect((await show({ counts: false })).querySelector("[aria-label='2 waiting']")).toBeNull();
