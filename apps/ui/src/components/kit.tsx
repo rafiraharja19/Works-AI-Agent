@@ -123,7 +123,7 @@ export function Row({ label, description, htmlFor, icon, lead, onClick, children
     <>
       {icon}
       <Box className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Label htmlFor={onClick ? undefined : htmlFor} className="font-medium text-foreground">
+        <Label data-row-label={onClick ? "" : undefined} htmlFor={onClick ? undefined : htmlFor} className="font-medium text-foreground">
           {label}
         </Label>
         {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
