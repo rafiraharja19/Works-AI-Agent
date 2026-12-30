@@ -31,6 +31,7 @@ import {
   subscribeArtifactDraft,
   type ArtifactDraft,
 } from "@/lib/chat-foundation/artifact-draft";
+import { availableCommands, commandLabel, filterCommands } from "@/lib/composer-commands";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
 import { ModelPicker } from "@/components/model-picker";
@@ -469,8 +470,15 @@ export function ChatComposer({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [autoFocusKey, isActivePane]);
+  const commands = availableCommands(
+    { btw: onSideChat, compact: onCompact, model: onModel, learn: onLearn, goal: onGoal, bg: onBackground, plan: onMode, manual: onMode, auto: onMode },
+    { plugins: pluginCommands, remote: isRemoteBrowser() },
+  );
+  const filtered = filterCommands(commands, input);
+  // Tanpa hasil tidak ada kotak menu (38.1).
+  const menuOpen = showSlashMenu && filtered.length > 0;
   useShortcut("escape", () => onStop?.(), {
-    enabled: isActivePane && canStop && !showSlashMenu,
+    enabled: isActivePane && canStop && !menuOpen,
     allowInInput: true,
     description: "Stop answer",
   });
@@ -481,31 +489,16 @@ export function ChatComposer({
   const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
   const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
-  const commands: Array<{ label: string; insertText?: string; run?: () => void }> = [
-    { label: "Create a reminder", insertText: "Remind me tomorrow at 9am to " },
-    { label: "My personal reminders", insertText: "What personal reminders of mine are still pending?" },
-    { label: "Explain something", insertText: "Explain about " },
-    ...(onSideChat ? [{ label: "/btw: side question", run: onSideChat }] : []),
-    ...(onCompact ? [{ label: "/compact: summarize earlier messages", insertText: "/compact " }] : []),
-    ...(onModel ? [{ label: "/model: choose the model for this chat", insertText: "/model " }] : []),
-    ...(onLearn ? [{ label: "/learn: learn a skill from a folder or web page", insertText: "/learn " }] : []),
-    ...(onGoal ? [{ label: "/goal: keep working until a goal is done", insertText: "/goal " }] : []),
-    ...(onBackground ? [{ label: "/bg: run a task in the background", insertText: "/bg " }] : []),
-    ...(onMode ? [{ label: "/plan: research and plan, change nothing", insertText: "/plan" }, { label: "/manual: ask before every risky action", insertText: "/manual" }, { label: "/auto: run safe actions on its own", insertText: "/auto" }] : []),
-    ...(pluginCommands ?? []).map((item) => ({ label: item.description ? `${item.command}: ${item.description}` : item.command, insertText: `${item.command} ` })),
-  ];
-  const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
-  const filtered = commands.filter((command) => command.label.toLocaleLowerCase().includes(query));
   const selectCommand = (command = filtered[activeSlash]) => {
     if (!command) return;
-    if (command.run) {
+    if (command.insertText === undefined) {
       // Perintah nyata (bukan teks sisipan): jalankan dan kosongkan komposer.
       updateInput("");
       setShowSlashMenu(false);
-      command.run();
+      if (command.id === "btw") onSideChat?.();
       return;
     }
-    updateInput(command.insertText ?? "");
+    updateInput(command.insertText);
     setShowSlashMenu(false);
     editorRef.current?.focus();
   };
@@ -595,7 +588,7 @@ export function ChatComposer({
     setActiveSlash(0);
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (showSlashMenu && filtered.length) {
+    if (menuOpen) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         setActiveSlash((current) =>
@@ -867,7 +860,7 @@ export function ChatComposer({
     input.length > 0 ||
     attachments.length > 0 ||
     voiceState !== "idle" ||
-    showSlashMenu ||
+    menuOpen ||
     artifactHint ||
     Boolean(suggestion && suggestion.scope === draftScope);
   // 38.2m: composer New chat (dan layar pertama Bot) selalu terbuka.
@@ -986,7 +979,7 @@ export function ChatComposer({
         onDrop={handleShellDrop}
         className="max-w-[calc(var(--chat-column-width)*0.7)] data-[compact=false]:max-w-(--chat-column-width) composer-shell @container/composer relative z-(--z-raised) mx-auto w-full rounded-composer border-hairline-strong bg-composer text-composer-foreground"
       >
-        {showSlashMenu && (
+        {menuOpen && (
           <div
             id={slashMenuId}
             role="listbox"
@@ -999,7 +992,7 @@ export function ChatComposer({
             {filtered.map((command, index) => (
               <UnstyledButton
                 id={`${slashMenuId}-option-${index}`}
-                key={command.label}
+                key={command.id}
                 type="button"
                 role="option"
                 aria-selected={index === activeSlash}
@@ -1010,7 +1003,7 @@ export function ChatComposer({
                 <span className="font-mono text-accent-link" aria-hidden>
                   /
                 </span>
-                {command.label}
+                {commandLabel(command)}
               </UnstyledButton>
             ))}
           </div>
@@ -1100,10 +1093,10 @@ export function ChatComposer({
                   aria-describedby={ghostText ? suggestionId : undefined}
                   linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
                   aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
-                  aria-controls={showSlashMenu ? slashMenuId : undefined}
-                  aria-expanded={showSlashMenu}
+                  aria-controls={menuOpen ? slashMenuId : undefined}
+                  aria-expanded={menuOpen}
                   aria-activedescendant={
-                    showSlashMenu && filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
+                    menuOpen && filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
                   }
                   className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left [grid-area:1/1]"
                   style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
