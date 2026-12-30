@@ -1964,8 +1964,19 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
   uploadErrorMessages = messages;
 }
 
-const isRejected = (error: unknown): error is ChatUploadError | ChatBusyError | ChatWorkFolderError | ChatSkillError =>
-  error instanceof ChatUploadError || error instanceof ChatBusyError || error instanceof ChatWorkFolderError || error instanceof ChatSkillError;
+// 38.2b2: mode yang dipilih tidak tersimpan = pesan tidak dikirim, karena akan jalan dengan mode lain.
+class ChatModeError extends Error {
+  constructor() {
+    super("Could not change the mode. Your message was not sent.");
+  }
+}
+const saveMode = (mode: WorkMode) =>
+  workModeApi.setLastMode(mode).catch(() => {
+    throw new ChatModeError();
+  });
+
+const isRejected = (error: unknown): error is ChatUploadError | ChatBusyError | ChatWorkFolderError | ChatSkillError | ChatModeError =>
+  error instanceof ChatUploadError || error instanceof ChatBusyError || error instanceof ChatWorkFolderError || error instanceof ChatSkillError || error instanceof ChatModeError;
 
 /**
  * Backend menolak unggahan: batalkan pesan yang baru ditambahkan dan pulihkan composer seperti
@@ -2199,7 +2210,7 @@ async function runStream(params: {
     const pendingMode = wasNewConversation ? initialRec.pendingMode : null;
     if (wasNewConversation && pendingMode !== null) {
       patchRuntime(run.runtimeKey, { pendingMode: null });
-      await workModeApi.setLastMode(pendingMode).catch(() => undefined);
+      await saveMode(pendingMode);
     }
     const workFolder = wasNewConversation && !isRemoteBrowser() ? initialRec.pendingWorkFolder : null;
     if (workFolder) patchRuntime(run.runtimeKey, { workFolderError: null });
@@ -2482,9 +2493,10 @@ async function runStream(params: {
     // 38.2b2: setelan sudah diterapkan dan server belum menjawab apa pun = tarik pesan, pulihkan isi kolom.
     const unsent = Boolean(params.applied) && !gotFrame && !wasAborted;
     if (isRejected(err) || unsent) {
-      rollbackRejectedUpload(run, params, err, params.applied);
+      // Mode gagal disimpan: belum ada setelan yang sampai ke server.
+      rollbackRejectedUpload(run, params, err, err instanceof ChatModeError ? undefined : params.applied);
       // Pilihan sudah diambil sebelum kirim: kembalikan supaya percobaan berikutnya sama.
-      if (unsent && wasNewConversation) patchRuntime(run.runtimeKey, { pendingModel: takenModel, pendingMode: initialRec.pendingMode });
+      if ((unsent || err instanceof ChatModeError) && wasNewConversation) patchRuntime(run.runtimeKey, { pendingModel: takenModel, pendingMode: initialRec.pendingMode });
       else if (err instanceof ChatWorkFolderError && takenModel) patchRuntime(run.runtimeKey, { pendingModel: takenModel });
       return false;
     }
@@ -2684,7 +2696,14 @@ export async function sendChatMessage(options: {
     const model = before.pendingModel ?? (k === activeRuntimeKey ? takePendingModel() : null);
     patchRuntime(k, { pending: true, pendingModel: model }); // kirim kedua ditolak selama menunggu
     // Mode dipasang sebelum percakapan dibuat: server mewarisinya saat pembuatan.
-    if (before.pendingMode !== null) await workModeApi.setLastMode(before.pendingMode).catch(() => undefined);
+    if (before.pendingMode !== null) {
+      const failed = await saveMode(before.pendingMode).then(() => null, (error: Error) => error);
+      if (failed) {
+        patchRuntime(k, { pending: false, prefill: options.draft ?? text, prefillAppend: false });
+        notify.error(failed.message);
+        return false;
+      }
+    }
     const created = await options.ensureConversation(model);
     if (getRuntimeEpoch(k) !== epoch) return refuse();
     patchRuntime(k, created ? { pending: false, pendingModel: null, pendingMode: null } : { pending: false });

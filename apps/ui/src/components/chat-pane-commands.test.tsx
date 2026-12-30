@@ -97,6 +97,15 @@ describe("New chat: setelan disimpan sebagai pilihan tertunda", () => {
     await waitFor(() => expect(view.shown()).toContain("look around"));
     expect(view.runtime()).toMatchObject({ pendingMode: "plan", pendingModel: "gemini-flash", messages: [] });
   });
+
+  it("mode gagal disimpan: pesan tidak terkirim dengan mode lain", async () => {
+    const view = await setup("n4", undefined);
+    view.submit("/plan look around");
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Could not change the mode. Your message was not sent."));
+    await waitFor(() => expect(view.shown()).toContain("look around"));
+    expect(view.written()).toEqual(["PUT /api/work-mode/settings"]);
+    expect(view.runtime()).toMatchObject({ pendingMode: "plan", messages: [] });
+  });
 });
 
 describe("chat tersimpan: langkah gagal menghentikan urutan", () => {

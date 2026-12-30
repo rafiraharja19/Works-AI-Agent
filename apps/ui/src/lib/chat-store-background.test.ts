@@ -282,3 +282,22 @@ describe("percakapan Bot gagal dibuat setelah setelan diterapkan (38.2b2)", () =
     expect(mocks.streamChat).not.toHaveBeenCalled();
   });
 });
+
+describe("percakapan Bot: mode gagal disimpan (38.2b2)", () => {
+  it("tidak membuat percakapan dan tidak mengirim; draf kembali", async () => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const store = await import("@/lib/chat-store");
+    const { workModeApi } = await import("@/lib/work-mode");
+    vi.spyOn(workModeApi, "setLastMode").mockRejectedValueOnce(new Error("403"));
+    const view = renderHook(() => store.useChatStore());
+    const ensureConversation = vi.fn(async () => "c-bot");
+    await act(async () => {
+      store.setRuntimePendingMode(store.getActiveRuntimeKey(), "plan");
+      await store.sendChatMessage({ text: "look around", draft: "/plan look around", applied: "Plan mode", userName: "U", errorText: "gagal", ensureConversation });
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith("Could not change the mode. Your message was not sent.");
+    expect(view.result.current.prefill).toBe("/plan look around");
+    expect(ensureConversation).not.toHaveBeenCalled();
+    expect(mocks.streamChat).not.toHaveBeenCalled();
+  });
+});
