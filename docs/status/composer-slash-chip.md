@@ -44,4 +44,5 @@ Berhenti di batas 3 kali compact. Branch `skill-pilihan`, commit kode `72a71e9b3
 - Untuk 38.2b: menu `/` masih terbuka setelah `/goal ` (perilaku lama, sengaja tidak diubah); mode dari menu kini menyisipkan `/plan ` (berspasi).
 - Batas yang diterima: chip tanpa argumen tepat sebelum baris baru kembali jadi teks bila diketik menempel di belakangnya (nilainya memang `/goalx`).
 - Radius chip 8 px (`--radius-control`), bukan 7 px mockup: tes token melarang radius piksel mentah.
-- Bukti: [chip-editor](../design/screenshots/chip-editor/) lewat `apps/desktop/test/38-2a-chip-interaksi.mjs` (97 cek, 0 gagal; terang dan gelap; 1280x800, 720x800, 720x600), termasuk GIF `chip-ketik-hapus.gif`. IME diuji lewat CDP, bukan IME Windows; salin, potong, tempel lewat event sintetis (clipboard pemilik tidak disentuh); seret hanya diuji di Vitest.
+- Tinggi chip 20 px (permintaan pemilik 2026-12-30, dari 24 px), ikon 13 px, huruf `--text-body`; banding di `banding-24-vs-20-2x.png`.
+- Bukti: [chip-editor](../design/screenshots/chip-editor/) lewat `apps/desktop/test/38-2a-chip-interaksi.mjs` (119 cek, 0 gagal; terang dan gelap; 1280x800, 720x800, 720x600), termasuk GIF `chip-ketik-hapus.gif`. IME diuji lewat CDP, bukan IME Windows; salin, potong, tempel lewat event sintetis (clipboard pemilik tidak disentuh); seret hanya diuji di Vitest.

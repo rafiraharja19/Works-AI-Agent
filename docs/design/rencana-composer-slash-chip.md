@@ -75,7 +75,7 @@ Urutan: `38.1 → 38.1b 🔒 → 38.2`, sebelum 37.11; 38.3 tidak berubah. Perin
 
 38.2 dipecah tiga supaya tiap PR kecil (2026-12-30):
 
-- **38.2a:** editor menggambar chip (`composer-editor.tsx`).
+- **38.2a:** editor menggambar chip (`composer-editor.tsx`). Tinggi chip 20 px, bukan 24 px mockup (permintaan pemilik 2026-12-30).
 - **38.2b:** menu berikon dan berkelompok, skill, gabungan, urutan kirim.
 - **38.2c:** chip di pesan terkirim dan baris perubahan mode/model.
 

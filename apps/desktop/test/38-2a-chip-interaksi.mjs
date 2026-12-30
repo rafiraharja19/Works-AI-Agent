@@ -343,13 +343,67 @@ async function behaviour(tag) {
   await clearComposer();
 }
 
+/** Garis dasar nama chip vs teks sebelahnya, dan tinggi kotak dengan vs tanpa chip. */
+const metrics = () => ev(`(() => {
+  const chip = document.querySelector(${JSON.stringify(EDITOR)} + " [data-composer-chip]");
+  const probe = () => { const p = document.createElement("span"); p.style.cssText = "display:inline-block;width:0;height:0"; return p; };
+  const inside = probe(), outside = probe();
+  chip.querySelector("[data-composer-chip-name]").append(inside); chip.after(outside);
+  const baseline = Math.abs(inside.getBoundingClientRect().bottom - outside.getBoundingClientRect().bottom);
+  inside.remove(); outside.remove();
+  return { baseline, height: chip.getBoundingClientRect().height };
+})()`);
+const editorHeight = () => ev(`document.querySelector(${JSON.stringify(EDITOR)}).getBoundingClientRect().height`);
+
+async function alignment(tag) {
+  for (const size of ["md", "xs", "lg"]) {
+    await ev(`(() => { const d = document.documentElement; ${size === "md" ? "d.removeAttribute('data-text-size')" : `d.dataset.textSize = "${size}"`}; })()`);
+    for (const lines of [1, 2]) {
+      const heights = [];
+      for (const first of ["goal fix", "/goal fix"]) {
+        await clearComposer();
+        await typeKeys(first);
+        if (lines === 2) { await SHIFT_ENTER(); await typeKeys("more"); }
+        heights.push(await editorHeight());
+      }
+      check(`${tag} teks ${size}, ${lines} baris: tinggi sama dengan dan tanpa chip`, Math.abs(heights[0] - heights[1]) < 0.5, JSON.stringify(heights));
+    }
+    const m = await metrics();
+    check(`${tag} teks ${size}: nama chip sejajar garis dasar`, m.baseline <= 0.5, JSON.stringify(m));
+  }
+  await ev(`document.documentElement.removeAttribute("data-text-size")`);
+  await clearComposer();
+}
+
+/** Perbandingan 2x: chip lama 24 px (gaya disuntik ulang) dan chip sekarang. */
+const OLD_CHIP = `.composer-input [data-composer-chip]{height:24px!important;gap:5px!important;padding:0 8px 0 6px!important;font-size:inherit!important;vertical-align:middle!important}
+.composer-input [data-composer-chip] svg{width:14px!important;height:14px!important}
+.composer-input [data-composer-chip-name]{align-self:center!important;line-height:22px!important}`;
+async function compare(theme) {
+  await clearComposer();
+  await typeKeys("/goal fix the failing tests");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+  await waitForStableBox(page, ".composer-shell");
+  for (const old of [true, false]) {
+    if (old) await ev(`(() => { const s = document.createElement("style"); s.id = "old-chip"; s.textContent = ${JSON.stringify(OLD_CHIP)}; document.head.append(s); })()`);
+    else await ev(`document.getElementById("old-chip").remove()`);
+    await sleep(300);
+    const clip = await ev(`(() => { const r = document.querySelector(${JSON.stringify(EDITOR)}).getBoundingClientRect(); return { x: r.left - 8, y: r.top - 4, width: 300, height: 44, scale: 1 }; })()`);
+    check(`${theme} banding: tinggi chip ${old ? 24 : 20}`, (await metrics()).height === (old ? 24 : 20), JSON.stringify(await metrics()));
+    const { data } = await page.send("Page.captureScreenshot", { format: "png", clip });
+    writeFileSync(join(framesDir, `banding-${theme}-${old ? "24" : "20"}.png`), Buffer.from(data, "base64"));
+  }
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await clearComposer();
+}
+
 /** Keadaan yang difoto: chip di awal, argumen dua baris, chip terpilih. */
 async function shots(tag, where) {
   await clearComposer();
   await typeKeys("/goal fix the failing tests");
   await waitForStableBox(page, ".composer-shell");
   let s = await state();
-  check(`${tag} ${where} chip di awal, tanpa gulir datar`, s.chips === 1 && s.overflow <= 0 && s.chipBox.h === 24, JSON.stringify(s));
+  check(`${tag} ${where} chip di awal, tanpa gulir datar`, s.chips === 1 && s.overflow <= 0 && s.chipBox.h === 20, JSON.stringify(s));
   await shot(`${tag}-${where}-1-chip`);
   await typeKeys(" in the composer, then update the changelog with every fix we made today and keep the screenshots up to date for both themes and both widths");
   await waitForStableBox(page, ".composer-shell");
@@ -406,6 +460,8 @@ try {
       await shots(tag, "new-chat");
       if (height === 600) continue;
       if (width === 1280) await behaviour(tag);
+      if (width === 1280) await alignment(tag);
+      if (width === 1280 && framesDir) await compare(theme);
       if (width === 1280 && theme === "light" && framesDir) await recordGif();
 
       // Percakapan: draf ber-chip tetap terbuka saat fokus pergi; kosong = terlipat.
