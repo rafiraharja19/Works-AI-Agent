@@ -1178,6 +1178,39 @@ svg.lucide {
     max-width: 88px;
   }
 }
+/* 38.2r: di composer sempit, teks saran harus terbaca — pemilih model dan mikrofon mengalah selama saran tampil terlipat. */
+@container composer (max-width: 430px) {
+  .composer-shell[data-suggestion][data-composer-state="collapsed"] [data-composer-controls] :is([data-model-picker], [data-composer-mic]) {
+    display: none;
+  }
+  .composer-shell[data-suggestion][data-composer-state="collapsed"] .composer-strip-placeholder {
+    visibility: visible;
+  }
+  .composer-ghost-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+.composer-ghost {
+  font-size: var(--chat-body-size, 1rem);
+  line-height: 1.5;
+  animation: composer-ghost-in var(--duration-composer) var(--ease-standard);
+}
+@keyframes composer-ghost-in {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-motion="reduced"] .composer-ghost {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .composer-ghost {
+    animation: none;
+  }
+}
 .composer-shell[data-composer-state="open"] {
   padding: 12px 12px 10px;
 }

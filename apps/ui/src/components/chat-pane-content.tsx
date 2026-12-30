@@ -1087,6 +1087,8 @@ export function ChatPaneContent({
                   runtimeKey={runtimeKey}
                   isActivePane={isActive}
                   initialDraft={draft}
+                  // 38.2r: antrean lokal hanya ada di browser, jadi ditahan di sini; syarat lain ditegakkan server.
+                  suggestFor={!incognito && !activeQuestion && queued.length === 0 ? conversationId : null}
                   placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Reply to Works…" : undefined}
                   streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
                   answerTarget={answerTarget}

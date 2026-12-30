@@ -10,4 +10,5 @@
   - Antrean pesan lanjutan chat non-Bot ada di browser; server tidak melihatnya. Jangan minta saran bila antrean itu berisi.
   - Buang hasil bila jawaban terakhir sudah berganti atau kolom tulis sudah diisi.
   - Jangan pernah mengirim saran otomatis: isinya bisa dipengaruhi konten luar di jawaban sebelumnya.
-- **Batas yang diketahui:** pemeriksaan bahasa di saringan hanya membedakan Indonesia dan Inggris.
+- **38.2r (UI):** kode dan bukti selesai di branch `saran-composer`; menunggu pemilik menyetujui gambar, lalu merge. Logika di `composer-suggestion.tsx`; bukti Electron `apps/desktop/test/38-2r-saran-interaksi.mjs` (51 cek lolos, model tiruan), gambar di `docs/design/screenshots/saran-composer/`. Bawaan sakelar tidak diubah di sini (ditentukan uji mutu).
+- **Batas yang diketahui:** pemeriksaan bahasa di saringan hanya membedakan Indonesia dan Inggris. Web remote tidak boleh membaca `ui-settings`, jadi tetap mengirim permintaan saat sakelar mati; server menjawab `null` tanpa memanggil model. Saran hanya muncul untuk giliran yang selesai selama aplikasi berjalan (muat ulang menghilangkannya).

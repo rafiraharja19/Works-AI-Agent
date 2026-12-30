@@ -150,6 +150,8 @@ type ConvRuntimeRecord = {
   /** Alasan server menolak folder itu; hilang saat pilihan diganti. */
   workFolderError: string | null;
   busyError: string | null;
+  /** 38.2r: jawaban yang selesai selama aplikasi berjalan (tidak disimpan); hanya jawaban ini yang boleh diberi saran. */
+  freshAnswerId: string | null;
 };
 
 function makeEmptyRecord(key: string, conversationId: string | null = null): ConvRuntimeRecord {
@@ -179,6 +181,7 @@ function makeEmptyRecord(key: string, conversationId: string | null = null): Con
     pendingWorkFolder: null,
     workFolderError: null,
     busyError: null,
+    freshAnswerId: null,
   };
 }
 
@@ -705,6 +708,7 @@ export type ConversationRuntime = ConvSlice & {
   /** Alasan server menolak folder itu; hilang saat pilihan diganti. */
   workFolderError: string | null;
   busyError: string | null;
+  freshAnswerId: string | null;
   live: boolean;
   shown: boolean;
 };
@@ -734,6 +738,7 @@ const EMPTY_RUNTIME: ConversationRuntime = {
   pendingWorkFolder: null,
   workFolderError: null,
   busyError: null,
+  freshAnswerId: null,
   live: false,
   shown: false,
 };
@@ -778,6 +783,7 @@ export function getConversationRuntime(key: string | null): ConversationRuntime 
     pendingWorkFolder: record.pendingWorkFolder,
     workFolderError: record.workFolderError,
     busyError: record.busyError,
+    freshAnswerId: record.freshAnswerId,
     live,
     shown,
   };
@@ -900,6 +906,11 @@ function abortFinalizedRuns(runtimeKey?: string | null) {
     run.controller.abort();
   }
   syncLiveConversationIds();
+}
+
+/** 38.2r: tandai jawaban yang baru selesai (setelah stream tertutup) supaya composer boleh meminta saran. */
+function markFreshAnswer(run: Parameters<typeof startTail>[0]) {
+  if (run.finalized && run.conversationId && runtimes.has(run.conversationId)) patchRuntime(run.conversationId, { freshAnswerId: run.finalMessageId ?? null });
 }
 
 function startTail(run: ChatRun, messageId: string) {
@@ -2488,6 +2499,7 @@ async function runStream(params: {
     finishTail(run);
     runs.delete(run.id);
     syncLiveConversationIds();
+    if (!wasIncognito) markFreshAnswer(run);
     // Baca jalur kanonik setelah tail: hormati CAS backend dan pergantian cabang tab lain.
     const latestRec = run.conversationId ? runtimes.get(run.conversationId) : undefined;
     if (
@@ -3500,6 +3512,7 @@ async function runResumeStream(params: {
     finishTail(run);
     runs.delete(run.id);
     syncLiveConversationIds();
+    markFreshAnswer(run);
     const latestRec = run.conversationId ? runtimes.get(run.conversationId) : undefined;
     if (
       run.finalized &&

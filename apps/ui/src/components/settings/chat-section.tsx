@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight } from "lucide-react";
 import { PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
 import { VOICE_LANGUAGE_OPTIONS, useVoiceSettings } from "@/components/chat-composer";
@@ -53,6 +54,11 @@ export function ChatSection() {
   const save = async (next: ToolActivityView) => {
     if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { tool_activity_view: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
   };
+  const uiSettings = useQuery({ queryKey: ["ui-settings"], queryFn: () => apiJson<{ suggest_next_message?: boolean }>("/api/ui-settings"), staleTime: 60_000 });
+  const suggest = uiSettings.data?.suggest_next_message !== false;
+  const saveSuggest = async (next: boolean) => {
+    if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { suggest_next_message: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
+  };
   const prefs = useQuery({ queryKey: ["account-preferences"], queryFn: listPreferences });
   const length = prefs.data?.preferences.find((item) => item.key === "response_length");
   const lengthValue = (LENGTHS.some((item) => item.value === length?.value) ? length?.value : "standard") as Length;
@@ -71,6 +77,18 @@ export function ChatSection() {
           <Select aria-label="Answer length" className={PANE_SELECT} value={lengthValue} options={[...LENGTHS]} onValueChange={(next) => next !== lengthValue && !busy && prefs.data?.enabled !== false && void saveLength(next as Length)} />
         </Row>
         {length?.source_conversation_id ? <p className="px-3.5 pb-3 text-footnote text-muted-foreground">{fromChatNote(length.updated_at)}</p> : null}
+        <PaneSwitch
+          label="Suggest next message"
+          description={
+            <>
+              Shows a likely next message in the empty composer. After each answer, a short summary of the chat goes to your Fast tasks model.{" "}
+              <Link to="/settings" search={{ section: "models" }} className="underline underline-offset-4">Change model</Link>
+            </>
+          }
+          checked={suggest}
+          disabled={busy || !uiSettings.data}
+          onCheckedChange={(next) => void saveSuggest(next)}
+        />
         <PaneSwitch
           label="Show style dashboard"
           description="Show the style chip above the chat composer."
