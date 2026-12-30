@@ -43,7 +43,8 @@ class Base(unittest.TestCase):
         (self.root / "data").mkdir()
         self.src.mkdir()
         env = {"WORKS_DATA_DIR": str(self.root / "data"), "WORKS_SKILLS_DIR": str(self.root / "skills"), "WORKS_API_TOKEN": "",
-               "WORKS_DISABLE_LOCAL_ACCESS": "1", "AI_CONTEXT_PROFILE": "classic", "AI_CANARY_MODE": "all"}
+               "WORKS_DISABLE_LOCAL_ACCESS": "1", "AI_CONTEXT_PROFILE": "classic", "AI_CANARY_MODE": "all",
+               "AI_CONVERSATION_TREE": "on"}
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -64,7 +65,8 @@ class Base(unittest.TestCase):
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
-        run_context.set_current(run_context.RunContext())
+        # ``prepare`` memakai run_in_channel di thread utama; kembalikan kanal agar tidak bocor ke modul lain.
+        self.addCleanup(run_context._current.reset, run_context.set_current(run_context.RunContext()))
 
     def install(self, name: str = "pdf-tools", *, extra: str = "", body: str | None = None, files=None) -> None:
         folder = write_skill(self.src, name=name, extra=extra, files=files)

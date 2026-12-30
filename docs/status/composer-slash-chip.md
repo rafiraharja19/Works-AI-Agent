@@ -1,6 +1,6 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 sudah merge (#1245). 38.1b: kode di branch `skill-pilihan`, PR belum dibuka (serah terima di bawah). Berikutnya 38.2.
+- **Tahap:** 38.1 sudah merge (#1245). 38.1b: PR #1249 terbuka, menunggu `ci-ok`; CI merah pertama adalah isolasi tes (`run_context` bocor dan `AI_CONVERSATION_TREE`), sudah diperbaiki. Berikutnya 38.2.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
@@ -18,10 +18,7 @@
 
 Berhenti di batas 3 kali compact. Branch `skill-pilihan`, commit kode `72a71e9b3`, sudah di-push.
 
-**Sisa pekerjaan:**
-1. Jalankan ulang suite terkait per modul di latar (satu panggilan untuk semua melewati batas waktu): `test_agent_context_*`, `test_skill*`, `test_goal*`, `test_background*`, `test_bg*`, `test_engine*`, `test_work_folder*`, `test_conversation_tree`, `test_resume_parity*`, `test_auto_continue*`, `test_scheduler*`, `test_tool_table*`, `test_context_profile*`, `test_side_chat*`, `test_channels*`, `test_stream_offload`. Belum ada hasil pada kode final.
-2. Buka PR ke `main` (🔒), kawal sampai `ci-ok` hijau pada SHA terakhir. Jangan merge.
-3. Kirim `worker_done`.
+**Sisa pekerjaan:** kawal `ci-ok` pada SHA terakhir; merge oleh koordinator.
 
 **Terverifikasi pada `72a71e9b3`:** `test_skill_choice` (27), `test_docs_sync`, `test_import_cycles`, `test_route_inventory`, `test_repo_hygiene`: 47 lulus, 0 gagal.
 

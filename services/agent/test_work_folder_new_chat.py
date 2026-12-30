@@ -33,6 +33,8 @@ class Base(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.tmp.cleanup)
+        # ``prepare`` memakai run_in_channel di thread utama; kembalikan kanal agar tidak bocor ke modul lain.
+        self.addCleanup(run_context._current.reset, run_context.set_current(run_context.RunContext()))
         self.root = Path(self.tmp.name).resolve()
         for patcher in (
             mock.patch.dict(os.environ, {"WORKS_DATA_DIR": str(self.root / "data"), "WORKS_API_TOKEN": "", "WORKS_DISABLE_LOCAL_ACCESS": "1"}),
