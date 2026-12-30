@@ -424,7 +424,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `side_chat.py` | Side Chat /btw: riwayat, heuristik pengalihan ke main chat, validasi dan penyimpanan pin | [api-endpoints.md](api-endpoints.md) |
 | `routers/side_chat.py` | Endpoint tab Side Chat (`GET/POST /api/conversations/{id}/side-chats`, `PATCH/DELETE …/side-chats/{sid}`) | [api-endpoints.md](api-endpoints.md) |
 | `side_proposals.py` | Usulan `send_to_main` / tombol manual, antrean FIFO per percakapan, kartu "From side chat" (`messages.side_card`), validasi batas D-7 (Fase 34.2) | [api-endpoints.md](api-endpoints.md) |
-| `tools_open.py` | Tool `open` (profil `lean`): panduan fitur dan nama tool kelompoknya; hanya-baca; teksnya di `agent_context/rules/guides/` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `tools_open.py` | Tool `open` (profil `lean`): panduan fitur dan skema tool kelompoknya (hanya-baca), serta daftar tool yang dideklarasikan ke model (`narrow`, 31e.8c2); teksnya di `agent_context/rules/guides/` | [tools-and-permissions.md](tools-and-permissions.md) |
 | `tools_side_chat.py` | Tool `send_to_main` (hanya di tab side chat; hanya membuat usulan `proposed`) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `side_actions.py` | Keputusan `ActionArtifact` side chat: sekali-pakai per (tab, pesan tab, op), lewat `apply_operation` yang sama dengan main | [api-endpoints.md](api-endpoints.md) |
 | `context_usage.py` | Pemakaian konteks percakapan (perkiraan token jalur aktif, batas dan nama model) untuk `GET .../context` | [api-endpoints.md](api-endpoints.md) |
