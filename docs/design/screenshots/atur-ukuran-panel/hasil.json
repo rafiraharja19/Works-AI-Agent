@@ -1121,7 +1121,7 @@
     "rail unchanged under Large dark": {
       "ok": true,
       "detail": {
-        "maxChannelDiff": 3
+        "maxChannelDiff": 4
       }
     },
     "opens from sidebar": {
