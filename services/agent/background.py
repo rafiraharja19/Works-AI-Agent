@@ -132,7 +132,7 @@ def _check_budget(team_id: Optional[str] = None, bot_id: Optional[str] = None) -
         raise BackgroundError(409, "budget_exceeded", "The monthly budget is reached. Raise the limit in Settings › Usage & budget to start background tasks.")
 
 
-async def start_bg(instruction: str, source_conversation_id: Optional[str] = None, *, start_run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
+async def start_bg(instruction: str, source_conversation_id: Optional[str] = None, *, skills: Optional[list[str]] = None, start_run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     team_id, bot_id = await asyncio.to_thread(_source_scope, source_conversation_id)
     gone = await asyncio.to_thread(team_runtime.scope_error, team_id, bot_id)
     if gone:
@@ -140,7 +140,7 @@ async def start_bg(instruction: str, source_conversation_id: Optional[str] = Non
     await asyncio.to_thread(_check_budget, team_id, bot_id)
     row = await asyncio.to_thread(_create, "bg", instruction, source_conversation_id)
     try:
-        run = await (start_run or _default_start)(row["instruction"], team_id=team_id, bot_id=bot_id)
+        run = await (start_run or _default_start)(row["instruction"], team_id=team_id, bot_id=bot_id, **({"skills": skills} if skills else {}))
     except Exception as exc:  # noqa: BLE001
         logger.warning("tugas latar gagal dimulai: %s", type(exc).__name__)
         await asyncio.to_thread(_finish, row["id"], "failed", error="start_failed")
@@ -182,11 +182,11 @@ def adopt(task_id: str, conversation_id: str) -> dict[str, Any]:
     return get(row["id"])  # type: ignore[return-value]
 
 
-async def _default_start(instruction: str, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> Any:
+async def _default_start(instruction: str, *, team_id: Optional[str] = None, bot_id: Optional[str] = None, skills: Optional[list[str]] = None) -> Any:
     from channels import DESKTOP, layer
     from conversations import set_conversation_title
 
-    run = await layer.receive_message(DESKTOP, instruction, user_name="Pengguna", protocol="1", seconds=BG_SECONDS, max_steps=BG_STEPS, team_id=team_id, bot_id=bot_id)
+    run = await layer.receive_message(DESKTOP, instruction, user_name="Pengguna", protocol="1", seconds=BG_SECONDS, max_steps=BG_STEPS, team_id=team_id, bot_id=bot_id, skills=skills)
     if run.conversation_id:
         try:
             await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Background: {_title(instruction)}"[:200])

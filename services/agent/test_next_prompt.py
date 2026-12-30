@@ -341,6 +341,37 @@ class Evaluation(unittest.TestCase):
         self.assertFalse(evaluation.report(records(7, 2))["passed"])
         self.assertFalse(evaluation.report([{"finished": False, "suggestion": None, "sensible": None}])["passed"])
 
+    def test_paid_requests_are_spaced_and_measured(self):
+        """Aturan pemilik: jeda minimal 5 detik antar permintaan, termasuk yang pertama dan ulangan."""
+        from google.genai import models
+
+        from evaluation import next_prompt_eval as evaluation
+
+        now, waits, sent = [100.0], [], []
+        usage = SimpleNamespace(prompt_token_count=7, candidates_token_count=2, thoughts_token_count=3)
+
+        def sleep(seconds):
+            waits.append(seconds)
+            now[0] += seconds
+
+        def request(_self, **_kwargs):
+            sent.append(now[0])
+            now[0] += 1.5
+            if len(sent) == 2:
+                raise RuntimeError("429")
+            return SimpleNamespace(usage_metadata=usage)
+
+        with mock.patch.object(models.Models, "generate_content", request):
+            with evaluation.paced(clock=lambda: now[0], sleep=sleep) as meter:
+                models.Models.generate_content(None)
+                with self.assertRaises(RuntimeError):
+                    models.Models.generate_content(None)
+                models.Models.generate_content(None)
+            self.assertIs(models.Models.generate_content, request)
+
+        self.assertEqual(sent, [105.0, 111.5, 118.0])
+        self.assertEqual((meter.tokens_in, meter.tokens_out, meter.seconds), (7, 5, 1.5))
+
 
 if __name__ == "__main__":
     unittest.main()
