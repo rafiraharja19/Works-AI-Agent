@@ -30,7 +30,7 @@ Ubah bentuk composer di New chat sesuai gambar acuan, lalu tambahkan pemilih pro
 | Pesan pertama | `POST /api/chat/stream` membuat percakapan dan langsung menjalankan giliran. Tidak ada kolom folder, jadi folder tidak bisa dipasang sebelum giliran pertama |
 | Skill | Model melihat daftar skill, lalu memuat sendiri lewat `use_skill`. Tidak ada cara memaksa skill tertentu selain menyebutnya di teks |
 | Plugin | Paket berisi skill, connector, perintah, dan hook. Aktif untuk semua chat; tidak ada pilihan per chat |
-| Mesin CLI (Claude Code dan lainnya) | `engine_turn.py` hanya mengirim pesan dan folder. Skill dan plugin Works tidak ikut sampai 37.4b |
+| Mesin CLI (Claude Code dan lainnya) | Works MCP sesi (37.4, sudah merge) memberi 13 tool Works, termasuk `use_skill`. **Belum ada:** connector dari plugin (`mcp_call` masih `RESERVED`, bagian 37.5) dan skrip skill (`run_skill_script` masih `UNLISTED`). Mesin CLI sendiri belum didaftarkan di aplikasi |
 | Web remote | `GET /api/skills` boleh. Folder kerja dan plugin tidak ada di `remote_access.ALLOWED` |
 
 **Kesimpulan:** project bisa dibangun di atas `work_folder` tanpa tabel baru. Skill dan plugin bergantung pada chip 38.2, jadi dikerjakan setelahnya.
@@ -56,7 +56,8 @@ Ubah bentuk composer di New chat sesuai gambar acuan, lalu tambahkan pemilih pro
 | Keadaan | Project | Plugins | Skills |
 |---|---|---|---|
 | Biasa | ya | ya | ya |
-| Mode agen CLI | ya | redup sampai 37.4b | redup sampai 37.4b |
+| Agen eksternal dengan Works MCP | ya | ya, setelah 37.5 | ya |
+| Agen tanpa tool Works | ya | redup | ya, isi skill dikirim bersama pesan |
 | Incognito | redup | ya | ya |
 | Web remote | redup | redup | ya |
 | Layar pertama Bot | tanpa baris pilihan; Bot punya folder dan skill sendiri | | |
@@ -69,6 +70,7 @@ Ubah bentuk composer di New chat sesuai gambar acuan, lalu tambahkan pemilih pro
 | NC-2 | Skill dan plugin berlaku untuk **pesan itu saja**, sama seperti chip skill di 38.1b | menunggu |
 | NC-3 | Memilih plugin membuat skill dan connector-nya siap dipakai sejak awal. Plugin lain tidak dimatikan | menunggu |
 | NC-4 | Choose folder… menambahkan folder ke daftar izin (Settings › Access) dengan satu dialog Windows, jadi bisa dipilih lagi di chat lain | menunggu |
+| NC-6 | Agen eksternal memakai skill dan plugin Works yang sama, di samping bawaan agen itu. Pemilih hanya menampilkan milik Works | arahan pemilik 2026-12-30 |
 | NC-5 | Memilih apa pun **tidak menambah izin tindakan**: mode, kartu izin, dan persetujuan connector tetap berlaku | menunggu |
 
 ## 5. Backend yang berubah
@@ -77,11 +79,13 @@ Ubah bentuk composer di New chat sesuai gambar acuan, lalu tambahkan pemilih pro
 2. `GET /api/work-folders/recent`: gabungan `work_folder` percakapan (tanpa duplikat, terbaru dulu) dan folder izin baca-tulis, dengan tanda folder hilang. Paling banyak 20. Hanya desktop.
 3. `plugins` menyusul pola `skills` di 38.1b: nama saja, diperiksa di server, paling banyak 3 plugin dan 5 skill per pesan. Pilihan hanya diterima dari pesan pemilik, bukan dari email, webhook, atau jadwal.
 
+4. **Agen eksternal:** isi skill pilihan disisipkan server ke giliran mesin CLI, jadi tidak bergantung pada agen memanggil `use_skill`. Plugin pilihan menambah skill-nya dengan cara yang sama; connector-nya lewat Works MCP setelah 37.5, dengan kartu izin Works.
+
 Galat memakai kode yang sudah ada bila sesuai; teks yang diketik tidak hilang bila folder ditolak.
 
 ## 6. Irisan
 
-Project bisa dikerjakan sekarang: `38.2n 🔒 → 38.2m`. Plugin dan skill menunggu chip: `38.1 → 38.1b 🔒 → 38.2 → 38.2o 🔒 → 38.2p`.
+Project bisa dikerjakan sekarang: `38.2n 🔒 → 38.2m`. Plugin dan skill menunggu chip: `38.1 → 38.1b 🔒 → 38.2 → 38.2o 🔒 → 38.2p`. Untuk agen eksternal, connector plugin juga menunggu 37.5; sampai saat itu plugin yang berisi connector redup dengan alasannya di mode agen.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
@@ -96,6 +100,6 @@ Project bisa dikerjakan sekarang: `38.2n 🔒 → 38.2m`. Plugin dan skill menun
 
 ## 7. Batas pemeriksaan
 
-- Mockup: uji interaksi jsdom 33 lulus, 0 gagal; dilihat di Chrome pada 1280 px gelap dan 720 px terang; kontras teks redup minimal 5:1.
+- Mockup: uji interaksi jsdom 34 lulus, 0 gagal; dilihat di Chrome pada 1280 px gelap dan 720 px terang; kontras teks redup minimal 5:1.
 - Belum diperiksa di aplikasi Works. Project, plugin, dan skill di mockup adalah contoh.
 - Pengaruh plugin pilihan terhadap jumlah token belum diukur; diukur di 38.2o.

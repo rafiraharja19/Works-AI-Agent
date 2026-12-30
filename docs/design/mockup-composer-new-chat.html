@@ -73,7 +73,7 @@ h1{font-size:28px;font-weight:600;margin:0;text-align:center;letter-spacing:-.01
 <div class="g" data-g="ver"><span>Versi</span><button data-v="new">Usulan</button><button data-v="old">Sekarang</button></div>
 <div class="g" data-g="theme"><span>Tema</span><button data-v="dark">Gelap</button><button data-v="light">Terang</button></div>
 <div class="g" data-g="w"><span>Lebar</span><button data-v="1280">1280</button><button data-v="720">720</button></div>
-<div class="g" data-g="st"><span>Keadaan</span><button data-v="ok">Biasa</button><button data-v="empty">Belum ada isi</button><button data-v="agent">Mode agen</button><button data-v="incog">Incognito</button><button data-v="remote">Web remote</button></div>
+<div class="g" data-g="st"><span>Keadaan</span><button data-v="ok">Biasa</button><button data-v="empty">Belum ada isi</button><button data-v="agent">Agen eksternal</button><button data-v="nomcp">Agen tanpa tool Works</button><button data-v="incog">Incognito</button><button data-v="remote">Web remote</button></div>
 <div class="g" data-g="pc"><span>This computer</span><button data-v="1">Tampil</button><button data-v="0">Tidak</button></div>
 <div class="g"><button id="reset">Chat baru lagi</button></div>
 </div>
@@ -95,14 +95,14 @@ const PLUG=[{n:"github",l:"GitHub",d:"2 skills, 1 connector"},{n:"notion",l:"Not
 const SKILL=[{n:"weekly-report",d:"Turn notes and numbers into a weekly report"},{n:"code-review",d:"Review a change for bugs and risks"},{n:"meeting-notes",d:"Summarize a meeting into decisions and tasks"},{n:"slide-outline",d:"Plan slides from a document"},{n:"pdf-forms",d:"Changed on disk. Approve it again to use it",off:1}];
 const MODES=[["Manual","hand","Asks before each action"],["Plan","list","Plans first, changes nothing"],["Auto","zap","Runs safe actions in your folders"]];
 const MODELS=["Auto","Claude Sonnet 5.6","GPT-6 Luna","Gemini 4 Neon"];
-let proj,PROJ,mode,model,menu,hi,talk,draft;
+const AG=()=>({agent:"Claude Code",nomcp:"Custom agent"})[S.st];let proj,PROJ,mode,model,menu,hi,talk,draft;
 function reset(){proj=null;PROJ=[...PROJ0];mode="Manual";model="Auto";menu=null;hi=0;talk=null;draft=""}
 const why=()=>S.ver==="old"?"Composer sekarang: melipat menjadi satu baris, tanpa pilihan project, plugin, atau skill.":talk?"Setelah pesan pertama terkirim, baris pilihan hilang. Project tampil di kartu Environment; skill dan plugin tetap bisa dipilih lewat menu /.":
-({ok:"Coba klik Select project, Plugins, dan Skills. Bisa juga dengan papan ketik: panah, Enter, Esc.",empty:"Belum ada project, plugin, atau skill. Setiap menu menunjukkan langkah pertamanya.",agent:"Claude Code berjalan dengan alatnya sendiri. Skills dan Plugins redup sampai Works MCP untuk mesin CLI tersedia (37.4b); project tetap bisa dipilih.",incog:"Incognito tidak menyimpan percakapan, jadi tidak bisa memegang project.",remote:"Dari browser jarak jauh, folder dan plugin tidak bisa dipilih. Nama komputer yang menjalankan Works tetap terlihat."})[S.st];
-const block=k=>S.st==="agent"&&k!=="proj"?"Not available with Claude Code yet":S.st==="incog"&&k==="proj"?"Incognito chats are not saved, so they cannot use a project":S.st==="remote"&&k!=="skill"?"Choose this in the desktop app":"";
+({ok:"Coba klik Select project, Plugins, dan Skills. Bisa juga dengan papan ketik: panah, Enter, Esc.",empty:"Belum ada project, plugin, atau skill. Setiap menu menunjukkan langkah pertamanya.",agent:"Claude Code memakai skill dan plugin Works lewat Works MCP, di samping bawaannya sendiri. Ketiga pemilih aktif.",nomcp:"Agen ini tidak menerima tool Works, jadi connector plugin tidak bisa dipakai. Skill tetap bisa, karena isinya dikirim bersama pesan.",incog:"Incognito tidak menyimpan percakapan, jadi tidak bisa memegang project.",remote:"Dari browser jarak jauh, folder dan plugin tidak bisa dipilih. Nama komputer yang menjalankan Works tetap terlihat."})[S.st];
+const block=k=>S.st==="nomcp"&&k==="plug"?"This agent cannot use Works tools":S.st==="incog"&&k==="proj"?"Incognito chats are not saved, so they cannot use a project":S.st==="remote"&&k!=="skill"?"Choose this in the desktop app":"";
 const pick=(k,icon,text,extra="")=>{const b=block(k);return `<button class="pill" data-m="${k}" aria-haspopup="listbox" aria-expanded="${menu===k}" ${b?`aria-disabled="true" title="${b}"`:""} ${extra}>${ic(icon)}<span class="t">${text}</span>${k==="proj"?ic("cv","cv"):""}${b?`<span class="sr">${b}</span>`:""}</button>`};
 function comp(){
-  const md=MODES.find(m=>m[0]===mode),name=S.st==="agent"?"Claude Code":model;
+  const md=MODES.find(m=>m[0]===mode),name=AG()||model;
   const cmp=`<div class="cmp" id="cmp"><div class="ed" id="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message Works" data-ph="${talk?"Reply to Works…":"Give Works a task…"}">${draft}</div>
   <div class="bar"><button class="ib" aria-label="Attach a file" title="Attach a file">${ic("plus")}</button><button class="pill" data-m="mode" aria-haspopup="listbox" aria-expanded="${menu==="mode"}" aria-label="Work mode: ${mode}">${ic(md[1])}${mode}${ic("cv","cv")}</button><span class="sp"></span>
   <button class="pill m" data-m="model" aria-haspopup="listbox" aria-expanded="${menu==="model"}" aria-label="Model: ${name}"><span class="t">${name}</span>${ic("cv","cv")}</button><button class="ib fill" aria-label="Voice input" title="Voice input">${ic("mic")}</button><button class="ib send" id="send" aria-label="Send" disabled>${ic("up")}</button></div></div>`;
@@ -124,7 +124,7 @@ function items(q){q=q.toLowerCase();const f=a=>a.filter(o=>((o.l||o.n)+" "+(o.p|
   if(menu==="plug")return{ph:"Search plugins",rows:(em?[]:f(PLUG)).map(p=>({t:p.l,s:p.d,i:logo(p.n),off:p.off,on:used("plug",p.n),go:()=>chip("plug",p.n,p.l,logo(p.n))})),none:em?"No plugins yet. A plugin adds skills and connectors.":"No plugin matches",foot:[{t:em?"Add a plugin":"Manage plugins",i:ic("set"),go(){say("Membuka Skills & tools, bagian Plugins.")}}]};
   if(menu==="skill")return{ph:"Search skills",rows:(em?[]:f(SKILL)).map(p=>({t:p.n,s:p.d,i:ic("pkg"),off:p.off,on:used("skill",p.n),go:()=>chip("skill",p.n,p.n,ic("pkg"))})),none:em?"No skills yet. A skill teaches Works how to do a task your way.":"No skill matches",foot:[{t:em?"Add a skill":"Manage skills",i:ic("set"),go(){say("Membuka Skills & tools, bagian Skills.")}}]};
   if(menu==="mode")return{rows:MODES.map(m=>({t:m[0],s:m[2],i:ic(m[1]),on:mode===m[0],go(){mode=m[0]}})),foot:[]};
-  return{rows:(S.st==="agent"?["Claude Code"]:MODELS).map(m=>({t:m,i:"",on:(S.st==="agent"?"Claude Code":model)===m,go(){if(S.st!=="agent")model=m}})),foot:[]}}
+  return{rows:(AG()?[AG()]:MODELS).map(m=>({t:m,i:"",on:(AG()||model)===m,go(){if(!AG())model=m}})),foot:[]}}
 let note=null;const say=t=>{note=t};
 let cur=[];
 function open(k,btn){close();if(btn.getAttribute("aria-disabled")){$("why").textContent=block(k)+".";return}menu=k;hi=0;btn.setAttribute("aria-expanded","true");
