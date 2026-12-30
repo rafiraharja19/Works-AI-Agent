@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 SETTING_KEY = "retention"
 DEFAULTS: dict[str, int] = {"log_days": 90, "audit_days": 365, "backups_keep": 10, "tool_versions_keep": 2}
 LIMITS: dict[str, tuple[int, int]] = {"log_days": (31, 3650), "audit_days": (30, 3650), "backups_keep": (1, 100), "tool_versions_keep": (0, 20)}
-BACKUP_NAME = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-pre-migrate-v\d+)?\.(db|zip)$")
+BACKUP_NAME = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-before-compact|-pre-migrate-v\d+)?\.(db|zip)$")
 # Semua awalan folder/berkas sementara yang dibuat APLIKASI (backend dan desktop). Awalan pengujian dan skrip manual sengaja tidak ada.
 TEMP_PREFIXES = (
     "works-agent-import-", "works-alias-", "works-bundle-", "works-cases-", "works-catalog-", "works-code-", "works-curated-", "works-deps-", "works-env-", "works-export-",

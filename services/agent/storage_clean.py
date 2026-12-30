@@ -13,7 +13,7 @@ import os
 import tempfile
 import threading
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import browser_control
 import file_removal
@@ -50,6 +50,7 @@ def _alive() -> bool:
 
 
 storage_scan.cleaning = _alive  # pemindaian tidak boleh jalan selagi membersihkan
+compacting: Callable[[], bool] = lambda: False  # dipasang ``storage_compact``
 
 
 def view() -> dict[str, Any]:
@@ -62,6 +63,8 @@ def start(ids: list[str], accept_loss: list[str]) -> dict[str, Any]:
     with storage_scan._lock:  # kunci yang sama dengan pemindai: keduanya tidak pernah jalan bersamaan
         if _alive():
             raise Rejected(409, "clean_running", "A cleanup is already running.")
+        if compacting():
+            raise Rejected(409, "compact_busy", "Wait for the database compaction to finish.")
         if storage_scan._thread is not None and storage_scan._thread.is_alive():
             raise Rejected(409, "scan_running", "Wait for the scan to finish.")
         result = storage_scan._state["result"]
