@@ -743,7 +743,25 @@ export type StyleUsageStats = {
   week: StyleWindowStats;
 };
 
+export type ActivityBot = { bot_id: string | null; name: string | null; state: "active" | "archived" | "deleted" | "none"; team_id: string; team_name: string | null; messages: number; runs: number; failed: number; waiting: number };
+/** 36.5: hitungan Activity insights; hari dan jam lokal mesin. */
+export type ActivityStats = {
+  days: number;
+  from: string;
+  to: string;
+  log_days: number;
+  messages_sent: number;
+  active_days: number;
+  daily: { day: string; count: number }[];
+  hours: number[];
+  sources: { channel: string; count: number }[];
+  bots: ActivityBot[];
+  results: { kind: string; done: number; stopped: number; failed: number; waiting: number }[];
+  waiting_now: number;
+};
+
 export const usageApi = {
+  activity: (days: number) => apiJson<ActivityStats>(`/api/usage/activity?days=${days}`),
   tools: (days: number) => apiJson<{ days: number; rows: UsageToolRow[] }>(`/api/usage/tools?days=${days}`),
   calls: (conversationId: string, turnNo: number) => apiJson<{ calls: UsageCall[] }>(`/api/usage/calls?conversation_id=${encodeURIComponent(conversationId)}&turn_no=${turnNo}`),
   style: (conversationId?: string | null) => apiJson<StyleUsageStats>(conversationId ? `/api/usage/style?conversation_id=${enc(conversationId)}` : "/api/usage/style"),
