@@ -317,6 +317,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/work_mode.py` | `GET/PUT /api/conversations/{id}/mode` dan `GET/PUT /api/work-mode/settings` (Fase 18.1): mode per percakapan dan mode terakhir; hanya desktop | [tools-and-permissions.md](tools-and-permissions.md) |
 | `tools_todo.py` | Tool `todo` (15.5-a): daftar langkah per percakapan, divalidasi (maks 20 butir, satu `in_progress`), disamarkan; hanya agent utama di percakapan tersimpan, bukan subagent | [tools-and-permissions.md](tools-and-permissions.md) |
 | `goal.py` | `/goal` (15.5-b): tujuan lintas giliran per percakapan; fase, hakim `light` per giliran (`judge_after_turn`), batas 30 langkah / 200.000 token, blok prompt tujuan aktif | [tools-and-permissions.md](tools-and-permissions.md) |
+| `next_prompt.py` | Saran pesan berikutnya (38.2q): syarat §4 di server, ringkasan maks 6.000 karakter yang disamarkan, satu panggilan Fast tasks tanpa tool, saringan hasil, cache di memori | [api-endpoints.md](api-endpoints.md) |
 | `routers/goal.py` | `GET/PUT/DELETE /api/conversations/{id}/goal` (15.5-b) | [api-endpoints.md](api-endpoints.md) |
 | `routers/session_state.py` | `GET /api/conversations/{id}/session-state` (14b-L L1.2): subagen, tugas latar, todos, goal, preferensi tersimpan dari tabel yang ada | [api-endpoints.md](api-endpoints.md) |
 | `proactive.py` | Proactive check (15.5-d): ringkasan keadaan lokal tanpa model, satu panggilan `light` berkuota memutuskan perlu notifikasi atau tidak; jam aktif, idle, interval, dedup | [memory.md](memory.md) |

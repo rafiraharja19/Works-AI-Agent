@@ -526,12 +526,16 @@ def _prepare_shell(args: dict) -> dict:
     return request_approval("run_shell", request, f"Run in {cwd}" + (" (in the background)" if background else ""), preview)
 
 
-def tainted_code_refusal(tool: str, name: str) -> Optional[dict]:
-    """Tool buatan dan skrip skill tidak lewat ``request_approval``: di giliran Full access yang tercemar, yang punya jaringan atau bisa menulis ditolak (31d.1).
+def code_refusal(tool: str, name: str) -> Optional[dict]:
+    """Tool buatan dan skrip skill tidak lewat ``request_approval``, jadi yang punya jaringan atau bisa menulis ditolak di sini:
+    dari webhook/email (keputusan pemilik 2026-12-30) dan di giliran Full access yang tercemar (31d.1).
 
     Pemanggil hanya memanggil ini bila sandbox-nya TIDAK terbukti hanya-baca dan tanpa jaringan."""
     import work_mode
 
+    if (work_mode.approved_args(tool) or {}).get("name") != name and work_mode.opened_by_others(run_context.current()):
+        audit_event(tool, "blocked", "origin is webhook or email", {"source": "inbound_origin", "name": name, "channel": run_context.current().channel})
+        return _error("untrusted_origin", "Refused: this conversation came from an email or webhook, so code that can use the network or write files does not run here. Tools and scripts that only compute or read still run. Tell the owner why this step did not run; they can run it from a new chat.")
     taint = run_context.turn_taint()
     if not taint or not work_mode.full_access_active():
         return None
@@ -773,7 +777,10 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
     name, inner = args.get("tool"), args.get("args")
     if not isinstance(name, str) or name == "tool_gate" or not isinstance(inner, dict):
         return _error("invalid_approval", "The approval is not valid.")
-    response, _staged = helpers._dispatch_any_tool_call(name, inner)
+    import work_mode
+
+    with work_mode.approved_action(name, inner):  # hanya aksi di kartu ini yang lolos dari batas asal percakapan
+        response, _staged = helpers._dispatch_any_tool_call(name, inner)
     if isinstance(response, dict) and "__approval__" in response:
         return _error("nested_approval", "This tool needs a separate approval; call it again without the hook.")
     return response

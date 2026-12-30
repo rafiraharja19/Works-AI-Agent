@@ -18,6 +18,7 @@ import agent_memory
 import run_context
 import tool_registry
 import untrusted
+import work_mode
 from providers.tools import FunctionDeclaration, Tool
 from secret_redaction import redact_secrets
 from store import audit, db
@@ -283,9 +284,10 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             detail = {"team_id": scope_team_id, "bot_id": scope_bot_id} if scope_bot_id is not None else None
             _audit("session_search", "read", "allowed", f"{len(sessions)} percakapan", detail=detail)
             return untrusted.mark({"sessions": sessions}, "sessions"), None
-        if name in OWNER_ONLY_TOOLS and run_context.current_origin() != run_context.ORIGIN_OWNER:
+        refused = work_mode.origin_refusal(name, args, "This run was started by a schedule, so it cannot save facts about the user.") if name in OWNER_ONLY_TOOLS else None
+        if refused:
             _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01
-            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot save facts about the user."), None
+            return _error("untrusted_origin", refused), None
         if name == "about_me_update":
             import personal
 
