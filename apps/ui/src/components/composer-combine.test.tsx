@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatComposer } from "@/components/chat-composer";
-import { applyCommand, availableCommands, composerChips, menuItems, revealSettings, splitSettings } from "@/lib/composer-commands";
+import { applyCommand, availableCommands, composerChips, menuItems, modelItems, revealSettings, splitSettings } from "@/lib/composer-commands";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 // 38.2b2: gabungan mode + model + tugas + skill, urutan kirim, dan keamanan tempel.
@@ -97,6 +97,15 @@ describe("menu gabungan", () => {
     expect(rows("/bg /")["/plan"]).toBe("Not available with /bg");
     expect(rows("/pdf /")["/plan"]).toBe("ok");
     expect(rows("/pdf /")["/compact"]).toBe("Not available with /pdf");
+  });
+  it("perintah yang sudah jadi chip redup \"Already added\", bukan menggantikan dirinya (mockup)", () => {
+    expect(rows("/plan /")["/plan"]).toBe("Already added");
+    expect(rows("/goal /")["/goal"]).toBe("Already added");
+    // `/model` tetap membuka daftar untuk mengganti model.
+    expect(rows("/model a /")["/model"]).toBe("Replaces model: a");
+    const models = ["a", "b"].map((id) => ({ id, provider: "P", providerId: "p" }));
+    const list = modelItems(models, "/model a /model ", { start: 9, query: "" }, commands);
+    expect(list.map((item) => item.disabled ?? item.replaces)).toEqual(["model: a", "Already added", "model: a"]);
   });
   it("memasang chip di depan: mode, model, tugas; yang sejenis diganti", () => {
     const apply = (value: string, name: string) => applyCommand(value, commands, value.lastIndexOf("/"), value.length, get(name));

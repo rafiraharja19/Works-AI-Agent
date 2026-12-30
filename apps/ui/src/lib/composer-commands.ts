@@ -287,6 +287,11 @@ export function menuItems(commands: ComposerCommand[], value: string, { start, q
     if (!atFront) continue;
     const needsEmpty = command.insertText === undefined || command.group === "openers" || command.group === "works";
     if (needsEmpty && (before.trim() || rest.trim())) continue;
+    // `/model` tetap bisa dipilih: ia membuka daftar untuk mengganti model.
+    if (command.combine !== "model" && front.some((chip) => chip.command.id === command.id)) {
+      items.push({ command, disabled: "Already added" });
+      continue;
+    }
     const result = combineCommand([...front.map((chip) => chip.command), ...chosen], command);
     if ("disabled" in result) items.push({ command, disabled: result.disabled });
     else {
@@ -338,7 +343,7 @@ export function modelItems(models: Array<{ id: string; provider: string; provide
   const current = frontChips(value.slice(0, start) + value.slice(start + "/model ".length + query.length), commands).find((chip) => chip.command.combine === "model");
   const row = (id: string, name: string, description: string, providerId?: string): ComposerCommand => ({ id: `model:${id}`, name, description, providerId, icon: Cpu, group: "models", combine: "model", insertText: `/model ${id} ` });
   const rows = [row("auto", "Auto", "Works picks the model"), ...models.map((model) => row(model.id, model.id, model.provider, model.providerId))];
-  return filterCommands(rows, query).map((command) => ({ command, replaces: current && chipName(current) }));
+  return filterCommands(rows, query).map((command) => (current && command.id === `model:${current.arg}` ? { command, disabled: "Already added" } : { command, replaces: current && chipName(current) }));
 }
 
 /** Aturan §3: redup dengan alasan, atau bisa dipilih dengan (mungkin) perintah yang diganti. */
