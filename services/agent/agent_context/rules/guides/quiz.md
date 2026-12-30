@@ -1,6 +1,6 @@
 ---
 name: quiz
-summary: Multiple-choice quiz
+summary: Quiz, when they want to be tested
 keywords: [kuis, quiz]
 max_tokens: 500
 ---

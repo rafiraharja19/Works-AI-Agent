@@ -1,6 +1,6 @@
 ---
 name: reminder
-summary: Set or change a one-time personal reminder
+summary: Set or change a one-time reminder if asked
 keywords: [ingatkan!, ingetin!, ingatin!, remind me!, pengingat, reminder, alarm]
 max_tokens: 500
 ---

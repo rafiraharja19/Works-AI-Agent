@@ -137,7 +137,7 @@ class ContextCompareTests(unittest.TestCase):
     def test_guide_cases_are_split_and_balanced(self):
         guides = [c for c in cc.load_cases([]) if c["group"] == "guide"]
         features = set(cc.guide_features())
-        for split, size, least in (("tune", 80, 2), ("score", 120, 3)):
+        for split, size, least in (("tune", 80, 2), ("score", 120, 3), ("score2", 120, 3)):
             rows = [c for c in guides if c["split"] == split]
             self.assertEqual(len(rows), size)
             self.assertEqual({lang for lang in (c["lang"] for c in rows)}, {"id", "en", "mix"})
@@ -216,7 +216,7 @@ class ContextCompareTests(unittest.TestCase):
         summary = cc.guide_summary(cc.load_records(self.out / "records.jsonl"), SMALL, cases)
         # vault tidak ditawarkan di giliran itu: tidak dihitung sebagai terlewat.
         self.assertEqual(summary, {"measured": 3, "needed": 2, "loaded": 2, "prepared": 1, "opened": 1, "not_offered": 1,
-                                   "false_prepared": 1, "false_opened": 1, "plain": 1, "plain_false_opened": 1, "tokens_per_message": 30.0})
+                                   "handled": 2, "handled_refused": 0, "false_prepared": 1, "false_opened": 1, "plain": 1, "plain_false_opened": 1, "tokens_per_message": 30.0})
         self.assertIn("2 dari 2", text)
 
     def test_keyword_selector_holds_on_tune_messages(self):

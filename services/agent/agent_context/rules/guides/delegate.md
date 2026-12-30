@@ -1,6 +1,6 @@
 ---
 name: delegate
-summary: Split research into parallel subagent tasks
+summary: Parallel subagents for multi-part research
 keywords: [delegasikan!, delegate this!, subagent!, subagen!]
 max_tokens: 500
 ---

@@ -814,7 +814,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--guides", action="store_true", help="pesan panduan: pemilih kata kunci (gratis); dengan --run, apakah model lean membukanya")
     parser.add_argument("--model", action="append", help="penyedia:model atau model; bawaan: tiga tingkat Gemini dan Anthropic")
     parser.add_argument("--judge-model", default=JUDGE_MODEL)
-    parser.add_argument("--split", choices=("tune", "score", "all"), default="score")
+    parser.add_argument("--split", choices=("tune", "score", "score2", "all"), default="score")
     parser.add_argument("--extra-cases", type=Path, action="append", default=[])
     parser.add_argument("--limit", type=int, help="hanya N soal pertama tiap kelompok (uji coba; keputusan tidak bisa LULUS)")
     parser.add_argument("--max-calls", type=int)

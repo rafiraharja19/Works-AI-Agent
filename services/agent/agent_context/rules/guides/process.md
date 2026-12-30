@@ -1,6 +1,6 @@
 ---
 name: process
-summary: See or stop background programs
+summary: Check or stop programs still running
 keywords: [proses background!, di background!, background process!, matikan server!, stop the server!]
 max_tokens: 500
 ---
