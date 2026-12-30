@@ -1,7 +1,7 @@
 """Data BUATAN untuk uji interaksi 36.12d (Settings › Storage). Hanya menulis di bawah akar ujinya sendiri.
 
-    python -I 36-12d-storage-seed.py db <cache> <catatan>      # sebelum aplikasi menyala: percakapan, repo, salinan tugas
-    python -I 36-12d-storage-seed.py files <cache> <catatan>   # sesudah menyala, agar penyapu awal tidak membuangnya lebih dulu
+    python -I 36-12d-storage-seed.py db <cache> <catatan> <mb>      # sebelum aplikasi menyala: percakapan, repo, salinan tugas
+    python -I 36-12d-storage-seed.py files <cache> <catatan> <mb>   # sesudah menyala, agar penyapu awal tidak membuangnya lebih dulu
 
 WORKS_DATA_DIR = <akar>/data dan TEMP = <akar>/tmp wajib sudah diisi.
 """
@@ -51,6 +51,11 @@ def seed_db() -> None:
         row = agent_runs.create("claude", str(repo), created, title)
         agent_runs.finish(row["id"], "completed")
         copies[title] = Path(created["path"])
+    conn = db.connection()
+    conn.execute("CREATE TABLE seed_junk (b BLOB)")
+    conn.executemany("INSERT INTO seed_junk VALUES (randomblob(?))", [(MB,)] * int(sys.argv[4]))
+    conn.execute("DROP TABLE seed_junk")  # halaman kosong untuk bagian `compact`
+    conn.commit()
     checkout = copies["Add checkout page"]
     put(checkout / "checkout.html", MB)
     git(checkout, "add", "checkout.html")

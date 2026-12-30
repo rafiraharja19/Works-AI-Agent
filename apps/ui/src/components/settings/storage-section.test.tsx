@@ -151,8 +151,28 @@ describe("Storage pane", () => {
     renderWithApp(<StorageSection />);
     fireEvent.click(await screen.findByRole("treeitem", { name: /works\.db/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compact" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Compact the database?" });
+    expect(dialog.textContent).toContain("Works makes a backup first");
+    expect(dialog.textContent).toContain("can't use Works until it finishes");
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
+    expect(calls.some((call) => call.key === "POST /api/storage/compact")).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Compact" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Wait for the running work to finish.");
     expect(calls.some((call) => call.key === "POST /api/storage/compact")).toBe(true);
+  });
+
+  it("says Works is paused while compacting, and shows a failure without opening the row", async () => {
+    const compact = { state: "running", size_bytes: 500, reclaimable_bytes: 0, freed_bytes: null, message: null, finished_at: null };
+    stubBackend({ "GET /api/storage": view({ compact }) });
+    renderWithApp(<StorageSection />);
+    expect(await screen.findByText("Compacting the database. Works is paused until this finishes.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Measure again" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Select safe items" })).toHaveProperty("disabled", true);
+    cleanup();
+
+    stubBackend({ "GET /api/storage": view({ compact: { ...compact, state: "error", message: "The safety backup could not be made." } }) });
+    renderWithApp(<StorageSection />);
+    expect((await screen.findByRole("alert")).textContent).toBe("The safety backup could not be made.");
   });
 
   it("starts a scan on first visit and can cancel it", async () => {

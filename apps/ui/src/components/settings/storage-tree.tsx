@@ -177,7 +177,8 @@ const Row = memo(function Row({ row, state, tabbable, locked, onKey, onClick, on
         {folder ? (
           <span className="truncate text-footnote font-normal text-muted-foreground max-md:invisible">{status}</span>
         ) : (
-          <span className="min-w-0 font-normal">
+          // Sempit: kolomnya hanya muat lambang; Keep sudah ditandai gembok.
+          <span className={cn("min-w-0 font-normal", node.status === "keep" && "max-md:sr-only")}>
             <Badge tone={node.status === "safe" ? "good" : node.status === "check" ? "warn" : "neutral"}>
               {node.status === "safe" ? <Circle aria-hidden="true" className="mr-1 size-2 fill-current max-md:mr-0" /> : null}
               {node.status === "check" ? <Diamond aria-hidden="true" className="mr-1 size-2 fill-current max-md:mr-0" /> : null}
@@ -206,7 +207,6 @@ function Detail({ row: { node, depth, top }, compact }: { row: TreeRow; compact?
       {node.count !== undefined ? <p className="text-muted-foreground">{node.count.toLocaleString("en-US")} items</p> : null}
       {node.loses ? <p className={lossClass(top === "Coding task copies")}>If you clean it: {node.loses}</p> : null}
       {database && database.view.reclaimable_bytes > 0 ? <p>{sizeText(database.view.reclaimable_bytes)} inside is empty space left by deleted chats.</p> : null}
-      {database?.view.state === "error" && database.view.message ? <p className="text-destructive-text">{database.view.message}</p> : null}
       {node.location ? <code className="max-w-full break-all font-mono text-muted-foreground">{node.location}</code> : null}
       <div className="flex flex-wrap gap-1.5">
         {database ? (

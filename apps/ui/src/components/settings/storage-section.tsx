@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PaneCard, QueryState } from "@/components/kit";
 import { PANE_SELECT } from "@/components/settings/pane-form";
 import { CleanDialog, CleanResult, type Plan } from "@/components/settings/storage-dialogs";
@@ -64,8 +65,11 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<SortBy>("size");
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [asking, setAsking] = useState(false);
+  // Selama memadatkan server menahan semua permintaan lain; hanya GET /api/storage yang dijawab.
+  const pausing = compacting || compact?.state === "running";
   const stale = !!clean.result && !!result && clean.result.finished_at > result.finished_at;
-  const locked = stale || cleaning || scanning;
+  const locked = stale || cleaning || scanning || pausing;
   const selected = picked.key === measured && !stale ? picked.ids : EMPTY;
   const toggled = folds.key === measured ? folds.ids : EMPTY;
   const select = (ids: ReadonlySet<string>) => setPicked({ key: measured, ids });
@@ -103,7 +107,7 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
               <p className="min-w-0 flex-1 truncate text-footnote text-muted-foreground" role="status">
                 You can keep working · {view.progress.entries.toLocaleString("en-US")} items read{view.progress.current ? ` · ${view.progress.current}` : ""}
               </p>
-              <Button variant="secondary" onClick={() => void run(storageApi.cancelScan)}>
+              <Button variant="secondary" size={24} onClick={() => void run(storageApi.cancelScan)}>
                 Cancel
               </Button>
             </div>
@@ -144,14 +148,15 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
             {view.state === "error" ? "Could not measure storage." : "Scan stopped."}
             {result ? " The list shows the last full scan." : ""}
           </span>
-          <Button variant="secondary" onClick={scan}>
+          <Button variant="secondary" size={24} onClick={scan}>
             Scan again
           </Button>
         </div>
       ) : null}
       {error ? <p role="alert" className="text-callout text-destructive-text">{error}</p> : null}
-      {compact?.state === "done" && compact.freed_bytes !== null ? <p role="status" className="text-callout">Compacted works.db. {sizeText(compact.freed_bytes)} freed.</p> : null}
-      {compacting || compact?.state === "running" ? <p role="status" className="text-callout">Compacting works.db…</p> : null}
+      {pausing ? <p role="status" className="text-callout font-semibold">Compacting the database. Works is paused until this finishes.</p> : null}
+      {!pausing && compact?.state === "done" && compact.freed_bytes !== null ? <p role="status" className="text-callout">Compacted works.db. {sizeText(compact.freed_bytes)} freed.</p> : null}
+      {!pausing && compact?.state === "error" && compact.message ? <p role="alert" className="text-callout text-destructive-text">{compact.message}</p> : null}
 
       {cleaning ? (
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-grouped-card px-5 py-3 text-callout">
@@ -164,7 +169,7 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
               <span className="block h-full bg-primary" style={{ width: `${clean.progress.total ? (clean.progress.done / clean.progress.total) * 100 : 0}%` }} />
             </div>
           </div>
-          <Button variant="secondary" onClick={() => void run(storageApi.cancelClean)}>
+          <Button variant="secondary" size={24} onClick={() => void run(storageApi.cancelClean)}>
             Cancel
           </Button>
         </div>
@@ -175,10 +180,10 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="min-w-0 flex-1 text-headline font-semibold">Files and folders</h2>
         <Select value={filter} onValueChange={(value) => setFilter(value as Filter)} options={FILTERS} aria-label="Show" className={`${PANE_SELECT} w-auto`} />
-        <Button variant="secondary" disabled={locked || !leaves.some((leaf) => leaf.status === "safe")} onClick={() => select(new Set([...selected, ...leaves.filter((leaf) => leaf.status === "safe").map((leaf) => leaf.id)]))}>
+        <Button variant="secondary" size={24} disabled={locked || !leaves.some((leaf) => leaf.status === "safe")} onClick={() => select(new Set([...selected, ...leaves.filter((leaf) => leaf.status === "safe").map((leaf) => leaf.id)]))}>
           Select safe items
         </Button>
-        <Button variant="secondary" aria-label="Measure again" title="Measure again" disabled={scanning || cleaning} onClick={scan}>
+        <Button variant="secondary" size={24} aria-label="Measure again" title="Measure again" disabled={scanning || cleaning || pausing} onClick={scan}>
           <RefreshCw aria-hidden="true" />
         </Button>
       </div>
@@ -194,7 +199,7 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
           onSort={setSort}
           onCheck={(node) => select(toggleNode(node, selected))}
           onOpen={open}
-          compact={compact ? { view: compact, busy: compacting, onCompact: () => void runCompact() } : undefined}
+          compact={compact ? { view: compact, busy: compacting, onCompact: () => setAsking(true) } : undefined}
           empty={filter === "safe" ? "Nothing to clean. Works is tidy." : "Nothing here."}
         />
       )}
@@ -207,14 +212,24 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
             </p>
             <p className="text-footnote text-muted-foreground">{toCheck ? `${toCheck} to check first` : "All safe to clean"}</p>
           </div>
-          <Button variant="secondary" onClick={() => select(EMPTY)}>
+          <Button variant="secondary" size={24} onClick={() => select(EMPTY)}>
             Clear
           </Button>
-          <Button disabled={locked} onClick={() => setPlan(chosen)}>
+          <Button variant="primary" size={24} disabled={locked} onClick={() => setPlan(chosen)}>
             Clean…
           </Button>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Compact the database?"
+        description="Works makes a backup first. You can't use Works until it finishes, which can take several minutes for a large database."
+        confirmLabel="Compact"
+        cancelLabel="Cancel"
+        onConfirm={() => void runCompact()}
+      />
 
       <CleanDialog
         plan={plan}
