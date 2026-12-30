@@ -103,7 +103,7 @@ export function PopularMcps({ items }: { items: RecommendedItem[] }) {
         <h2 className="text-headline font-semibold leading-[1.35] text-foreground">Popular MCPs</h2>
         <p className="text-footnote leading-[1.35] text-muted-foreground">Hand-picked MCP servers with a simple setup.</p>
       </div>
-      <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 @xl:md:grid-cols-3">
         {shown.map(({ entry, item }) => (
           <PopularCard key={entry.id} entry={entry} item={item} />
         ))}

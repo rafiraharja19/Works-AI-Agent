@@ -55,3 +55,8 @@ git grep -n "tasku\|Tasku\|TASKU\|TasKU" -- . ':!docs/PROVENANCE.md' ':!docs/his
 ## Geist (font antarmuka)
 * `@fontsource-variable/geist` 5.3.1, lisensi OFL-1.1 (`node_modules/@fontsource-variable/geist/LICENSE`).
 * "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)".
+
+## Logo di kartu Popular MCPs (38.3)
+
+Kartu memakai `github.svg`, `google.svg`, dan `git.svg` yang sudah ada; sumber dan izinnya tercatat di
+`apps/ui/src/assets/logos/PROVENANCE.md`. Context7 dan Fetch memakai monogram. Tidak ada aset baru.

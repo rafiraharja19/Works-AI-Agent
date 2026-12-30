@@ -48,7 +48,7 @@ describe("Catalog: Popular MCPs", () => {
     expect(within(region).getAllByRole("article").map((node) => node.getAttribute("aria-label"))).toEqual(["GitHub", "Google Workspace", "Context7", "Fetch", "Git"]);
     expect(within(card(region, "GitHub")).getByText("Summary of github").className).toContain("line-clamp-2");
     expect(within(card(region, "Context7")).getByText("By Upstash")).toBeTruthy();
-    expect(within(region).getByRole("list").className).toContain("@xl:grid-cols-3");
+    expect(within(region).getByRole("list").className).toContain("@xl:md:grid-cols-3");
     // Entri yang sama tetap ada di Recommended.
     expect(screen.getByRole("button", { name: "Details for github" })).toBeTruthy();
   });
