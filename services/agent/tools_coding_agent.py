@@ -183,7 +183,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
         if agent_runs.active():
             return _error("busy", "A coding agent is already running. Wait for it or stop it first.")
         repo, task = str(args.get("repo") or ""), str(args.get("task") or "")
-        created = worktrees.create(repo, str(args.get("base_ref") or "HEAD"))
+        created = worktrees.create(repo, str(args.get("base_ref") or "HEAD"), exempt=agent_runs.adopt_orphans(str(worktrees.inspect_repo(repo))))
         info = None
         try:
             guard = worktrees.guard_digest(repo)  # setelah worktree dibuat (itu mengubah info/exclude): dasar pembanding sesudah run

@@ -1,6 +1,6 @@
 # 31e.7b: kata kunci yang menyiapkan fitur, dan catatan yang dikirim
 
-**Keadaan (2026-12-29): kode, tes, dan dokumen selesai; PR ke `main`. Jangan merge tanpa persetujuan.**
+**Keadaan (2026-12-30): merge, PR #1210.**
 
 Cabang `fase-31e-7b-kata-kunci`. Dispatch `task_de39a95fd05a`. Sumber: `docs/design/rencana-agent-context.md` §4.5, §4.9.
 

@@ -299,7 +299,16 @@ Hanya pada profil `lean`. `open(name)` mengembalikan panduan fitur (`agent_conte
 (`tool_registry.FEATURE_TOOLS`) nama tool-nya yang ditawarkan pada giliran itu. Hanya-baca, tanpa kartu, boleh di Plan, tidak untuk
 subagen, selalu boleh untuk Bot. Fitur yang tersedia diikat per giliran dari daftar tool yang sudah disaring (Plan, kebijakan Bot,
 incognito); panduan artifact tidak ada di Telegram, WhatsApp, dan email. Nama tak dikenal dan fitur yang tidak tersedia dijawab sama
-(`unknown_feature`). Semua tool lain tetap dikirim seperti biasa sampai daftarnya dikurangi (31e.8c2).
+(`unknown_feature`). Sejak 31e.8c2 balasan kelompok tool juga membawa skema tool-nya (`parameters`), supaya bisa dijalankan pada giliran yang
+sama lewat `use_tool`; deklarasi tidak berubah di tengah giliran.
+
+## Daftar yang dideklarasikan (31e.8c2, `tools_open.narrow`)
+Hanya pada profil `lean`, hanya loop chat utama. Dua daftar dipisah: **boleh** (`run_context.current().offered`, sudah disaring Plan, Bot, kanal,
+incognito) dan **dideklarasikan** (yang dikirim ke model). `find` dan `use_tool` memakai daftar boleh. Daftar dideklarasikan = baris boleh yang
+termasuk tool inti (`core`), fitur yang disiapkan pemilih kata kunci (pesan pemilik saja), fitur yang pernah di-`open` di percakapan itu (dari
+`messages.tool_activity`; incognito tidak menyimpannya), tool milik mode giliran (`mode_shown` dan `render_*`), dan `propose_bot_config` saat
+wawancara chat pertama Bot. Tool MCP tidak pernah dideklarasikan. Lanjutan sesudah kartu memakai daftar yang tersimpan (`shown_tools`) diiris
+daftar boleh saat itu; kartu lama tanpa daftar itu menerima semuanya. Subagen, profil `classic`, dan mesin CLI tidak berubah.
 
 ## Pencarian katalog: `find` (31e.8b, `agent_context/lookup.py`)
 Hanya pada profil `lean`. `find(query, limit)` mencari tool sesuai kebutuhan, tool MCP, skill, dan panduan di katalog `agent_context/registry.py`,
@@ -319,7 +328,7 @@ sumber luar, batas ulang, dan audit bekerja pada tool sebenarnya. Nama `use_tool
 * Nama tak dikenal, tidak diizinkan, server MCP mati, `use_tool`, `dispatch_action`, dan `ask_user_question` dijawab sama (`tool_unavailable`).
 * Argumen kurang atau salah tipe pada tool yang boleh dipakai dijawab dengan skemanya (`invalid_arguments`) tanpa menjalankannya. Yang diperiksa
   hanya tipe dan kunci wajib; nilai tetap diperiksa penangan tool.
-* Tidak untuk subagen dan mesin CLI. Daftar "boleh" = deklarasi giliran itu ditambah `registry.reachable`, disuntikkan `main` ke `lookup.reachable`.
+* Tidak untuk subagen dan mesin CLI. Daftar "boleh" = `offered` dan deklarasi giliran itu ditambah `registry.reachable`, disuntikkan `main` ke `lookup.reachable`.
 
 ## Katalog tool malas (15.8-b)
 Bila tool MCP yang tersedia melebihi 40 (`WORKS_LAZY_TOOLS_THRESHOLD`), model tidak menerima puluhan deklarasi MCP; ia melihat tiga tool: `tool_search(query)` (nama dan deskripsi singkat),

@@ -11,15 +11,18 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import shutil
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from store import checkpoints, db
+import permissions
+from store import agent_runs, checkpoints, db
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +30,13 @@ SETTING_KEY = "retention"
 DEFAULTS: dict[str, int] = {"log_days": 90, "audit_days": 365, "backups_keep": 10, "tool_versions_keep": 2}
 LIMITS: dict[str, tuple[int, int]] = {"log_days": (31, 3650), "audit_days": (30, 3650), "backups_keep": (1, 100), "tool_versions_keep": (0, 20)}
 BACKUP_NAME = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-pre-migrate-v\d+)?\.(db|zip)$")
-TEMP_PREFIXES = ("works-fixed-", "works-bundle-", "works-restore-", "works-env-")
+# Semua awalan folder/berkas sementara yang dibuat APLIKASI (backend dan desktop). Awalan pengujian dan skrip manual sengaja tidak ada.
+TEMP_PREFIXES = (
+    "works-agent-import-", "works-alias-", "works-bundle-", "works-cases-", "works-catalog-", "works-code-", "works-curated-", "works-deps-", "works-env-", "works-export-",
+    "works-fix-", "works-fixed-", "works-judge-", "works-learn-", "works-plugin-", "works-propose-", "works-restore-", "works-run-", "works-skill-", "works-tool-",
+)
 TEMP_MAX_AGE_SECONDS = 86400
+_temp_lock = threading.Lock()  # penyapu kedua tidak boleh mengklaim ulang folder yang sedang dihapus yang pertama
 
 
 def get_settings() -> dict[str, int]:
@@ -82,7 +90,7 @@ def prune_tables(settings: dict[str, int], now: Optional[datetime] = None) -> di
     removed["subagent_runs"] = _delete("DELETE FROM subagent_runs WHERE status NOT IN ('running', 'waiting') AND created_at < ?", (log_cut,))
     removed["background_runs"] = _delete("DELETE FROM background_runs WHERE status IN ('completed', 'failed', 'cancelled') AND created_at < ?", (log_cut,))
     removed["workflow_runs"] = _delete("DELETE FROM workflow_runs WHERE status IN ('completed', 'failed', 'cancelled') AND created_at < ?", (log_cut,))
-    removed["agent_runs"] = _delete("DELETE FROM agent_runs WHERE status != 'running' AND created_at < ?", (log_cut,))
+    removed["agent_runs"] = _prune_agent_runs(log_cut)
     removed["judge_usage"] = _delete("DELETE FROM judge_usage WHERE created_at < ?", (log_cut,))
     removed["provider_usage"] = _delete("DELETE FROM provider_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["model_usage"] = _delete("DELETE FROM model_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
@@ -93,6 +101,25 @@ def prune_tables(settings: dict[str, int], now: Optional[datetime] = None) -> di
     removed["skill_requests"] = _prune_skill_requests(log_cut)
     removed["audit_log"] = _prune_audit(audit_cut)
     return removed
+
+
+def _copy_is_gone(row: dict) -> bool:
+    """``True`` hanya bila salinan PASTI sudah tidak ada. Repo atau drive yang tidak terbaca = belum pasti."""
+    if not row["worktree_path"]:
+        return True
+    try:
+        os.lstat(row["worktree_path"])
+    except FileNotFoundError:
+        return os.path.isdir(row["repo"])
+    except OSError:
+        return False
+    return False
+
+
+def _prune_agent_runs(cutoff: str) -> int:
+    """Catatan run bertahan selama salinannya ada: tombol hapus salinan memakai id catatan itu."""
+    rows = db.rows("SELECT id, repo, worktree_path FROM agent_runs WHERE status != 'running' AND created_at < ?", (cutoff,))
+    return sum(_delete("DELETE FROM agent_runs WHERE id = ?", (row["id"],)) for row in rows if _copy_is_gone(row))
 
 
 def _prune_skill_requests(cutoff: str) -> int:
@@ -145,7 +172,18 @@ def prune_backups(settings: dict[str, int], backups_dir: Optional[Path] = None) 
 
 
 def prune_temp(now: Optional[float] = None, temp_dir: Optional[Path] = None) -> int:
-    """Folder/berkas sementara Works yang tertinggal (proses mati di tengah jalan) dan sudah lewat sehari."""
+    with _temp_lock:
+        return _sweep_temp(now, temp_dir)
+
+
+def _sweep_temp(now: Optional[float], temp_dir: Optional[Path]) -> int:
+    """Folder/berkas sementara Works yang tertinggal (proses mati di tengah jalan) dan sudah lewat sehari.
+
+    Tiap entri diganti namanya dulu: di Windows itu gagal selama sebuah proses masih memakainya (cwd atau berkas terbuka), dan dari dua
+    penyapu hanya satu yang berhasil. Symlink/junction tidak diikuti dan tidak disentuh."""
+    # shortcut: di POSIX rename tidak gagal untuk folder yang dipakai; tambah pemeriksaan proses bila Works dirilis di luar Windows.
+    import skills_store
+
     base = temp_dir or Path(tempfile.gettempdir())
     cutoff = (now if now is not None else time.time()) - TEMP_MAX_AGE_SECONDS
     removed = 0
@@ -157,9 +195,10 @@ def prune_temp(now: Optional[float] = None, temp_dir: Optional[Path] = None) -> 
         if not entry.name.startswith(TEMP_PREFIXES):
             continue
         try:
-            if entry.stat().st_mtime >= cutoff:
+            if permissions.is_link_like(entry) or entry.stat().st_mtime >= cutoff:
                 continue
-            shutil.rmtree(entry) if entry.is_dir() else entry.unlink()
+            claimed = entry.rename(entry.with_name(entry.name + ".sweep"))
+            skills_store._rmtree(claimed) if claimed.is_dir() else claimed.unlink()
             removed += 1
         except OSError:
             continue
@@ -180,6 +219,7 @@ def run_all(tool_gc: Optional[Callable[[int], dict]] = None, now: Optional[datet
         ("tables", lambda: prune_tables(settings, now)),
         ("backups", lambda: prune_backups(settings)),
         ("temp", prune_temp),
+        ("orphan_copies", agent_runs.adopt_all_orphans),
         ("checkpoints", checkpoints.prune),
         ("chat_files", _expire_chat_files),
     ]

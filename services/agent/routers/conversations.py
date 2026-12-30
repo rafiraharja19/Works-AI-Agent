@@ -13,6 +13,7 @@ import conversation_summary
 import learning
 import learning_turn
 import memory_extract
+import next_prompt
 import provider_router
 import tools_todo
 import run_context
@@ -57,6 +58,12 @@ class ArchiveAllRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     archived: bool
+
+
+class NextPromptRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: str = Field(min_length=1, max_length=64)
 
 
 class CompactRequest(BaseModel):
@@ -277,6 +284,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
     return await asyncio.to_thread(work)
 
 
+@router.get("/api/work-folders/recent")
+async def recent_work_folders() -> dict:
+    """Pilihan "Select project" di chat baru (38.2n). Desktop saja: tidak ada di ``remote_access.ALLOWED``."""
+    return {"folders": await asyncio.to_thread(chat_data.recent_work_folders)}
+
+
 @router.put("/api/conversations/{conversation_id}/work-folder")
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:
@@ -305,6 +318,13 @@ async def archive_conversation(conversation_id: str, body: ArchiveRequest) -> di
             raise HTTPException(status_code=409, detail={"code": "archive_conflict", "message": str(exc)}) from None
 
     return {"conversation": await asyncio.to_thread(work)}
+
+
+@router.post("/api/conversations/{conversation_id}/next-prompt")
+async def next_prompt_suggestion(conversation_id: str, body: NextPromptRequest) -> dict:
+    """38.2q: tebakan pesan berikutnya untuk jawaban ``message_id``; ``null`` bila tidak ada saran."""
+    await asyncio.to_thread(lambda: _found(chat_data.get_conversation(conversation_id)))
+    return {"suggestion": await next_prompt.suggest(conversation_id, body.message_id)}
 
 
 @router.post("/api/conversations/{conversation_id}/compact")

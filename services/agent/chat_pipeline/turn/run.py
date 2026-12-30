@@ -9,6 +9,7 @@ import goal as goals
 import run_context
 import side_chat
 import steer_inbox
+import tools_open
 import work_mode
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import enabled as capability_repair_enabled, report as capability_repair_report, timeout_seconds as capability_repair_timeout
@@ -144,6 +145,8 @@ async def _agentic(st: TurnState, deps: TurnDeps):
         if render_tool is not None:
             agentic_tools.append(render_tool)
     agentic_tools = compose.allowed_tools(st, agentic_tools)
+    if st.shown_names is not None:  # lean: hanya yang inti dan yang disiapkan dideklarasikan (31e.8c2)
+        agentic_tools = tools_open.narrow(agentic_tools, st.shown_names)
     st.telemetry.record_tools(d.name for tool in agentic_tools for d in tool.function_declarations or [])
     readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if st.calc_tool_mode else [])
     if st.policy is not None:

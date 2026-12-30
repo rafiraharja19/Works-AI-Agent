@@ -1,10 +1,10 @@
 # 31e.11b1: rute dan data untuk semat, riwayat, dan Until 🔒
-- Status: menunggu CI dan review
+- Status: merge, PR #1208
 - Diperbarui: 2026-12-29 (sesi c25775d9, Sonnet)
 - Branch / worktree: fase-31e-11b1-rute di D:\Works-AI-Agent\fase-34-19c-simpan
 - Langkah terakhir selesai: rute, tes, inventaris rute, dokumen API, review keamanan diff.
-- Langkah berikutnya: PR ke `main`, `ci-ok` hijau, review. Jangan merge tanpa pemilik.
-- Menunggu: review koordinator dan pemilik
+- Langkah berikutnya: tidak ada
+- Menunggu: tidak ada
 - Bahan: `docs/design/rencana-agent-context.md` baris 31e.11, `docs/design/mockup-agent-context.html`
 
 ## Yang dibuat (tanpa tampilan, tanpa migrasi)

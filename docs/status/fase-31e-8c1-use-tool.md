@@ -1,6 +1,6 @@
 # 31e.8c1: `use_tool`, menjalankan tool yang tidak tampil
 
-**Keadaan (2026-12-30): kode, tes, dan dokumen selesai; PR ke `main`. Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
+**Keadaan (2026-12-30): merge, PR #1229.**
 
 Cabang `fase-31e-8c-use-tool`. Dispatch `task_1ba18707c7ca`. Sumber: `docs/design/rencana-agent-context.md` §4.5, §4.6, §5 butir 1, 2, 4.
 
@@ -29,6 +29,7 @@ Tidak memblokir:
    tidak dideklarasikan; mesin CLI dan subagen menolak namanya), dan semua penjaga tetap jalan pada tool aslinya.
 2. Sudah ada sebelumnya: lanjutan setelah kartu menamai part hasil dengan `approval["tool"]`, juga bila model memanggil `dispatch_action` atau
    kartunya `tool_gate`/`outside_access`. Pemasangan lewat nama bisa meleset. Tidak diubah (`classic`).
+   Diperbaiki di 31e.16a (`docs/status/fase-31e-16a-daftar-izin.md`).
 3. Catatan pemakaian token (`provider_router`, `tools_asked`) menyimpan `use_tool`, bukan nama dalam. Ini ukuran pemakaian, bukan audit.
 4. Panggilan `use_tool` yang ditolak tidak diaudit, sama seperti panggilan langsung yang tidak dideklarasikan.
 

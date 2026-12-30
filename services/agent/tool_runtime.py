@@ -21,6 +21,7 @@ from typing import Any, Optional
 
 import executor as host_executor
 import run_context
+import secret_redaction
 import secret_store
 import skill_format
 import tool_net
@@ -46,7 +47,7 @@ try:
     value = getattr(importlib.import_module(module_name), function_name)(**call["args"])
     print("HASIL:" + json.dumps({"ok": True, "value": value}))
 except Exception as exc:
-    print("HASIL:" + json.dumps({"ok": False, "error": type(exc).__name__ + ": " + str(exc)[:300]}))
+    print("HASIL:" + json.dumps({"ok": False, "error": type(exc).__name__ + ": " + str(exc)}))
 '''
 
 LIST_TOOLS = FunctionDeclaration(
@@ -218,6 +219,20 @@ def _timeout(manifest: dict[str, Any]) -> float:
         return float(DEFAULT_TIMEOUT_SECONDS)
 
 
+def _masked(value: Any, secrets: list[str]) -> Any:
+    """Hasil JSON tool dengan nilai secretnya disamarkan (``redact_values``, sama seperti skrip skill), termasuk kunci dict dan angka."""
+    if isinstance(value, str):
+        return secret_redaction.redact_values(value, secrets)
+    if isinstance(value, list):
+        return [_masked(item, secrets) for item in value]
+    if isinstance(value, dict):
+        return {_masked(key, secrets): _masked(item, secrets) for key, item in value.items()}
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        text = secret_redaction.redact_values(str(value), secrets)
+        return value if text == str(value) else text
+    return value
+
+
 def run(name: str, function: str, args: dict[str, Any], executor: Any = None, network_factory: Any = None) -> dict[str, Any]:
     """Jalankan satu fungsi tool aktif. Selalu mengembalikan dict (galat sebagai ``error``); tidak melempar."""
     row = active_version(name)
@@ -234,7 +249,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     if manifest.get("network") or any(mount.get("access") != "ro" for mount in manifest.get("mounts") or []):
         import tools_local
 
-        refusal = tools_local.tainted_code_refusal("run_tool", name)
+        refusal = tools_local.code_refusal("run_tool", name)
         if refusal:
             return refusal
     try:
@@ -283,10 +298,12 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     if result.timed_out:
         _audit(name, "failed", f"{function}: waktu habis")
         return _error("timeout", "The tool timed out.")
+    secrets = list(values.values())
     marked = [line for line in (result.stdout or "").splitlines() if line.startswith(RESULT_MARK)]
     if result.exit_code != 0 or not marked:
         _audit(name, "failed", f"{function}: failed")
-        return _error("tool_failed", " ".join((result.stderr or result.stdout or "failed").split())[:300])
+        output = secret_redaction.redact_values(result.stderr or result.stdout or "failed", secrets)  # sebelum dipotong: awalan kunci tidak boleh tersisa
+        return _error("tool_failed", " ".join(output.split())[:300])
     try:
         outcome = json.loads(marked[-1][len(RESULT_MARK):])
     except ValueError:
@@ -294,13 +311,18 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     if not isinstance(outcome, dict):
         return _error("tool_failed", "The tool's output could not be read.")
     if not outcome.get("ok"):
-        _audit(name, "failed", f"{function}: {outcome.get('error', '')[:120]}")
-        return _error("tool_error", str(outcome.get("error", "galat"))[:300])
-    text = json.dumps(outcome.get("value"), ensure_ascii=False)
+        error = _masked(str(outcome.get("error", "galat")), secrets)
+        _audit(name, "failed", f"{function}: {error[:120]}")
+        return _error("tool_error", error[:300])
+    try:
+        value = _masked(outcome.get("value"), secrets)
+        text = json.dumps(value, ensure_ascii=False)
+    except RecursionError:
+        return _error("tool_failed", "The tool's result is nested too deeply.")
     if len(text) > MAX_RESULT_CHARS:
         return _error("too_large", "The tool's result is too large.")
     _audit(name, "executed", f"{function} v{row['version']}")
-    return untrusted.mark({"ok": True, "result": outcome.get("value"), "tool": name, "version": row["version"]}, f"tool:{name}")
+    return untrusted.mark({"ok": True, "result": value, "tool": name, "version": row["version"]}, f"tool:{name}")
 
 
 def dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:

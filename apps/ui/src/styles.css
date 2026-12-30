@@ -105,6 +105,7 @@
   --radius-lg: 12px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
+  --radius-composer: 28px; /* 38.2m: composer dan baris pilihannya */
   --radius-3xl: 20px; /* composer chat (mockup .cmp, 7.6) */
   --radius-card: 14px; /* badan kartu pengaturan/halaman (works-design.md §4.1, K1) */
   --radius-full: 9999px;
@@ -206,6 +207,7 @@
   --duration-composer: 180ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-linear: linear;
   /* L7.2: `transition-colors`/`transition-opacity` tanpa durasi eksplisit memakai token, bukan 150 ms + kurva bawaan Tailwind. */
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
@@ -214,7 +216,7 @@
   --duration-blink: 1000ms;
   --duration-highlight: 1500ms;
   --duration-status-attention: 2400ms;
-  --duration-status-spin: 1000ms;
+  --duration-status-working: 900ms;
   --animate-pulse: pulse var(--duration-pulse) ease-in-out infinite;
 
   /* Skala z-index (14b.6a, 4.8): komponen memakai z-(--z-nama), bukan angka (lint melarang z-<angka>). Urutan: base < raised < rail = sidechat < modal < menu < toast.
@@ -847,9 +849,6 @@ svg.lucide {
 }
 .status-icon--working {
   color: var(--status-success-text);
-  /* Orca `.spinner-layer-bounds`: cincin berputar tidak membuat lapisan sebesar panel. */
-  overflow: clip;
-  overflow-clip-margin: 3px;
 }
 /* Di atas avatar berwarna: hijau cerah (keputusan pemilik), juga pada kontras tinggi. */
 .status-icon--badge-team.status-icon--working,
@@ -872,19 +871,29 @@ svg.lucide {
   border-radius: var(--radius-full);
   background: var(--status-info-text);
 }
-/* Cincin "working" dari Orca (MIT, stablyai/orca): jalur samar 25% + busur atas, 12 langkah per detik. */
-.status-icon__ring {
-  width: 0.8125rem;
-  height: 0.8125rem;
-  border: 1.75px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-top-color: currentColor;
-  border-radius: var(--radius-full);
-  animation: status-spin var(--duration-status-spin) steps(12, end) infinite;
+/* "Working" (38.2k): tiga garis tebal. Geser 21% x lebar 70% = 14,7% kotak, di bawah sisa tepi 15%. */
+.status-icon__bars {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
-.status-icon--badge-bot .status-icon__ring {
-  width: 0.6875rem;
-  height: 0.6875rem;
-  border-width: 1.5px;
+.status-icon__bars > span {
+  position: absolute;
+  top: 12%;
+  left: 15%;
+  width: 70%;
+  height: 17%;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  animation: status-slide var(--duration-status-working) var(--ease-linear) infinite;
+}
+.status-icon__bars > span:nth-child(2) {
+  top: 41.5%;
+  animation-delay: calc(var(--duration-status-working) / -2);
+}
+.status-icon__bars > span:nth-child(3) {
+  top: 71%;
+  animation-delay: calc(var(--duration-status-working) / -4);
 }
 .status-icon--approval svg {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
@@ -901,9 +910,17 @@ svg.lucide {
 .status-icon--still:not(.status-icon--working) * {
   animation: none;
 }
-@keyframes status-spin {
-  to {
-    transform: rotate(360deg);
+@keyframes status-slide {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(21%);
+  }
+  75% {
+    transform: translateX(-21%);
   }
 }
 @keyframes status-hop {
@@ -963,15 +980,21 @@ svg.lucide {
 :root[data-motion="reduced"] .status-icon * {
   animation: none;
 }
-:root[data-motion="reduced"] .status-icon__ring {
-  border-color: currentColor;
+:root[data-motion="reduced"] .status-icon__bars > span:nth-child(2) {
+  transform: translateX(-21%);
+}
+:root[data-motion="reduced"] .status-icon__bars > span:nth-child(3) {
+  transform: translateX(21%);
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .status-icon * {
     animation: none;
   }
-  :root:not([data-motion="full"]) .status-icon__ring {
-    border-color: currentColor;
+  :root:not([data-motion="full"]) .status-icon__bars > span:nth-child(2) {
+    transform: translateX(-21%);
+  }
+  :root:not([data-motion="full"]) .status-icon__bars > span:nth-child(3) {
+    transform: translateX(21%);
   }
 }
 
@@ -1124,7 +1147,7 @@ svg.lucide {
 .composer-shell {
   container-type: inline-size;
   container-name: composer;
-  padding: 5px 6px;
+  padding: 3px 6px;
   /* 34.17f: lebar ringkas 70% / penuh diatur kelas max-w di chat-composer.tsx lewat data-compact. */
   transition:
     padding var(--duration-composer) var(--ease-standard),
@@ -1155,8 +1178,48 @@ svg.lucide {
     max-width: 88px;
   }
 }
+/* 38.2r: di composer sempit, teks saran harus terbaca — pemilih model dan mikrofon mengalah selama saran tampil terlipat. */
+@container composer (max-width: 430px) {
+  .composer-shell[data-suggestion][data-composer-state="collapsed"] [data-composer-controls] :is([data-model-picker], [data-composer-mic]) {
+    display: none;
+  }
+  .composer-shell[data-suggestion][data-composer-state="collapsed"] .composer-strip-placeholder {
+    visibility: visible;
+  }
+  .composer-ghost-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+.composer-ghost {
+  font-size: var(--chat-body-size, 1rem);
+  line-height: 1.5;
+  animation: composer-ghost-in var(--duration-composer) var(--ease-standard);
+}
+@keyframes composer-ghost-in {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-motion="reduced"] .composer-ghost {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .composer-ghost {
+    animation: none;
+  }
+}
 .composer-shell[data-composer-state="open"] {
-  padding: 10px 12px 8px;
+  padding: 12px 12px 10px;
+}
+[data-chat-landing] .composer-shell .composer-input {
+  min-height: 52px !important;
+  padding-left: 8px;
+}
+[data-composer-strip] {
+  container: strip / inline-size;
 }
 .composer-body {
   display: grid;
@@ -1295,6 +1358,55 @@ svg.lucide {
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
+  }
+}
+/* Area gulir side panel (38.2l): thumb tampak 2 px (jalur 6 px tetap bisa ditarik), jalurnya selalu dicadangkan supaya isi tidak bergeser. */
+.sidebar-scroll {
+  scrollbar-gutter: stable;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  border-width: 2px;
+}
+/* Di tema light `border-strong` (#e5e5e5) nyaris sewarna sidebar (#f5f5f5): garis 2 px tidak terlihat. */
+:root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+/* Chromium tidak mencocokkan `:not(:hover)` setelah pseudo-element scrollbar, jadi hover ditulis ulang. */
+:root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
+}
+/* Garis Recents (OverlayScroll, tidak bisa diseret) sewarna dengan thumb daftar Team. */
+.sidebar-overlay-thumb {
+  background-color: var(--border-strong);
+}
+:root[data-theme="light"] .sidebar-overlay-thumb {
+  background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+/* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0. */
+@property --scroll-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.scroll-fade {
+  scroll-padding-bottom: 28px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+  /* Longhand: animasi ini digerakkan posisi gulir, bukan waktu, jadi tanpa token durasi dan harus linear (L7.2 memeriksa shorthand). */
+  animation-name: scroll-fade-out;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self);
+  animation-range: calc(100% - 28px) 100%;
+}
+@keyframes scroll-fade-out {
+  from {
+    --scroll-fade: 28px;
+  }
+  to {
+    --scroll-fade: 0px;
   }
 }
 /* 25c.2 / KC-1 (keputusan pemilik 2026-11-27, T7 pilihan B): tanpa cincin/outline fokus di semua elemen (penyimpangan WCAG 2.4.7 disengaja, tercatat di works-design.md §14 & Lampiran A §11); tekan = scale .98. */

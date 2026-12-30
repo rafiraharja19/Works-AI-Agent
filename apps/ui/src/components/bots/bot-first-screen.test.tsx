@@ -17,6 +17,9 @@ describe("BotFirstScreen", () => {
     stubBackend({ "GET /api/bot-teams": { teams: [{ id: "t1", slug: "marketing", name: "Marketing", bots: [bot] }] }, "GET /api/bots/b1": { bot, docs: {} } });
     const { router } = renderWithApp(<BotFirstScreen botId="b1" />, "/chat");
     await screen.findByText("Scout");
+    // 38.2m: composer terbuka, tanpa baris pilihan project di layar pertama Bot.
+    expect(document.querySelector<HTMLElement>(".composer-shell")?.dataset.composerState).toBe("open");
+    expect(document.querySelector("[data-composer-strip]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Settings/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/settings"));
     expect(router.state.location.search).toEqual({ section: "teams", team: "t1", bot: "b1" });

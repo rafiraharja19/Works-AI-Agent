@@ -10,9 +10,9 @@ import { Switch } from "@/components/ui/switch";
 import { apiJson, grantFolder, isRemoteBrowser } from "@/lib/api";
 import { getConversationModel } from "@/lib/model-command";
 import { notify } from "@/lib/notify";
+import { baseName } from "@/lib/utils";
 
 const parentPath = (path: string) => path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\u005c")));
-const baseName = (path: string) => path.split(/[/\u005c]/).filter(Boolean).at(-1) ?? path;
 
 /**
  * Kartu Environment (6.1, mockup `sidebar` kartu `.op`): model · provider, folder kerja + Change…, Remote control, ikon Settings.

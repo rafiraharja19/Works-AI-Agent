@@ -30,6 +30,7 @@ import bot_lines
 import injection_scan
 import learning_quota
 import skill_format
+import tool_registry
 from secret_redaction import redact_secrets
 from store import db
 
@@ -50,13 +51,7 @@ STATUSES = ("pending", "approved", "rejected")
 # MCP dan coding_agent SENGAJA tidak ada di sini (risiko diterima pemilik, docs/security-model.md). `outside_access` = kartu baca di luar folder kerja
 # (read_file/list_dir/search_files/view_image di luar folder selalu lewat kartu itu). shortcut: izin sesi untuk folder luar membuat bacaan berikutnya
 # tampil sebagai read_file biasa di trace, jadi lolos; tutup bila trace membawa sumbernya.
-UNTRUSTED_SOURCE_TOOLS = {
-    "web_search": "web",
-    "web_extract": "web",
-    "browser_manage": "browser",
-    "view_image": "attachment",
-    "outside_access": "outside_file",
-}
+UNTRUSTED_SOURCE_TOOLS = {tool.name: tool.source for tool in tool_registry.TOOLS.values() if tool.source}
 UNTRUSTED_REASON = "untrusted_source"
 _SOURCE_ORDER = ("web", "browser", "attachment", "outside_file")
 

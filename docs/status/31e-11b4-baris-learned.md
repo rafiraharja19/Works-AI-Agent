@@ -1,6 +1,6 @@
 # 31e.11b4: baris "Learned" muncul sendiri di chat
 
-Cabang `baris-learned`. Status: kode selesai, menunggu CI dan persetujuan gambar oleh pemilik. Belum di-merge.
+Cabang `baris-learned`. Status: merge, PR #1221.
 
 - Saluran: polling status 4 detik yang sudah ada (`GET /api/conversations/{id}` kini membawa `learned`). Tanpa kanal baru, tanpa migrasi.
 - "Updated: ..." dan "Restored: ..." dari `replaces_text` pada usulan belajar.

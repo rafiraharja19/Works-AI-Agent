@@ -21,6 +21,7 @@ from agent_context.loader import render
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block
 from chat_pipeline.sse import _sse
 from chat_pipeline.turn.state import TurnDeps, TurnState
+from store import db
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_open import OPEN_TOOL
@@ -113,6 +114,8 @@ async def run(st: TurnState, deps: TurnDeps):
     tool_names = [d.name for tool in offered for d in tool.function_declarations or []]
     if lean:
         tools_open.bind(offered)
+        st.shown_names = await asyncio.to_thread(
+            tools_open.turn_names, st.message, run_context.current().conversation_id, bool(blocks.get("interview")), db.rows)
     st.prompt = deps.build_prompt(
         tool_names=tool_names,
         message=st.message,

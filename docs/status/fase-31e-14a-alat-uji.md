@@ -1,9 +1,9 @@
 # 31e.14a alat uji classic vs lean
-- Status: menunggu pemilik
+- Status: merge, PR #1218 (alat dan tes; model belum dijalankan)
 - Diperbarui: 2026-12-30 00:10 WIB (sesi 952d29d3, claude-sonnet-5-6 high)
 - Branch / worktree: alat-uji-lean di D:\Works-AI-Agent\alat-uji-lean
 - Langkah terakhir selesai: alat dan tes (model tiruan) selesai; belum pernah dijalankan dengan model sungguhan
-- Langkah berikutnya: review dan merge PR, lalu pemilik menyetujui biaya 31e.14b
+- Langkah berikutnya: pemilik menyetujui biaya 31e.14b
 - Menunggu: keputusan pemilik (biaya 14b)
 - Rencana disetujui: docs/design/rencana-agent-context.md §7, baris 31e.14
 - Bahan: services/agent/evaluation/context_compare.py, context_compare_cases.jsonl, test_context_compare.py

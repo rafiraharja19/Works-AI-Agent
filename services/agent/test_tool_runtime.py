@@ -1,8 +1,10 @@
 """Fase 9.6b: runtime tool aktif. Tiap panggilan = satu kontainer tanpa jaringan dari salinan tersimpan yang hash-nya cocok dengan registry."""
 
 import asyncio
+import base64
 import json
 import unittest
+import urllib.parse
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -20,7 +22,8 @@ from test_tool_authoring import ARGS, Case
 class FakeRunner:
     """Pengganti DockerExecutor: membaca call.json yang ditulis runtime dan menjawab seperti harness."""
 
-    def __init__(self, outcome=None, exit_code=0, timed_out=False, down=False):
+    def __init__(self, outcome=None, exit_code=0, timed_out=False, down=False, stderr="boom"):
+        self.stderr = stderr
         self.outcome = outcome if outcome is not None else {"ok": True, "value": 3}
         self.exit_code, self.timed_out, self.down, self.calls = exit_code, timed_out, down, []
 
@@ -30,7 +33,7 @@ class FakeRunner:
         call = json.loads((Path(cwd) / "_run" / "call.json").read_text(encoding="utf-8"))
         self.calls.append({"command": command, "call": call, "kwargs": kwargs, "harness": (Path(cwd) / "_run" / "harness.py").is_file(), "server": (Path(cwd) / "server.py").is_file()})
         stdout = "" if self.timed_out else "HASIL:" + json.dumps(self.outcome) + "\n"
-        return SimpleNamespace(exit_code=None if self.timed_out else self.exit_code, stdout=stdout, stderr="" if self.exit_code == 0 else "boom", timed_out=self.timed_out)
+        return SimpleNamespace(exit_code=None if self.timed_out else self.exit_code, stdout=stdout, stderr="" if self.exit_code == 0 else self.stderr, timed_out=self.timed_out)
 
 
 class RuntimeCase(Case):
@@ -213,6 +216,33 @@ class MountEnvTests(RuntimeCase):
             docker.return_value = FakeRunner()
             tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2})
         self.assertEqual(docker.call_args.kwargs["env"], {"NOTES_TOKEN": "rahasia-uji"})
+
+    def test_secret_values_never_come_back_in_result_errors_or_audit(self):
+        secret = "kunci rahasia/uji+123"
+        forms = [secret, base64.b64encode(secret.encode()).decode(), urllib.parse.quote(secret, safe="")]
+        self.approve_with(env=["NOTES_TOKEN"])
+        self.secrets.put(tool_runtime.env_secret_name("penjumlah", "NOTES_TOKEN"), secret)
+        value = {secret: [forms, {"url": "https://x.test/?k=" + forms[2]}], "n": 3, "b": True, "kosong": None}
+        cases = {
+            "result": FakeRunner(outcome={"ok": True, "value": value}),
+            "tool_error": FakeRunner(outcome={"ok": False, "error": "x" * 280 + secret}),  # potongan 300 tidak boleh menyisakan awalan kunci
+            "tool_failed": FakeRunner(exit_code=1, stderr="x" * 285 + " " + secret),
+        }
+        for label, runner in cases.items():
+            with self.subTest(label):
+                text = json.dumps(tool_runtime.run("penjumlah", "add_numbers", {}, executor=runner), ensure_ascii=False)
+                self.assertIn("[REDA", text)
+                for form in [*forms, "kunci"]:
+                    self.assertNotIn(form, text)
+        self.assertNotIn("kunci", json.dumps(db.rows("SELECT * FROM audit_log"), default=str))
+        kept = tool_runtime.run("penjumlah", "add_numbers", {}, executor=cases["result"])["result"]
+        self.assertEqual((kept["n"], kept["b"], kept["kosong"]), (3, True, None))
+
+    def test_a_secret_returned_as_a_number_is_masked(self):
+        self.approve_with(env=["NOTES_TOKEN"])
+        self.secrets.put(tool_runtime.env_secret_name("penjumlah", "NOTES_TOKEN"), "90817263")
+        result = tool_runtime.run("penjumlah", "add_numbers", {}, executor=FakeRunner(outcome={"ok": True, "value": [90817263, 7]}))
+        self.assertEqual(result["result"], ["[REDACTED]", 7])
 
     def test_env_endpoints_only_accept_declared_variables_and_never_return_values(self):
         self.approve_with(env=["NOTES_TOKEN"])

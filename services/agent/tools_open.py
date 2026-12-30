@@ -2,24 +2,31 @@
 
 Teksnya ada di ``agent_context/rules/guides/``. Fitur yang tersedia diikat per giliran (``bind``) dari tool yang benar-benar ditawarkan,
 sehingga Plan, kebijakan Bot, dan incognito ikut menyaring tanpa daftar izin kedua. Nama lain apa pun dijawab sama.
+
+Dua daftar (31e.8c2): ``offered`` = yang BOLEH dipakai (jangkauan ``find``/``use_tool``); ``narrow`` = yang DIDEKLARASIKAN ke model
+(tool inti, fitur yang disiapkan kata kunci atau pernah dibuka, dan tool milik mode giliran). Yang tidak dideklarasikan tidak dilarang.
 """
 
 from __future__ import annotations
 
 import dataclasses
-from typing import Iterable
+import json
+from typing import AbstractSet, Callable, Iterable, Optional
 
 import run_context
 import tool_registry
-from agent_context import loader
+from agent_context import loader, selector
 from providers.tools import FunctionDeclaration, Tool
 
 ARTIFACT_GUIDES = ("chart", "function-plot", "diagram", "document", "mini-app", "quiz", "recipe", "steps", "comparison", "kpi", "progress")
 MESSAGING_CHANNELS = frozenset({"telegram", "whatsapp", "email"})  # kanal ini tidak menampilkan artifact
+_CORE = frozenset(name for name, row in tool_registry.TOOLS.items() if row.core)
+# Ditambahkan oleh mode giliran dan diperintahkan ke model di prompt-nya, jadi dihitung sebagai disiapkan.
+_MODE_TOOLS = frozenset((*tool_registry.marked("mode_shown"), *tool_registry.RENDER_TOOL_NAMES))
 
 OPEN_DECLARATION = FunctionDeclaration(
     name="open",
-    description="Open a feature listed under Features: returns how to use it and the names of its tools. Call it before answering with that feature.",
+    description="Open a feature listed under Features: returns how to use it and the schemas of its tools. Call it before answering with that feature.",
     parameters={
         "type": "OBJECT",
         "properties": {"name": {"type": "STRING", "description": "The feature name exactly as listed."}},
@@ -67,6 +74,44 @@ def bind(tools: Iterable[Tool]) -> None:
     run_context.set_current(dataclasses.replace(context, features=features, offered=offered))
 
 
+def _opened(rows: Callable, conversation_id: str) -> list[str]:
+    """Fitur yang pernah dibuka di percakapan ini, dibaca dari jejak aktivitas pesan (tanpa kolom baru)."""
+    names = []
+    for row in rows("SELECT tool_activity FROM messages WHERE conversation_id = ? AND tool_activity LIKE '%\"open\"%'", (conversation_id,)):
+        for item in row["tool_activity"] or []:
+            if item.get("name") != "open":
+                continue
+            try:
+                feature = json.loads(item.get("input_summary") or "")["name"]
+            except (ValueError, KeyError, TypeError):
+                continue
+            if isinstance(feature, str):
+                names.append(feature)
+    return names
+
+
+def turn_names(message: str, conversation_id: Optional[str], interview: bool, rows: Callable) -> frozenset[str]:
+    """Nama yang layak dideklarasikan pada giliran ini; panggil sesudah ``bind``. ``narrow`` yang mengiris dengan yang boleh.
+
+    ``rows`` = ``store.db.rows``, dioper pemanggil supaya modul ini tidak masuk siklus impor.
+    """
+    features = run_context.current().features
+    wanted = selector.select(message, features) if run_context.current_origin() == run_context.ORIGIN_OWNER else []
+    if conversation_id:
+        wanted = [*wanted, *_opened(rows, conversation_id)]
+    names = _CORE | _MODE_TOOLS | {name for feature in wanted for name in features.get(feature, ())}
+    return names | {"propose_bot_config"} if interview else names
+
+
+def narrow(tools: Iterable[Tool], names: Optional[AbstractSet[str]]) -> list[Tool]:
+    """Deklarasi untuk model: ``tools`` (yang boleh) diiris ``names``; ``None`` = semua (kartu yang disimpan sebelum daftar ini ada)."""
+    shown = list(tools)
+    if names is not None:
+        shown = [Tool(function_declarations=kept) for tool in shown if (kept := [d for d in tool.function_declarations or [] if d.name in names])]
+    run_context.current().outcome[tool_registry.SHOWN_KEY] = sorted(d.name for tool in shown for d in tool.function_declarations or [])
+    return shown
+
+
 def dispatch(name: str, args: dict) -> tuple[dict, None]:
     context = run_context.current()
     feature = args.get("name")
@@ -75,4 +120,11 @@ def dispatch(name: str, args: dict) -> tuple[dict, None]:
     guide = loader.text(f"guides/{feature}")
     if feature in ARTIFACT_GUIDES:
         return {"feature": feature, "guide": f"{guide}\n\n{loader.text('guides/artifact')}"}, None
-    return {"feature": feature, "guide": guide, "tools": list(context.features[feature])}, None
+    tools = list(context.features[feature])
+    if not tools:
+        return {"feature": feature, "guide": guide, "tools": tools}, None
+    # Deklarasi tidak berubah di tengah giliran (cache prompt tetap), jadi skemanya ikut di balasan.
+    declarations = {d.name: d for tool in context.offered for d in tool.function_declarations or []}
+    return {"feature": feature, "guide": guide, "tools": tools,
+            "how_to_run": "Call a tool by name if it is listed for you, otherwise use_tool(name, arguments).",
+            "parameters": {n: {**declarations[n].json_schema, "description": declarations[n].description} for n in tools if n in declarations}}, None

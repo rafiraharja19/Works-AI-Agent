@@ -4,6 +4,7 @@ import asyncio
 from stream_runtime import run_in_executor_with_context
 import explain_notes
 import file_uri_tokens
+import folder_gate
 import side_chat
 import work_mode
 import json
@@ -12,7 +13,7 @@ import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
-from store import audit, auto_continue as auto_continue_store, db
+from store import audit, auto_continue as auto_continue_store, chat_data, db
 from gemini_client import client
 from chat_file_memory import (
     list_conversation_files,
@@ -663,6 +664,18 @@ def _request_bot_policy(conversation: dict) -> Any:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from None
 
 
+def _new_chat_work_folder(path: str) -> str:
+    """38.2n: folder pilihan untuk percakapan baru, diperiksa SEBELUM percakapan dibuat. Hanya pemilik di desktop; tidak memberi izin baru."""
+    if run_context.current().channel != "desktop":
+        raise HTTPException(status_code=403, detail={"code": "not_available_remotely", "message": "Choosing a folder is not available remotely."})
+    try:
+        return folder_gate.authorize("work", chat_data.check_work_folder_path(path), "readwrite")  # tanpa bukti: di luar izin = ditolak
+    except chat_data.WorkFolderError as exc:
+        raise HTTPException(status_code=400, detail={"code": "work_folder_invalid", "message": str(exc)}) from None
+    except folder_gate.GateError as exc:
+        raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.message}) from None
+
+
 def _prepare_chat_stream(
     message: str,
     conversation_id: Optional[str],
@@ -683,6 +696,7 @@ def _prepare_chat_stream(
     side_chat_id: Optional[str] = None,
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
+    work_folder: Optional[str] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
 
@@ -749,6 +763,11 @@ def _prepare_chat_stream(
             tree_context_leaf_id = target.get("parent_id")
             tree_context_explicit = True
 
+    # Hanya percakapan baru yang tersimpan; percakapan lama, incognito, side chat, dan Bot (foldernya sendiri) mengabaikan field ini.
+    new_work_folder = None
+    if work_folder and not (conversation_id or is_incognito or side_chat_mode or bot_id or run_context.current().bot_id):
+        new_work_folder = _new_chat_work_folder(work_folder)
+
     temporary_file_paths: list[str] = []
     uploaded_file_refs: list = []
     file_contexts: list[FileContext] = []
@@ -796,6 +815,8 @@ def _prepare_chat_stream(
                 conv_scope["team_id"] = team_id
             if bot_id is not None:
                 conv_scope["bot_id"] = bot_id
+            if new_work_folder:
+                conv_scope["work_folder"] = new_work_folder
             conversation = get_or_create_conversation(
                 conversation_id=None,
                 **conv_scope,

@@ -1,6 +1,6 @@
 # 35.6g — Avatar transparan, bingkai hanya untuk inisial
 
-Status: PR ke `main`, menunggu persetujuan gambar oleh pemilik. **Jangan merge sebelum itu.**
+Status: merge, PR #1228.
 Rencana: [rencana-avatar-tanpa-bingkai.md](../design/rencana-avatar-tanpa-bingkai.md).
 
 Sebelumnya (2026-12-30): 20 avatar baru, 10 avatar lama tanpa latar, [mockup](../design/mockup-avatar-tanpa-bingkai.html), dan rencana selesai; disetujui pemilik setelah 20 avatar digambar ulang dengan gaya datar.

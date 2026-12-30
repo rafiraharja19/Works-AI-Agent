@@ -42,6 +42,7 @@ ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (_GET, rf"/api/conversations/{_ID}(/active-path|/messages|/pending-tool-call)?"),
         (frozenset({"PATCH"}), rf"/api/conversations/{_ID}"),
         (frozenset({"POST"}), rf"/api/conversations/{_ID}/archive"),
+        (frozenset({"POST"}), rf"/api/conversations/{_ID}/next-prompt"),
         (frozenset({"POST"}), r"/api/chat/(stream|ask-user-response|action-response)"),
         (_GET, r"/api/(chat-files|files)/.+"),
         (_GET, rf"/api/messages/{_ID}/action-decisions"),

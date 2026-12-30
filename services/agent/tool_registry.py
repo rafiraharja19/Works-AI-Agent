@@ -35,6 +35,7 @@ class Tool:
     ``core`` dan ``keywords`` (§4.5): baru dicatat, belum memengaruhi tool yang dikirim ke model.
     ``handler``: kunci di ``chat_pipeline.helpers._HANDLERS``; kosong = tanpa cabang (MCP, lalu dispatcher pengingat yang menolak nama tak dikenal).
     ``secret``/``outside``: kata kerja kartu berkas rahasia / luar folder; kosong = tool tidak ikut aturan itu.
+    ``source``: jenis isi luar yang dibawa hasilnya ke giliran (``learning``); kosong = tidak ditandai.
     ``marks``: keanggotaan daftar lain, dipisah spasi.
     """
 
@@ -51,6 +52,7 @@ class Tool:
     outside: str = ""
     marks: str = ""
     reason: str = ""
+    source: str = ""
 
 
 _SCHEDULE_WRITES = ("pause", "resume", "run_now", "delete")
@@ -66,7 +68,7 @@ _ROWS: tuple[Tool, ...] = (
     Tool("search_files", SELECTABLE, "files", "local", "read", core=True, outside="Search in",
          marks="envelope envelope_read envelope_folder code_rpc look_around"),
     Tool("write_file", SELECTABLE, "files", "local", "write", card=True, plan=False, core=True, secret="Overwrite", outside="Write the file",
-         marks="outside_write file_rule file_write auto smart envelope approval side_write"),
+         marks="secret_elsewhere outside_write file_rule file_write auto smart envelope approval side_write"),
     Tool("edit", SELECTABLE, "files", "local", "write", card=True, plan=False, core=True, secret="Change", outside="Edit the file",
          marks="outside_write file_rule file_write auto smart envelope approval side_write"),
     Tool("apply_patch", SELECTABLE, "files", "local", "write", card=True, plan=False, keywords="patch, tambalan", secret="Change", outside="Change the files",
@@ -76,39 +78,39 @@ _ROWS: tuple[Tool, ...] = (
     Tool("cleanup_temp_files", LOCKED, "files", "local", "write", card=True, plan=False, keywords="temporary files, berkas sementara",
          marks="approval no_session hide_session side_write", reason="Cleaning up temporary files is only for the main agent, with your approval."),
     Tool("run_shell", SELECTABLE, "shell", "local", "exec", card=True, plan=False, core=True, secret="Run a command on",
-         marks="auto smart envelope approval taint side_write"),
+         marks="secret_elsewhere auto smart envelope approval taint side_write"),
     Tool("read_shell_output", UNLISTED, "shell", "local", "read", core=True),
     Tool("process_manage", UNLISTED, "shell", "local", "read", plan=("stop",), keywords="process, server, proses"),
     Tool("view_image", UNLISTED, "files", "local", "read", keywords="image, screenshot, gambar", secret="View", outside="View the image",
-         marks="secret_read"),
-    Tool("open_file", LOCKED, "files", "open_file", keywords="attachment, attached file, lampiran", marks="bot_global",
+         marks="secret_read", source="attachment"),
+    Tool("open_file", LOCKED, "files", "open_file", keywords="attachment, attached file, lampiran", marks="bot_global mode_shown",
          reason="Attached files are opened by the main model."),
     # --- web dan hitung ---
-    Tool("web_search", SELECTABLE, "web", "web_search", core=True, marks="bot_global"),
-    Tool("web_extract", UNLISTED, "web", "local", "read", core=True),
+    Tool("web_search", SELECTABLE, "web", "web_search", core=True, marks="bot_global", source="web"),
+    Tool("web_extract", UNLISTED, "web", "local", "read", core=True, source="web"),
     Tool("calculate", SELECTABLE, "math", "calculator", core=True, marks="bot_global"),
-    Tool("define_calculation", LOCKED, "math", keywords="formula, simulation, rumus, simulasi", marks="bot_global",
+    Tool("define_calculation", LOCKED, "math", keywords="formula, simulation, rumus, simulasi", marks="bot_global mode_shown",
          reason="Interactive formulas are only for the main model."),
     # --- memori dan profil ---
     Tool("memory_search", SELECTABLE, "memory", "memory", core=True),
     Tool("session_search", SELECTABLE, "memory", "memory", keywords="past conversation, percakapan lama"),
-    Tool("memory_save", SELECTABLE, "memory", "memory", plan=False, core=True),
-    Tool("about_me_update", LOCKED, "memory", "memory", plan=False, keywords="about me, profile, tentang saya, profil",
+    Tool("memory_save", SELECTABLE, "memory", "memory", plan=False, core=True, marks="owner_only"),
+    Tool("about_me_update", LOCKED, "memory", "memory", plan=False, keywords="about me, profile, tentang saya, profil", marks="owner_only",
          reason="The About me document is only changed by the main model."),
     # --- skill dan tool buatan agent ---
     Tool("use_skill", SELECTABLE, "skills", "skills", core=True, marks="skill_scoped"),
     Tool("find_skill", UNLISTED, "skills", "skills", keywords="skill, keahlian"),
-    Tool("propose_skill", LOCKED, "skills", "skills", plan=False, keywords="skill, save procedure, simpan prosedur",
+    Tool("propose_skill", LOCKED, "skills", "skills", plan=False, keywords="skill, save procedure, simpan prosedur", marks="owner_only",
          reason="Skill proposals only come from the main model."),
-    Tool("create_skill", UNLISTED, "skills", "skills", plan=False, keywords="create skill, buat skill"),
-    Tool("update_skill", UNLISTED, "skills", "skills", plan=False, keywords="update skill, ubah skill"),
-    Tool("delete_skill", UNLISTED, "skills", "skills", plan=False, keywords="delete skill, hapus skill"),
+    Tool("create_skill", UNLISTED, "skills", "skills", plan=False, keywords="create skill, buat skill", marks="owner_only"),
+    Tool("update_skill", UNLISTED, "skills", "skills", plan=False, keywords="update skill, ubah skill", marks="owner_only"),
+    Tool("delete_skill", UNLISTED, "skills", "skills", plan=False, keywords="delete skill, hapus skill", marks="owner_only"),
     Tool("skill_requests", UNLISTED, "skills", "skills", keywords="skill request, permintaan skill"),
     Tool("run_skill_script", UNLISTED, "skills", "skills", "exec", plan=False, keywords="skill script, skrip skill", marks="skill_scoped"),
     Tool("report_skill_outcome", LOCKED, "skills", "skills", plan=False, reason="Skill outcomes are reported by the main model."),
-    Tool("create_tool", UNLISTED, "agent_tools", "skills", plan=False, keywords="create tool, buat tool"),
-    Tool("update_tool", UNLISTED, "agent_tools", "skills", plan=False, keywords="update tool, ubah tool"),
-    Tool("delete_tool", UNLISTED, "agent_tools", "skills", plan=False, keywords="delete tool, hapus tool"),
+    Tool("create_tool", UNLISTED, "agent_tools", "skills", plan=False, keywords="create tool, buat tool", marks="no_inbound"),
+    Tool("update_tool", UNLISTED, "agent_tools", "skills", plan=False, keywords="update tool, ubah tool", marks="no_inbound"),
+    Tool("delete_tool", UNLISTED, "agent_tools", "skills", plan=False, keywords="delete tool, hapus tool", marks="owner_only"),
     Tool("list_tools", UNLISTED, "agent_tools", "skills", keywords="custom tools, daftar tool"),
     Tool("run_tool", UNLISTED, "agent_tools", "skills", "exec", plan=False, keywords="run tool, jalankan tool"),
     # --- alur kerja ---
@@ -124,7 +126,8 @@ _ROWS: tuple[Tool, ...] = (
     Tool("send_message", LOCKED, "messaging", "send", "network", card=True, plan=False, keywords="send message, kirim pesan",
          marks="approval no_session taint bot_global", reason="Sending messages to conversations is only done by the main model."),
     Tool("browser_manage", LOCKED, "browser", "browser", "write", card=_BROWSER_WRITES, plan=_BROWSER_WRITES, keywords="browser, peramban",
-         marks="approval no_session hide_session taint", reason="The Works browser is configured only by the main model, with your approval."),
+         marks="approval no_session hide_session taint", reason="The Works browser is configured only by the main model, with your approval.",
+         source="browser"),
     Tool("coding_agent", LOCKED, "coding", "coding_agent", "exec", card=True, plan=False, keywords="coding agent, agen koding",
          marks="approval no_session hide_session taint side_write", reason="External coding agents are started only by the main model, after your approval."),
     Tool("open", LOCKED, "catalog", "open", core=True, marks="bot_always", reason="Features are only opened by the main model."),
@@ -161,15 +164,15 @@ _ROWS: tuple[Tool, ...] = (
     Tool("delete_personal_reminder", UNLISTED, "reminders", "reminders", plan=False, keywords="reminder, pengingat", marks="bot_global"),
     # --- nama cadangan (bukan deklarasi) ---
     Tool("mcp", RESERVED, "catalog"),
-    Tool("mcp_call", RESERVED, "catalog", effect="exec", secret="Open or upload in the browser", marks="approval"),
+    Tool("mcp_call", RESERVED, "catalog", effect="exec", secret="Open or upload in the browser", marks="secret_elsewhere approval"),
     # --- di luar katalog subagent ---
-    Tool("propose_plan", INTERNAL, "planning", "plan", card=True, keywords="plan, rencana", marks="approval no_session hide_session bot_global"),
-    Tool("send_to_main", INTERNAL, "messaging", "side", keywords="side chat, main chat", marks="bot_global"),
+    Tool("propose_plan", INTERNAL, "planning", "plan", card=True, keywords="plan, rencana", marks="approval no_session hide_session bot_global mode_shown"),
+    Tool("send_to_main", INTERNAL, "messaging", "side", keywords="side chat, main chat", marks="bot_global mode_shown"),
     Tool("request_secret", INTERNAL, "vault", "secret", card=True, plan=False, keywords="api key, token, secret", marks="input_card bot_global"),
     Tool("request_connection", INTERNAL, "capabilities", "connect", card=True, plan=False, keywords="connect, integration, sambungkan", marks="input_card bot_global"),
     Tool("generate_image", INTERNAL, "media", plan=False),  # tidak dideklarasikan; tetap diblokir di Plan seperti sebelumnya
     # --- kartu izin yang bukan tool ---
-    Tool("outside_access", INTERNAL, "gate", effect="write", card=True, plan=False, marks="approval no_session side_write wraps"),
+    Tool("outside_access", INTERNAL, "gate", effect="write", card=True, plan=False, marks="approval no_session side_write wraps", source="outside_file"),
     Tool("tool_gate", INTERNAL, "gate", effect="write", marks="approval no_session side_write wraps"),
     Tool("secret_file_access", INTERNAL, "gate", effect="write", marks="approval no_session hide_session wraps"),
 )
@@ -193,6 +196,10 @@ FEATURE_TOOLS: dict[str, tuple[str, ...]] = {
     "connection": ("request_connection", "request_secret"),
     "delegate": ("delegate",),
 }
+
+
+# Kunci di ``RunContext.outcome`` dan state kartu izin: nama yang dideklarasikan ke model (31e.8c2, ``tools_open.narrow``).
+SHOWN_KEY = "shown_tools"
 
 
 def marked(mark: str) -> tuple[str, ...]:
