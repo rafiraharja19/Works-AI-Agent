@@ -48,7 +48,7 @@ describe("Teams uses the space Recents leaves (38.2w)", () => {
 
   it("lets Recents ask only for its content, up to the height it had before", () => {
     // `height` di flex item berbasis 0 hanya membatasi tinggi minimum otomatis: min(isi, batas).
-    expect(source).toContain('grow && open ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0"');
+    expect(source).toContain('!open ? "shrink-0" : grow ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0"');
   });
 
   it("no longer caps the Teams list", () => {

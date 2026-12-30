@@ -106,7 +106,7 @@ function useSidebarSections() {
 function SidebarSection({ id, title, open, onToggle, grow = false, action, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; action?: React.ReactNode; children: React.ReactNode }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <section data-sidebar-section={id} className={cn("flex flex-col", grow && open ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0")}>
+    <section data-sidebar-section={id} className={cn("flex flex-col", !open ? "shrink-0" : grow ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0")}>
       <div data-sidebar-item={id} draggable className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
         <UnstyledButton
           type="button"

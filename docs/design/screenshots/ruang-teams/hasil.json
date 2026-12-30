@@ -1,0 +1,791 @@
+{
+  "checks": {
+    "bot 0 created": {
+      "ok": true
+    },
+    "bot 1 created": {
+      "ok": true
+    },
+    "tanpa-chat no page overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 244,
+        "teamList": 206,
+        "teamScrolls": false,
+        "botsFull": 3,
+        "recents": 237,
+        "recentsScrolls": false,
+        "chatRows": 0,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "no chats: nothing scrolls": {
+      "ok": true,
+      "detail": {
+        "teams": 244,
+        "teamList": 206,
+        "teamScrolls": false,
+        "botsFull": 3,
+        "recents": 237,
+        "recentsScrolls": false,
+        "chatRows": 0,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "3c-2b-1280x800 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        203,
+        206,
+        "bots",
+        3,
+        3
+      ]
+    },
+    "3c-2b-1280x800 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "3c-2b-1280x1080 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        206,
+        206,
+        "bots",
+        3,
+        3
+      ]
+    },
+    "3c-2b-1280x1080 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "3c-2b-720x600 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        49,
+        86,
+        "bots",
+        0,
+        1
+      ]
+    },
+    "3c-2b-720x600 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "3c-2b-720x600 Teams long: Recents shows all its chats": {
+      "ok": true,
+      "detail": {
+        "teams": 124,
+        "teamList": 86,
+        "teamScrolls": true,
+        "botsFull": 1,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "bot 2 created": {
+      "ok": true
+    },
+    "bot 3 created": {
+      "ok": true
+    },
+    "bot 4 created": {
+      "ok": true
+    },
+    "bot 5 created": {
+      "ok": true
+    },
+    "bot 6 created": {
+      "ok": true
+    },
+    "bot 7 created": {
+      "ok": true
+    },
+    "bot 8 created": {
+      "ok": true
+    },
+    "bot 9 created": {
+      "ok": true
+    },
+    "bot 10 created": {
+      "ok": true
+    },
+    "bot 11 created": {
+      "ok": true
+    },
+    "bot 12 created": {
+      "ok": true
+    },
+    "bot 13 created": {
+      "ok": true
+    },
+    "bot 14 created": {
+      "ok": true
+    },
+    "3c-15b-1280x800 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        203,
+        278,
+        "bots",
+        3,
+        5
+      ]
+    },
+    "3c-15b-1280x800 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "3c-15b-1280x800 Teams long: Recents shows all its chats": {
+      "ok": true,
+      "detail": {
+        "teams": 316,
+        "teamList": 278,
+        "teamScrolls": true,
+        "botsFull": 5,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "3c-15b-1280x1080 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        420,
+        558,
+        "bots",
+        9,
+        12
+      ]
+    },
+    "3c-15b-1280x1080 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "3c-15b-1280x1080 Teams long: Recents shows all its chats": {
+      "ok": true,
+      "detail": {
+        "teams": 596,
+        "teamList": 558,
+        "teamScrolls": true,
+        "botsFull": 12,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "3c-15b-720x600 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        49,
+        86,
+        "bots",
+        0,
+        1
+      ]
+    },
+    "3c-15b-720x600 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "3c-15b-720x600 Teams long: Recents shows all its chats": {
+      "ok": true,
+      "detail": {
+        "teams": 124,
+        "teamList": 86,
+        "teamScrolls": true,
+        "botsFull": 1,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "15c-15b-1280x800 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        203,
+        203,
+        "bots",
+        3,
+        3
+      ]
+    },
+    "15c-15b-1280x800 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "15c-15b-1280x800 both long: Recents as tall as before": {
+      "ok": true,
+      "detail": [
+        240,
+        240
+      ]
+    },
+    "15c-15b-1280x1080 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        420,
+        420,
+        "bots",
+        9,
+        9
+      ]
+    },
+    "15c-15b-1280x1080 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "15c-15b-1280x1080 both long: Recents as tall as before": {
+      "ok": true,
+      "detail": [
+        303,
+        303
+      ]
+    },
+    "15c-15b-720x600 Team list never smaller": {
+      "ok": true,
+      "detail": [
+        49,
+        49,
+        "bots",
+        0,
+        0
+      ]
+    },
+    "15c-15b-720x600 no page or panel overflow": {
+      "ok": true,
+      "detail": [
+        0,
+        0
+      ]
+    },
+    "15c-15b-720x600 both long: Recents as tall as before": {
+      "ok": true,
+      "detail": [
+        202,
+        202
+      ]
+    },
+    "recents-dilipat no page overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 446,
+        "teamList": 408,
+        "teamScrolls": true,
+        "botsFull": 8,
+        "recents": 35,
+        "recentsScrolls": null,
+        "chatRows": 0,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "Recents collapsed: Teams takes the space": {
+      "ok": true,
+      "detail": {
+        "teams": 446,
+        "teamList": 408,
+        "teamScrolls": true,
+        "botsFull": 8,
+        "recents": 35,
+        "recentsScrolls": null,
+        "chatRows": 0,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "teams-dilipat no page overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 38,
+        "teamList": null,
+        "teamScrolls": null,
+        "botsFull": null,
+        "recents": 443,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "Teams collapsed: Recents fills the area": {
+      "ok": true,
+      "detail": {
+        "teams": 38,
+        "teamList": null,
+        "teamScrolls": null,
+        "botsFull": null,
+        "recents": 443,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "recents-di-atas no page overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 779,
+        "teamList": 741,
+        "teamScrolls": false,
+        "botsFull": 16,
+        "recents": 549,
+        "recentsScrolls": null,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 847,
+        "xOverflow": 0
+      }
+    },
+    "Recents first is one scroll list": {
+      "ok": true,
+      "detail": {
+        "teams": 779,
+        "teamList": 741,
+        "teamScrolls": false,
+        "botsFull": 16,
+        "recents": 549,
+        "recentsScrolls": null,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 847,
+        "xOverflow": 0
+      }
+    },
+    "tanpa-team no page overflow": {
+      "ok": true,
+      "detail": {
+        "teams": null,
+        "teamList": null,
+        "teamScrolls": null,
+        "botsFull": null,
+        "recents": 479,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 479,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "overlay-lipat-recents no page overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 254,
+        "teamList": 216,
+        "teamScrolls": true,
+        "botsFull": 4,
+        "recents": 35,
+        "recentsScrolls": null,
+        "chatRows": 0,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "overlay, Recents collapsed: header not squashed": {
+      "ok": true,
+      "detail": {
+        "teams": 254,
+        "teamList": 216,
+        "teamScrolls": true,
+        "botsFull": 4,
+        "recents": 35,
+        "recentsScrolls": null,
+        "chatRows": 0,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    "rail renders": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "rows": [
+    {
+      "id": "tanpa-chat",
+      "after": {
+        "teams": 244,
+        "teamList": 206,
+        "teamScrolls": false,
+        "botsFull": 3,
+        "recents": 237,
+        "recentsScrolls": false,
+        "chatRows": 0,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "3c-2b-1280x800",
+      "before": {
+        "teams": 241,
+        "teamList": 203,
+        "teamScrolls": true,
+        "botsFull": 3,
+        "recents": 240,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 244,
+        "teamList": 206,
+        "teamScrolls": false,
+        "botsFull": 3,
+        "recents": 237,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "3c-2b-1280x1080",
+      "before": {
+        "teams": 244,
+        "teamList": 206,
+        "teamScrolls": false,
+        "botsFull": 3,
+        "recents": 517,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 244,
+        "teamList": 206,
+        "teamScrolls": false,
+        "botsFull": 3,
+        "recents": 517,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "3c-2b-720x600",
+      "before": {
+        "teams": 87,
+        "teamList": 49,
+        "teamScrolls": true,
+        "botsFull": 0,
+        "recents": 202,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 124,
+        "teamList": 86,
+        "teamScrolls": true,
+        "botsFull": 1,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "3c-15b-1280x800",
+      "before": {
+        "teams": 241,
+        "teamList": 203,
+        "teamScrolls": true,
+        "botsFull": 3,
+        "recents": 240,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 316,
+        "teamList": 278,
+        "teamScrolls": true,
+        "botsFull": 5,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "3c-15b-1280x1080",
+      "before": {
+        "teams": 458,
+        "teamList": 420,
+        "teamScrolls": true,
+        "botsFull": 9,
+        "recents": 303,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 596,
+        "teamList": 558,
+        "teamScrolls": true,
+        "botsFull": 12,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "3c-15b-720x600",
+      "before": {
+        "teams": 87,
+        "teamList": 49,
+        "teamScrolls": true,
+        "botsFull": 0,
+        "recents": 202,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 124,
+        "teamList": 86,
+        "teamScrolls": true,
+        "botsFull": 1,
+        "recents": 165,
+        "recentsScrolls": false,
+        "chatRows": 3,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "15c-15b-1280x800",
+      "before": {
+        "teams": 241,
+        "teamList": 203,
+        "teamScrolls": true,
+        "botsFull": 3,
+        "recents": 240,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 241,
+        "teamList": 203,
+        "teamScrolls": true,
+        "botsFull": 3,
+        "recents": 240,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "15c-15b-1280x1080",
+      "before": {
+        "teams": 458,
+        "teamList": 420,
+        "teamScrolls": true,
+        "botsFull": 9,
+        "recents": 303,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 458,
+        "teamList": 420,
+        "teamScrolls": true,
+        "botsFull": 9,
+        "recents": 303,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "15c-15b-720x600",
+      "before": {
+        "teams": 87,
+        "teamList": 49,
+        "teamScrolls": true,
+        "botsFull": 0,
+        "recents": 202,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      },
+      "after": {
+        "teams": 87,
+        "teamList": 49,
+        "teamScrolls": true,
+        "botsFull": 0,
+        "recents": 202,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "recents-dilipat",
+      "after": {
+        "teams": 446,
+        "teamList": 408,
+        "teamScrolls": true,
+        "botsFull": 8,
+        "recents": 35,
+        "recentsScrolls": null,
+        "chatRows": 0,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "teams-dilipat",
+      "after": {
+        "teams": 38,
+        "teamList": null,
+        "teamScrolls": null,
+        "botsFull": null,
+        "recents": 443,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "recents-di-atas",
+      "after": {
+        "teams": 779,
+        "teamList": 741,
+        "teamScrolls": false,
+        "botsFull": 16,
+        "recents": 549,
+        "recentsScrolls": null,
+        "chatRows": 15,
+        "area": 481,
+        "areaOverflow": 847,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "tanpa-team",
+      "after": {
+        "teams": null,
+        "teamList": null,
+        "teamScrolls": null,
+        "botsFull": null,
+        "recents": 479,
+        "recentsScrolls": true,
+        "chatRows": 15,
+        "area": 479,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    },
+    {
+      "id": "overlay-lipat-recents",
+      "after": {
+        "teams": 254,
+        "teamList": 216,
+        "teamScrolls": true,
+        "botsFull": 4,
+        "recents": 35,
+        "recentsScrolls": null,
+        "chatRows": 0,
+        "area": 289,
+        "areaOverflow": 0,
+        "xOverflow": 0
+      }
+    }
+  ]
+}
