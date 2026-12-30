@@ -120,7 +120,11 @@ try {
   const menu = () => ev(`(() => { const l = document.querySelector('[role="listbox"][aria-label="Type / for quick commands"]'); if (!l) return null; return { rows: [...l.children].map((c) => c.textContent), height: Math.round(l.getBoundingClientRect().height) }; })()`);
   const type = async (text) => {
     await ev(`(() => { const e = document.querySelector('.composer-shell [role="textbox"]'); e.focus(); document.execCommand("selectAll"); document.execCommand("delete"); })()`);
-    await page.send("Input.insertText", { text });
+    // Ketukan tombol sungguhan: Input.insertText pertama ke editor yang belum pernah diisi meninggalkan caret di 0 (juga di main), sehingga menu tidak terbuka.
+    for (const ch of text) {
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: ch, text: ch, unmodifiedText: ch });
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: ch });
+    }
     await sleep(400);
   };
   for (const theme of ["light", "dark"]) {

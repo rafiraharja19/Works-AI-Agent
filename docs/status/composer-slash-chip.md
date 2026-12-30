@@ -1,6 +1,6 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), dan 38.2a (#1254) sudah merge. 38.2b1 di branch `menu-berikon`: **belum selesai**, belum ada PR (lihat serah terima di bawah). Berikutnya 38.2b2 lalu 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), dan 38.2a (#1254) sudah merge. 38.2b1 di branch `menu-berikon`: selesai, menunggu CI dan persetujuan gambar. Berikutnya 38.2b2 lalu 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
@@ -47,31 +47,27 @@ Berhenti di batas 3 kali compact. Branch `skill-pilihan`, commit kode `72a71e9b3
 - Tinggi chip 20 px (permintaan pemilik 2026-12-30, dari 24 px), ikon 13 px, huruf `--text-body`; banding di `banding-24-vs-20-2x.png`.
 - Bukti: [chip-editor](../design/screenshots/chip-editor/) lewat `apps/desktop/test/38-2a-chip-interaksi.mjs` (119 cek, 0 gagal; terang dan gelap; 1280x800, 720x800, 720x600), termasuk GIF `chip-ketik-hapus.gif`. IME diuji lewat CDP, bukan IME Windows; salin, potong, tempel lewat event sintetis (clipboard pemilik tidak disentuh); seret hanya diuji di Vitest.
 
-## 38.2b1 (menu `/` berikon dan skill sebagai chip): serah terima
+## 38.2b1 (menu `/` berikon dan skill sebagai chip)
 
-Berhenti di batas 3 kali compact (2026-12-30). Branch `menu-berikon` dari `origin/main` `5d5510db7`.
+Branch `menu-berikon`, sudah memuat `origin/main` `d81c7ddd6`. **Sisa:** `ci-ok` hijau, gambar disetujui pemilik, lalu merge oleh koordinator.
 
-**Sudah di-commit dan di-push:**
-- `8f06e3ca6`: menu berkelompok dan berikon (`components/composer-slash-menu.tsx`), beberapa chip di editor, skill sebagai chip.
-- `b7af04b58`: nama skill dikirim lewat `skills` di chat, `/goal`, `/bg`; penolakan server mengembalikan draf beserta chip dan menampilkan galat.
+**Diperbaiki di sesi 2:**
+- Menu tidak lagi terpotong di New chat: membuka ke atas atau ke bawah menurut ruang, tinggi daftar dibatasi. Judul grup dan footer rata kiri (sebelumnya ikut rata tengah halaman awal).
+- Enter atau Tab saat semua baris redup tidak melakukan apa-apa.
+- Baris 40 px di bawah 768 px dipertahankan (target sentuh); 34 px di atasnya.
+- Skrip 38-2b1: Delete menggantikan Backspace yang salah hitung; menunggu daftar skill sebelum membaca.
+- Skrip 38-1: mengetik dengan tombol sungguhan. `Input.insertText` pertama ke editor yang belum pernah diisi meninggalkan caret di 0; build `main` (38.2a) berperilaku sama, ketukan tombol tidak. Belum diperbaiki di editor (mungkin juga terjadi pada pemilih emoji Windows; belum diuji).
 
-**Hasil cek pada `b7af04b58`:**
-- Vitest berkas composer dan lib (31 berkas): 233 dari 233 lulus. Run sekitar 553 detik, jadi `timeout` 580 memberi exit 124 walau laporan lengkap.
-- Vitest berkas terdampak lain (inbox, question-card, route chat, bot, goal bar, landing, side chat, dock): 156 lulus, 1 gagal; tes itu diperbaiki, `inbox-background` 8 dari 8 lulus.
-- Typecheck exit 0; lint 0 galat, 99 peringatan; build exit 0.
-- Tes baru ditulis sebelum implementasi, tetapi **tidak pernah dijalankan merah** (memori terbatas).
-- `apps/desktop/test/38-2b1-menu-interaksi.mjs`: **181 cek, 30 gagal**. Cek kirim lulus (isi skill sampai ke model, teks tanpa sintaks chip, `/goal` membawa skill, penolakan memulihkan draf); tema terang dan gelap benar berganti.
-- Skrip Electron 38.1 dan 38.2a belum dijalankan ulang.
+**Hasil cek:**
+- Uji mutasi (kode dirusak, tes merah, kode dipulihkan): menu tertutup setelah chip, skill tidak dobel, skill redup, `skills` di chat, `/goal`, `/bg`, antrean menolak pesan ber-skill, draf kembali saat ditolak. Pemulihan draf `/bg` semula tidak tertangkap; tes ditambah, lalu merah saat dirusak. `runGoal`/`runBackground` yang mengembalikan false di konten pane belum punya tes khusus.
+- Electron: 38-1 4 dari 4; 38-2a 115 cek, 0 gagal; 38-2b1 193 cek, 0 gagal.
+- Gambar dan GIF: [menu-berikon](../design/screenshots/menu-berikon/).
 
-**Penyebab 30 gagal:**
-1. Menu terpotong di atas pada New chat (bug nyata). Atas panel -36 px (1280x800), -48 px (720x800), -148 px (720x600), batas potong 48 px. Chat lama tidak terpotong. Cek "skill redup" di 720x600 gagal karena ini juga. Batasi tinggi daftar sesuai ruang di atas komposer, atau buka ke bawah bila ruang di bawah lebih besar.
-2. Baris 40 px, bukan 34 px, di lebar 720. Sebab: `apps/ui/src/styles.css` `@media (max-width: 767px)`, `[data-chat-page] button` minimal 40 px (target sentuh). **Perlu keputusan:** pertahankan 40 px di layar sempit (saran; ubah harapan tes) atau kecualikan baris menu agar 34 px seperti mockup.
-3. Enter saat semua baris redup mengirim `/learn /` dan mengosongkan kolom. Perbaikan: `preventDefault` selama menu terbuka, sama dengan keydown mockup; tambah tes Vitest yang merah dulu.
-4. Backspace pada chip skill (1280): kesalahan skrip tes. Cukup satu panah kiri, bukan dua, karena ada spasi di belakang chip.
-
-**Sisa pekerjaan:** perbaiki 1 sampai 4; build ulang; jalankan Electron 38-2b1, 38-1, 38-2a satu per satu; GIF dengan ffmpeg; lihat gambar dan GIF; bandingkan dengan mockup dan tulis bedanya; `works-design.md` hanya bila ada aturan baru; typecheck, lint, Vitest; PR ke `main` sampai `ci-ok` hijau; **jangan merge** sebelum pemilik menyetujui gambar.
-
-Jalankan: `node apps/desktop/test/38-2b1-menu-interaksi.mjs docs/design/screenshots/menu-berikon <folder-frame-GIF>`. Gambar dari run yang gagal ada di worktree tetapi sengaja tidak di-commit.
+**Beda dari mockup:**
+- Radius panel 12 px (mockup 14), bayangan dan garis tepi dari design system; baris terpilih `bg-accent-soft`.
+- Grup "Suggestions" (kalimat pembuka) dan "Works" tidak digambar di mockup.
+- Di New chat menu bisa membuka ke bawah (mockup selalu ke atas) dan menutupi pil saran; tepi bilah "Select project" mengintip di celah 8 px.
+- Baris 40 px di bawah 768 px. Catatan "Replaces …" belum ada (38.2b2). Alat satuan tidak masuk menu (keputusan pemilik, rencana §5).
 
 **Bentuk yang dikirim:** chip skill `/nama` menjadi `nama` polos di teks; nama dikirim di `skills` (tulis di isi PR).
 

@@ -78,7 +78,7 @@ export function ComposerSlashMenu({
   };
 
   return (
-    <div ref={panelRef} className="absolute left-0 w-full data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
+    <div ref={panelRef} className="absolute left-0 w-full text-left data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
       <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex flex-col overflow-y-auto p-1.5">
         {grouped
           ? MENU_GROUPS.map(([group, label]) => {

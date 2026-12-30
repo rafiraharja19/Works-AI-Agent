@@ -204,6 +204,7 @@ const state = () => ev(`(() => {
     scrollable: list ? list.scrollHeight > list.clientHeight : false,
     panel: rect && { top: Math.round(rect.top), bottom: Math.round(rect.bottom), left: Math.round(rect.left), right: Math.round(rect.right), clipTop: Math.round(clipTop), topHit: Boolean(panel && hit && panel.contains(hit)) },
     empty: panel?.querySelector('[role="status"]')?.textContent ?? null,
+    aligns: list ? [...list.querySelectorAll('[role="group"] > [role="presentation"]')].map((e) => getComputedStyle(e).textAlign) : [],
     inner: { w: innerWidth, h: innerHeight },
     theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor,
     overflow: document.documentElement.scrollWidth - innerWidth,
@@ -221,10 +222,12 @@ const menuFits = (s) => s.panel && s.panel.top >= s.panel.clipTop && s.panel.lef
 async function openMenuShots(tag, where) {
   await clearComposer();
   await typeKeys("/");
+  await waitFor(async () => (await state()).groups.includes("Skills")); // daftar skill baru diambil saat `/` pertama
   let s = await state();
   check(`${tag} ${where}: menu terbuka berkelompok`, s.menu && s.groups.includes("Commands") && s.groups.includes("Works") && s.groups.includes("Skills") && s.groups.includes("Plugins"), JSON.stringify(s.groups));
   const row = s.inner.w < 768 ? 40 : 34; // layar sempit: target sentuh 40 px (styles.css)
   check(`${tag} ${where}: baris ${row} px berikon, daftar paling tinggi 300 px dan bergulir`, s.rowHeight === row && s.icons === s.names.length && s.listHeight <= 300 && s.scrollable, JSON.stringify([s.rowHeight, s.icons, s.names.length, s.listHeight, s.scrollable]));
+  check(`${tag} ${where}: judul kelompok rata kiri`, s.aligns.length > 0 && s.aligns.every((a) => a === "left" || a === "start"), JSON.stringify(s.aligns));
   check(`${tag} ${where}: menu utuh di layar`, menuFits(s), JSON.stringify({ panel: s.panel, inner: s.inner, overflow: s.overflow }));
   await shot(`${tag}-${where}-1-menu`);
 
@@ -370,7 +373,7 @@ async function recordGif() {
   mkdirSync(framesDir, { recursive: true });
   await clearComposer();
   await waitForStableBox(page, ".composer-shell");
-  const rect = await ev(`(() => { const r = document.querySelector(".composer-shell").getBoundingClientRect(); const y = Math.max(0, r.top - 350); return { x: r.left - 8, y, width: r.width + 16, height: r.bottom + 8 - y, scale: 1 }; })()`);
+  const rect = await ev(`(() => { const r = document.querySelector(".composer-shell").getBoundingClientRect(); const y = Math.max(0, r.top - 150); return { x: r.left - 8, y, width: r.width + 16, height: innerHeight - y, scale: 1 }; })()`);
   let n = 0;
   const frame = async () => {
     await sleep(120);
