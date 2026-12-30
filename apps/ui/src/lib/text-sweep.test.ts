@@ -28,6 +28,7 @@ export const EXCEPTIONS: { file: RegExp; text: RegExp; why: string }[] = [
   { file: /^lib\/(code-themes|local-fonts)\.ts$/, text: /./, why: "Nama tema kode dan font resmi" },
   { file: /^lib\/cross-team-signals\.ts$/, text: /^Agent$/, why: "Label asal baris jendela Activity (mockup-activity-mengambang, disetujui pemilik): agen latar, bukan menyebut Works" },
   { file: /^components\/sidebar-preview-sections\.tsx$/, text: /^Boss Video$/, why: "Nama Bot contoh di pratinjau sidebar (mockup-sidebar-kustom)" },
+  { file: /^components\/knowledge\/popular-mcps\.tsx$/, text: /^(Google Workspace|Model Context Protocol)$/, why: "Nama produk dan organisasi pembuat di kartu Popular MCPs (38.3)" },
   { file: /^components\/settings\/sidebar-section\.tsx$/, text: /^Compact$/, why: "Nama ukuran sidebar (mockup-sidebar-kustom, disetujui pemilik), bukan istilah meringkas percakapan" },
 ];
 
