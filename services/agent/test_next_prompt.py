@@ -164,6 +164,42 @@ class Conditions(Case):
             self.assertBlocked()
 
 
+class Questions(Case):
+    """Jawaban yang ditutup pertanyaan tidak diberi saran: model mengarang jawabannya."""
+
+    def test_no_model_call_when_works_is_asking(self):
+        for text in (
+            "Untuk berapa orang acaranya?",
+            "How many people is it for?",
+            "Mau saya buatkan?",
+            "Apa hobi ibumu? Nanti saya carikan idenya.",
+            "Which one do you want?\n\n- Red\n- Blue",
+            "Bagian mana yang sakit? 🙂",
+            "**What is your budget?**",
+            'Should the title be "Home"?',
+            "你想要哪个？请告诉我",
+            "كم عددهم؟",
+        ):
+            with self.subTest(text):
+                self.assertTrue(next_prompt._asks(text))
+        self.assertBlocked(*self.chat(answer="Rapatnya tanggal berapa?"))
+
+    def test_other_question_marks_do_not_block(self):
+        for text in (
+            "Bug sudah saya perbaiki.",
+            'Judul "Siapa Kita?" sudah saya pakai.',
+            "I renamed the “Are you sure?” dialog.",
+            "```js\nuser?.name\n```",
+            "```\nunclosed ? fence",
+            "Regex `colou?r` matches both.",
+            "Lihat https://contoh.org/a?b=1 untuk rinciannya.",
+            "Why is it slow? The cache was off.\n\nI turned it on.",
+            "",
+        ):
+            with self.subTest(text):
+                self.assertFalse(next_prompt._asks(text))
+
+
 class LocalModel(Case):
     def test_local_chat_never_reaches_a_cloud_fast_model(self):
         self.assertBlocked(*self.chat(message={"model": "local-main"}))

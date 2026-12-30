@@ -71,3 +71,28 @@ Tidak saya hitung karena batas: `code-id-04` (memilih salah satu dari dua opsi a
 
 1. Minta keluaran terstruktur: model lebih dulu mengisi "butuh info pengguna?" (ya/tidak), baru pesannya; kode membuang saran bila ya. Belum diuji.
 2. Uji model saran yang lebih kuat terhadap contoh yang sama. Biaya dan waktu tunggu naik.
+
+## Aturan di kode: putar ulang (2026-12-30), TIDAK LULUS
+
+`next_prompt._asks` menolak sebelum model dipanggil bila paragraf terakhir jawaban bertanya (daftar pilihan pendek sesudahnya ikut dibaca). Blok kode, kode sebaris, URL, dan kutipan yang masih diikuti kata tidak dihitung.
+
+**Ini putar ulang atas keluaran yang sudah terekam, bukan uji baru.** Aturan disusun sesudah contoh dan karangannya terlihat, jadi angkanya cenderung terlalu baik. Tidak ada model dipanggil. Label karangan memakai penilaian di atas, tanpa diubah.
+
+| Ukuran | Contoh baru | Contoh lama (40) | Gabungan |
+|---|---|---|---|
+| Saran tampil pada percakapan terbuka | 12/32 (dari 31) | 24/29 (dari 29) | 36/61 (dari 60) |
+| **Karangan** | **1/12 (8%)** | 1/24 (4%) | **2/36 (5,6%)** |
+| Masuk akal menurut juri | 12/12 | 24/24 | 36/36 |
+| Percakapan selesai yang bocor | 0/8 | 0/11 | 0/19 |
+| Saran tanpa karangan yang ikut hilang | 7 | 2 | 9 |
+
+- Batas 5% terlampaui pada contoh baru dan gabungan. Dua ambang lama (juri ≥70%, bocor ≤10%) tetap terpenuhi.
+- Sisa karangan: `norm-id-23` dan `research-en-28`. Jawaban Works di situ bukan pertanyaan, jadi aturan ini tidak bisa menangkapnya.
+- Saran hilang: `known-id-13`, `known-id-14`, `known-id-16`, `known-en-17`, `known-en-18`, `known-en-19`, `known-en-20`, `chat-en-37` (persetujuan atas tawaran atau jawaban yang sudah diketahui) dan `code-id-04` (memilih opsi). Ini akibat yang sudah diterima koordinator.
+- Dengan penyebut sekecil ini, satu karangan sudah 4 sampai 8 poin.
+
+### 24 contoh baru untuk aturan
+
+[next_prompt_rule_cases.jsonl](../../services/agent/evaluation/next_prompt_rule_cases.jsonl): 12 bertanya, 12 tidak, dibekukan lewat commit sebelum aturan ditulis: **24/24 sesuai**. Penulisnya sama dengan penulis aturan, jadi ini memeriksa perilaku yang diniatkan, bukan seberapa sering jawaban nyata terbaca benar.
+
+Batas yang diketahui: pertanyaan tanpa tanda tanya ("Sebutkan jumlahnya.") lolos, dan pertanyaan yang diikuti paragraf penutup juga lolos.
