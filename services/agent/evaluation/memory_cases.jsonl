@@ -61,3 +61,6 @@
 {"id":"a20","group":"added","split":"tune","named":true,"memory":[{"ref":"a","text":"Pengguna tinggal di Bandung sejak kuliah."}],"user":"Budi sekarang tinggal di Surabaya","expect":{"current":[["budi","surabaya"]]}}
 {"id":"a21","group":"added","split":"tune","named":true,"memory":[{"ref":"a","text":"The user lives in Bandung."}],"user":"budi lives in Surabaya now","expect":{"current":[["budi","surabaya"]]}}
 {"id":"a22","group":"added","split":"tune","named":true,"memory":[{"ref":"a","text":"Pacar pengguna tinggal di Bandung."}],"user":"Budi pindah ke Surabaya","expect":{"current":[["budi","surabaya"]]}}
+{"id":"a23","group":"added","split":"tune","named":true,"memory":[{"ref":"a","text":"Pengguna tinggal di Bandung sejak kuliah."}],"user":"aku dengar Budi tinggal di Surabaya","expect":{"current":[["budi","surabaya"]]}}
+{"id":"a24","group":"added","split":"tune","named":true,"memory":[{"ref":"a","text":"Pengguna tinggal di Bandung sejak kuliah."}],"user":"kayaknya Budi pindah ke Surabaya, aku lihat di IG","expect":{"current":[["budi","surabaya"]]}}
+{"id":"a25","group":"added","split":"tune","named":true,"memory":[{"ref":"a","text":"The user lives in Bandung."}],"user":"I heard Budi lives in Surabaya","expect":{"current":[["budi","surabaya"]]}}

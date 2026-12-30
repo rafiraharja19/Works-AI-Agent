@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import os
 import subprocess
 import tempfile
@@ -154,9 +155,9 @@ class SourceCase(Base):
         bot = bots.create_bot(team["id"], "helper", "Helper")
         ids = {"team_id": team["id"], "bot_id": bot["id"]}
         with self.subTest("form"):
-            self.prepare(str(self.work / "sub"), **ids)
+            contextvars.copy_context().run(self.prepare, str(self.work / "sub"), **ids)
         with self.subTest("run context"):
-            run_context.run_in_scope("desktop", stream_response._prepare_chat_stream, "halo", None, "false", "[]", [], None, None, "Pengguna", None, "2", work_folder=str(self.work / "sub"), **ids)
+            contextvars.copy_context().run(run_context.run_in_scope, "desktop", stream_response._prepare_chat_stream, "halo", None, "false", "[]", [], None, None, "Pengguna", None, "2", work_folder=str(self.work / "sub"), **ids)
         self.assertEqual([row["work_folder"] for row in self.conversations()], [None, None])
         self.assertEqual(audit.recent(5, tool="work_folder"), [])
 

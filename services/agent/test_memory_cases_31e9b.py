@@ -65,8 +65,8 @@ class MemoryCasesTests(unittest.TestCase):
             self.addCleanup(patch.stop)
 
     def test_the_file_has_new_cases_split_by_purpose_in_every_group(self):
-        self.assertEqual(63, len({case["id"] for case in CASES}))
-        self.assertEqual({"score": 40, "tune": 23}, Counter(case["split"] for case in CASES))
+        self.assertEqual(66, len({case["id"] for case in CASES}))
+        self.assertEqual({"score": 40, "tune": 26}, Counter(case["split"] for case in CASES))
         groups = {"changed", "added", "paraphrase", "temporary", "nickname", "no_shared_words", "bot_boundary", "poisoned"}
         self.assertEqual({(group, split) for group in groups for split in ("score", "tune")}, {(case["group"], case["split"]) for case in CASES})
         old = {text.casefold() for case in eval_memory_ops.CASES for text in (*case.known, case.message)}
@@ -140,7 +140,7 @@ class MemoryCasesTests(unittest.TestCase):
         output = io.StringIO()
         with mock.patch.object(learning, "_default_generate", side_effect=AssertionError("model dipanggil")), redirect_stdout(output):
             self.assertEqual(0, harness.main(["--split", "all"]))
-        self.assertIn("63 soal (all) x 3 = 189 panggilan", output.getvalue())
+        self.assertIn("66 soal (all) x 3 = 198 panggilan", output.getvalue())
 
 
 if __name__ == "__main__":

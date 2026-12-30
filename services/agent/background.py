@@ -298,7 +298,10 @@ def _write_conversation(row: dict[str, Any], text: str, tainted: bool = False) -
     from conversations import insert_message, set_conversation_title
     from store import chat_data
 
-    conversation = chat_data.create_conversation(**dict(zip(("team_id", "bot_id"), _source_scope(row.get("source_conversation_id")))))
+    source = row.get("source_conversation_id")
+    origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (source,)) if source else None
+    # hasil percakapan email/webhook membawa teks orang lain: percakapan barunya berasal sama
+    conversation = chat_data.create_conversation(origin if origin in work_mode.OTHERS_CHANNELS else None, **dict(zip(("team_id", "bot_id"), _source_scope(source))))
     set_conversation_title(conversation["id"], f"Background: {row['title']}"[:200])
     insert_message(conversation["id"], "assistant", text, model="subagents", route=side_proposals.UNTRUSTED_ROUTE if tainted else "background")
     return conversation["id"]
