@@ -80,8 +80,7 @@ dari desktop membuka `owner_only`) ditutup oleh perubahan di atas. Tindak lanjut
 Batas yang tersisa:
 - Penyamaran hanya mengenali bentuk di atas. Alat yang sengaja mengubah nilai (dipecah, dibalik, hex) masih bisa mengembalikannya.
 - Berkas yang ditulis alat ke folder datanya (mount `rw`) tidak disamarkan. `run_tool` tidak mengembalikan berkas atau artefak.
-- Jalur skrip skill (`skill_sandbox.run_script`) memotong di 20.000 karakter SEBELUM menyamarkan, jadi awalan secret bisa tersisa di batas itu.
-  Tidak diubah di slice ini.
+- Jalur skrip skill juga menyamarkan sebelum memotong di 20.000 karakter (ditutup 31e.16b2).
 
 ## Belum ditutup (keputusan pemilik)
 

@@ -141,8 +141,8 @@ def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, time
     payload = {
         "ok": result.exit_code == 0,
         "exit_code": result.exit_code,
-        "stdout": secret_redaction.redact_values((result.stdout or "")[:MAX_RESULT_CHARS], secret_values),
-        "stderr": secret_redaction.redact_values((result.stderr or "")[:MAX_RESULT_CHARS], secret_values),
+        "stdout": secret_redaction.redact_values(result.stdout or "", secret_values)[:MAX_RESULT_CHARS],  # samarkan dulu: potongan tidak boleh menyisakan awalan kunci
+        "stderr": secret_redaction.redact_values(result.stderr or "", secret_values)[:MAX_RESULT_CHARS],  # samarkan dulu: potongan tidak boleh menyisakan awalan kunci
         "truncated": bool(result.truncated) or len(result.stdout or "") > MAX_RESULT_CHARS,
         "image": image,
         "network": hosts,
