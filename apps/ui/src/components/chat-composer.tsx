@@ -465,6 +465,13 @@ export function ChatComposer({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [autoFocusKey, isActivePane]);
+  const commands = availableCommands(
+    { btw: onSideChat, compact: onCompact, model: onModel, learn: onLearn, goal: onGoal, bg: onBackground, plan: onMode, manual: onMode, auto: onMode },
+    { plugins: pluginCommands, remote: isRemoteBrowser() },
+  );
+  const filtered = filterCommands(commands, input);
+  // Tanpa hasil tidak ada kotak menu (38.1).
+  const menuOpen = showSlashMenu && filtered.length > 0;
   useShortcut("escape", () => onStop?.(), {
     enabled: isActivePane && canStop && !menuOpen,
     allowInInput: true,
@@ -477,13 +484,6 @@ export function ChatComposer({
   const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
   const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
-  const commands = availableCommands(
-    { btw: onSideChat, compact: onCompact, model: onModel, learn: onLearn, goal: onGoal, bg: onBackground, plan: onMode, manual: onMode, auto: onMode },
-    { plugins: pluginCommands, remote: isRemoteBrowser() },
-  );
-  const filtered = filterCommands(commands, input);
-  // Tanpa hasil tidak ada kotak menu (38.1).
-  const menuOpen = showSlashMenu && filtered.length > 0;
   const selectCommand = (command = filtered[activeSlash]) => {
     if (!command) return;
     if (command.insertText === undefined) {
