@@ -1471,8 +1471,7 @@ def _run_agentic_loop(
                     "max_output_tokens": max_output_tokens,
                     "fallback_models": remaining_fallbacks,
                     "fallback_model": remaining_fallbacks[0] if remaining_fallbacks else None,
-                    # ``call_name``: nama yang dipanggil model; nama kartu (``mcp_call``, ``tool_gate``) tidak berpasangan dengan panggilannya.
-                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts), "call_name": result_name},
+                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
                 yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
@@ -1670,7 +1669,10 @@ def resume_agentic_stream(
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
         resumed_artifact = approved_result.pop("__artifact__", None) if isinstance(approved_result, dict) else None  # mis. write_file -> kartu berkas (7.8)
-        parts[approval["slot"]] = tool_result_part(approval.get("call_name") or approval["tool"], approved_result)
+        # Provider memasangkan hasil dengan panggilan lewat nama: pakai nama dari riwayat (``use_tool``, tool MCP), bukan nama kartu.
+        calls = [part["name"] for msg in messages[-1:] for part in msg["parts"] if part.get("type") == "tool_call"]
+        result_name = calls[approval["slot"]] if approval["slot"] < len(calls) else approval["tool"]
+        parts[approval["slot"]] = tool_result_part(result_name, approved_result)
         tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)

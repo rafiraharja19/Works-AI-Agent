@@ -25,8 +25,8 @@ Daftar yang tetap punya tes di `test_tool_table.py`. Alasannya ada di `docs/cont
    penolakan ada di dalam dispatcher.
 2. **Butir 2 dari 31e.8c1: bug nyata.** Sesudah kartu, part hasil memakai nama `approval["tool"]`. Untuk tool MCP, `dispatch_action`,
    `tool_gate`, dan `outside_access`, format Anthropic dan OpenAI memberi hasil itu id karangan, dan panggilan aslinya mendapat hasil tiruan.
-   Sekarang `call_name` selalu disimpan. Dibuktikan lewat konversi format; tidak ada panggilan ke penyedia sungguhan. Status lanjutan lama tanpa
-   `call_name` tetap memakai `approval["tool"]`.
+   Sekarang nama hasil diambil dari riwayat panggilan saat lanjutan (`resume_agentic_stream`), tanpa field state baru, jadi status jeda lama ikut
+   benar. Dibuktikan lewat konversi format; tidak ada panggilan ke penyedia sungguhan.
 
 ## Tidak diubah (dilihat, tidak memblokir)
 
@@ -39,6 +39,6 @@ diperiksa di slice ini.
 `run_offline_tests.py -k` per modul, semua 0 gagal: `test_tool_table`, `test_tool_permission_matrix` (0 sel berubah), `test_skill`,
 `test_tool_authoring`, `test_tool_runtime`, `test_tool_inventory`, `test_learning`, `test_memory`, `test_secret`, `test_bot_policy`,
 `test_import_cycles`, `test_agent_context`, `test_approval`, `test_tool_hooks`, `test_gemini_recovery`, `resume`, `test_docs_sync`,
-`test_repo_hygiene`.
+`test_repo_hygiene`, `test_chat_turn_recording`, `test_plan`, `test_cli_channel_cards`.
 
 Tidak dijalankan: `test_gemini_client` (gagal impor di komputer ini, `google.genai.errors`); suite penuh diserahkan ke CI.
