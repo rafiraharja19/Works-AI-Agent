@@ -96,7 +96,9 @@ export function CleanResult({ clean, before, stale, onScan }: { clean: CleanView
           {sizeText(result.freed_bytes)} freed on this PC. {sizeText(result.recycled_bytes)} moved to the Recycle Bin.
         </p>
         <p className="text-footnote text-muted-foreground">
-          {count("cleaned")} cleaned · {count("skipped")} skipped · {count("failed")} failed. Used by Works: {sizeText(before)} before, about {sizeText(after)} now.
+          {count("cleaned")} cleaned · {count("skipped")} skipped · {count("failed")} failed.
+          {/* Sesudah dipindai ulang, `before` adalah ukuran baru: selisihnya tidak lagi bermakna. */}
+          {stale ? ` Used by Works: ${sizeText(before)} before, about ${sizeText(after)} now.` : ""}
         </p>
       </div>
       <ul className="mt-2">

@@ -117,9 +117,22 @@ describe("Storage pane", () => {
     expect(result.textContent).toContain("2 MB moved to the Recycle Bin");
     expect(result.textContent).toContain("It is in use.");
     expect(result.textContent).toContain("Access was denied.");
+    expect(result.textContent).toContain("Used by Works");
     expect(screen.getByRole("button", { name: "Select safe items" })).toHaveProperty("disabled", true);
     fireEvent.click(within(result).getByRole("button", { name: "Scan again" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/storage/scan")).toBe(true));
+  });
+
+  it("drops the before and after sizes once a newer scan has replaced them", async () => {
+    stubBackend({
+      "GET /api/storage": view({
+        clean: { state: "done", started_at: null, progress: { done: 1, total: 1, current: "" }, result: { items: [], freed_bytes: GB, recycled_bytes: 0, finished_at: "2026-01-01T00:00:00Z" } },
+      }),
+    });
+    renderWithApp(<StorageSection />);
+    const result = await screen.findByRole("region", { name: "Last cleanup" });
+    expect(result.textContent).toContain("1.0 GB freed");
+    expect(result.textContent).not.toContain("Used by Works");
   });
 
   it("offers Compact only when the backend reports it", async () => {
