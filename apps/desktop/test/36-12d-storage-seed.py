@@ -1,7 +1,7 @@
 """Data BUATAN untuk uji interaksi 36.12d (Settings › Storage). Hanya menulis di bawah akar ujinya sendiri.
 
-    python -I 36-12d-storage-seed.py db      # sebelum aplikasi menyala: percakapan, repo, salinan tugas
-    python -I 36-12d-storage-seed.py files   # sesudah menyala, agar penyapu awal tidak membuangnya lebih dulu
+    python -I 36-12d-storage-seed.py db <cache> <catatan>      # sebelum aplikasi menyala: percakapan, repo, salinan tugas
+    python -I 36-12d-storage-seed.py files <cache> <catatan>   # sesudah menyala, agar penyapu awal tidak membuangnya lebih dulu
 
 WORKS_DATA_DIR = <akar>/data dan TEMP = <akar>/tmp wajib sudah diisi.
 """
@@ -60,7 +60,7 @@ def seed_db() -> None:
 
 def seed_files() -> None:
     profile = DATA / "browser-profile"
-    for number in range(20000):  # banyak berkas kecil: pembersihan cukup lama untuk dilihat
+    for number in range(int(sys.argv[2])):  # banyak berkas kecil: pembersihan cukup lama untuk dilihat
         put(profile / "Default" / "Code Cache" / f"{number // 500}" / f"c{number}", 512)
     for number in range(40):
         put(profile / "Default" / "Cache" / f"f{number}", 256 * 1024)
@@ -71,7 +71,7 @@ def seed_files() -> None:
     backups = DATA / "backups"
     for name in ("works-20260105-090000.db", "works-20261101-090000-pre-migrate-v80.db", "works-20261220-090000.db"):
         put(backups / name, 2 * MB)
-    for number in range(3000):  # ribuan butir untuk mengukur kelancaran
+    for number in range(int(sys.argv[3])):  # ribuan butir untuk mengukur kelancaran
         put(backups / f"note-{number:04}.txt", 64)
     files = DATA / "files"
     put(files / "checkpoints" / "run1" / "before.txt", MB)

@@ -2,11 +2,13 @@
  * Uji interaksi 36.12d (Settings › Storage) di Electron nyata lewat CDP: pindai, pilih, dialog, SATU pembersihan sungguhan atas data buatan,
  * cocokkan hasilnya di disk, lalu gambar terang/gelap di 1280 dan 720.
  *
- *   node test/36-12d-storage-interaksi.mjs   (butuh `npm run build` di apps/ui)
+ *   node test/36-12d-storage-interaksi.mjs <tree|dialog|clean|states|sizes>   (butuh `npm run build` di apps/ui)
+ *
+ * Tiap bagian berdiri sendiri (data uji dan aplikasi baru), jadi satu kegagalan tidak mengulang semuanya.
  *
  * Semua data ada di <TEMP>/halaman-storage/e2e-*; WORKS_DATA_DIR dan TEMP/TMP/TMPDIR diarahkan ke sana. Skrip berhenti sebelum membersihkan
  * bila ada lokasi hasil pindaian di luar folder itu. Butir di files/ai-generated dan backups yang dipilih masuk Recycle Bin sungguhan.
- * Keadaan yang diputar ulang lewat fetch tiruan (bukan dari backend saat itu): cleaning-*, empty-*, scan-failed-*, compact-*.
+ * Bagian `states` memutar ulang jawaban lewat fetch tiruan (bukan dari backend saat itu): cleaning-*, empty-*, scan-failed-*, compact-*.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -19,6 +21,9 @@ import { freePort, killProcessTree, waitForPage } from "./cdp.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
 const repoRoot = join(desktopDir, "..", "..");
+const PARTS = ["tree", "dialog", "clean", "states", "sizes"];
+const part = process.argv[2];
+if (!PARTS.includes(part)) throw new Error(`pakai: node ${process.argv[1]} <${PARTS.join("|")}>`);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe")].find((p) => p && existsSync(p));
 if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
@@ -33,7 +38,9 @@ mkdirSync(outDir, { recursive: true });
 
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, TEMP: tempDir, TMP: tempDir, TMPDIR: tempDir, NO_PROXY: "127.0.0.1,localhost", WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist") };
 for (const key of ["WORKS_FILES_DIR", "WORKS_DB_PATH", "ELECTRON_RUN_AS_NODE"]) delete env[key];
-const seed = (phase) => execFileSync(python, ["-I", join(here, "36-12d-storage-seed.py"), phase], { env, stdio: "pipe" });
+// Banyak berkas hanya di bagian yang memerlukannya: `clean` (pembersihan cukup lama untuk dilihat), `tree` (ribuan baris).
+const counts = [part === "clean" || part === "tree" ? 20000 : 200, part === "tree" ? 3000 : 0].map(String);
+const seed = (phase) => execFileSync(python, ["-I", join(here, "36-12d-storage-seed.py"), phase, ...counts], { env, stdio: "pipe" });
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -65,7 +72,7 @@ const must = async (label, fn, timeout) => {
 };
 
 // --- DOM -----------------------------------------------------------------------------------------------------------
-const row = (name) => `[...document.querySelectorAll('[role="treeitem"]')].find((e) => e.querySelector("span[title]")?.title === ${JSON.stringify(name)})`;
+const row = (name) => `[...document.querySelectorAll('[role="treeitem"]')].find((e) => e.querySelector("span.truncate[title]")?.title === ${JSON.stringify(name)})`;
 const button = (text, scope = "document") => `[...${scope}.querySelectorAll("button")].find((e) => e.textContent.trim() === ${JSON.stringify(text)})`;
 const DIALOG = `document.querySelector('[role="alertdialog"]')`;
 
@@ -128,7 +135,6 @@ const WRAP = `(() => {
     const response = await real(input, init);
     const data = await response.clone().json();
     window.__last = data;
-    if (data.clean.state === "running" && data.clean.progress.done > 0) window.__running = data;
     return response;
   };
 })()`;
@@ -150,20 +156,67 @@ function diskBytes(path) {
   return info.isDirectory() ? readdirSync(path).reduce((sum, name) => sum + diskBytes(join(path, name)), 0) : info.size;
 }
 
-try {
-  console.log(`akar uji: ${root}`);
+/** Semua bagian lewat sini: aplikasi menyala atas data buatan, pindaian selesai, dan tidak ada satu lokasi pun di luar folder uji. */
+async function start() {
+  console.log(`akar uji (${part}): ${root}`);
   seed("db");
   const port = await freePort();
-  electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env: { ...env, WORKS_DEBUG_PORT: String(port) }, stdio: "ignore" });
+  // Jendela uji yang tertutup jendela lain tetap harus melakukan polling.
+  electron = spawn(createRequire(import.meta.url)("electron"), ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion", desktopDir], { env: { ...env, WORKS_DEBUG_PORT: String(port) }, stdio: "ignore" });
   page = await waitForPage(port, { timeout: 120_000 });
   await must("aplikasi siap", () => ev(`document.readyState === "complete" && !!window.works?.desktop`), 60_000);
   seed("files");
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WRAP });
   await look("light", 1280);
   await openStorage();
-
-  // --- pindai dan batal ---
   await must("pindaian pertama selesai", () => ev(`window.__last?.state === "done" && !!${row("Works data")}`), 120_000);
+  await guard();
+}
+
+async function guard() {
+  const tree = await ev(`window.__last.result.tree`);
+  const inside = (path) => lower(path).startsWith(`${lower(root)}\\`);
+  const outside = walk(tree).filter((node) => (node.location ? !inside(node.location) : !node.children && node.status !== "keep"));
+  if (outside.length || tree.some((node) => node.name === "Local models")) {
+    throw new Error(`BERHENTI: ada butir di luar folder uji: ${JSON.stringify(outside.map((node) => node.location))} / ${tree.map((node) => node.name)}`);
+  }
+  check("semua lokasi hasil pindaian di dalam folder uji", true, tree.map((node) => node.name).join(", "));
+}
+
+async function pick() {
+  // --- pilih (ST-3) ---
+  await click(button("Select safe items"));
+  const state = (name) => ev(`${row(name)}?.getAttribute("aria-checked")`);
+  check("Select safe items tidak mencentang butir Check", (await state("Add checkout page")) === "false" && (await state("Try new colors")) === "false" && (await state("Tidy the README")) === "true");
+  await ev(`${row("Add checkout page")}.focus()`);
+  await press(" ");
+  check("Spasi mencentang satu butir Check", (await state("Add checkout page")) === "true");
+  await openRow("files");
+  await openRow("ai-generated");
+  await openRow("robot-walk.mp4");
+  await click(`${row("robot-walk.mp4")}.querySelector("[data-check]")`);
+  await openRow("backups");
+  await openRow("works-20260105-090000.db");
+  await ev(`${row("works-20260105-090000.db")}.focus()`);
+  await press(" ");
+  await click(row("backups"));
+  check("dua butir Recycle Bin tercentang", (await state("robot-walk.mp4")) === "true");
+
+}
+
+async function openDialog() {
+  await click(button("Clean…"));
+  await must("dialog", () => ev(`!!${DIALOG}`));
+}
+
+async function agree() {
+  await click(`${DIALOG}.querySelector('input[type="checkbox"], [role="checkbox"]').closest("label")`);
+  await must("Clean aktif", () => ev(`${button("Clean", DIALOG)}.disabled === false`));
+}
+
+const parts = {};
+
+parts.tree = async () => {
   await click(`document.querySelector('[aria-label="Measure again"]')`);
   await must("sedang mengukur", () => ev(`document.body.innerText.includes("Measuring…")`), 10_000);
   await click(button("Cancel"));
@@ -171,13 +224,7 @@ try {
   await click(button("Scan again"));
   await must("pindaian ulang selesai", () => ev(`window.__last?.state === "done" && !document.body.innerText.includes("Measuring…") && !!${row("Works data")}`), 120_000);
 
-  // --- pagar keselamatan: hanya folder uji ---
-  const tree = await ev(`window.__last.result.tree`);
-  const outside = walk(tree).filter((node) => node.location && !lower(node.location).startsWith(lower(root)));
-  if (outside.length || tree.some((node) => node.name === "Local models")) {
-    throw new Error(`BERHENTI: ada butir di luar folder uji: ${JSON.stringify(outside.map((node) => node.location))} / ${tree.map((node) => node.name)}`);
-  }
-  check("semua lokasi hasil pindaian di dalam folder uji", true, tree.map((node) => node.name).join(", "));
+  await guard();
   await shots("page", { height: 1000 });
 
   // --- ribuan butir ---
@@ -208,25 +255,10 @@ try {
   await openRow("works.db");
   check("tanpa kunci compact: tombol Compact tidak ada", await ev(`!(${button("Compact")})`));
 
-  // --- pilih (ST-3) ---
-  await click(button("Select safe items"));
-  const state = (name) => ev(`${row(name)}?.getAttribute("aria-checked")`);
-  check("Select safe items tidak mencentang butir Check", (await state("Add checkout page")) === "false" && (await state("Try new colors")) === "false" && (await state("Tidy the README")) === "true");
-  await ev(`${row("Add checkout page")}.focus()`);
-  await press(" ");
-  check("Spasi mencentang satu butir Check", (await state("Add checkout page")) === "true");
-  await openRow("files");
-  await openRow("ai-generated");
-  await openRow("robot-walk.mp4");
-  await click(`${row("robot-walk.mp4")}.querySelector("[data-check]")`);
-  await openRow("backups");
-  await openRow("works-20260105-090000.db");
-  await ev(`${row("works-20260105-090000.db")}.focus()`);
-  await press(" ");
-  await click(row("backups"));
-  check("dua butir Recycle Bin tercentang", (await state("robot-walk.mp4")) === "true");
+};
 
-  // --- dialog (ST-4) ---
+parts.dialog = async () => {
+  await pick();
   await click(button("Clean…"));
   await must("dialog", () => ev(`!!${DIALOG}`));
   check("fokus awal di Cancel", await ev(`document.activeElement?.textContent.trim() === "Cancel"`));
@@ -236,11 +268,15 @@ try {
   await shots("dialog-loss");
   await press("Escape");
   await must("dialog tertutup", () => ev(`!${DIALOG}`));
-  await click(button("Clean…"));
-  await must("dialog", () => ev(`!!${DIALOG}`));
-  await click(`${DIALOG}.querySelector('input[type="checkbox"], [role="checkbox"]').closest("label")`);
-  await must("Clean aktif", () => ev(`${button("Clean", DIALOG)}.disabled === false`));
+  await openDialog();
+  check("centang kehilangan tidak terbawa sesudah dialog ditutup", await ev(`${button("Clean", DIALOG)}.disabled === true`));
+  await agree();
+};
 
+parts.clean = async () => {
+  await pick();
+  await openDialog();
+  await agree();
   // --- hasil sebagian: satu berkas dipegang proses lain, satu folder berubah sesudah dipindai ---
   const profile = join(dataDir, "browser-profile");
   const locked = join(profile, "Default", "GPUCache", "data_0");
@@ -257,7 +293,6 @@ try {
   check("kemajuan pembersihan terlihat di aplikasi", !!seen);
   await must("hasil", () => ev(`window.__last?.clean.state === "done" && !!document.querySelector('[aria-label="Last cleanup"]')`), 180_000);
   const clean = await ev(`window.__last.clean.result`);
-  const running = await ev(`window.__running ?? null`);
   console.log(clean.items.map((item) => `    ${item.outcome.padEnd(8)} ${item.name}${item.reason ? ` — ${item.reason}` : ""}`).join("\n"));
   const outcomes = new Set(clean.items.map((item) => item.outcome));
   check("hasil sebagian: ada yang dibersihkan dan yang tidak", outcomes.has("cleaned") && outcomes.size > 1, [...outcomes].join("+"));
@@ -278,16 +313,14 @@ try {
   await click(button("Scan again"));
   await must("pindaian sesudah bersih", () => ev(`window.__last?.state === "done" && !document.body.innerText.includes("Measuring…") && !!${row("Works data")} && !document.body.innerText.includes("Scan again")`), 120_000);
   check("sesudah dipindai ulang: kartu hasil tidak lagi menghitung sebelum/sesudah", await ev(`!document.querySelector('[aria-label="Last cleanup"]').innerText.includes("Used by Works")`));
-  const current = await ev(`window.__last`);
+};
 
-  // --- keadaan yang diputar ulang ---
-  if (running) {
-    await openStorage(running);
-    await must("batang kemajuan", () => ev(`!!document.querySelector('[role="progressbar"]')`));
-    await shots("cleaning");
-  } else {
-    check("cuplikan keadaan membersihkan tertangkap", false);
-  }
+parts.states = async () => {
+  const current = await ev(`window.__last`);
+  const progress = { done: 3, total: 7, current: "Code Cache" };
+  await openStorage({ ...current, clean: { state: "running", started_at: current.started_at, progress, result: null } });
+  await must("batang kemajuan", () => ev(`!!document.querySelector('[role="progressbar"]')`));
+  await shots("cleaning");
   const keepOnly = (nodes) => nodes.map((node) => (node.children ? { ...node, children: keepOnly(node.children) } : node)).filter((node) => (node.children ? node.children.length : node.status !== "safe"));
   await openStorage({ ...current, clean: { ...current.clean, state: "idle", result: null }, result: { ...current.result, tree: keepOnly(current.result.tree) } });
   await click(`document.querySelector('[aria-label="Show"]')`);
@@ -301,10 +334,24 @@ try {
   await openRow("works.db");
   check("dengan kunci compact: tombol Compact ada", await ev(`!!(${button("Compact")})`));
   await shots("compact", { before: () => ev(`document.querySelector('[aria-label="Details of works.db"]').scrollIntoView({ block: "center" })`) });
-  await openStorage();
-  await look("light", 720, 600);
-  check("720x600 tanpa gulir horizontal", await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
-  check("tema benar-benar berganti", !!backgrounds.light && backgrounds.light !== backgrounds.dark, `${backgrounds.light} vs ${backgrounds.dark}`);
+};
+
+parts.sizes = async () => {
+  await openRow("works.db");
+  for (const t of ["light", "dark"]) {
+    for (const [width, height] of [[1280, 800], [720, 800], [720, 600]]) {
+      await look(t, width, height);
+      backgrounds[t] = await ev(`getComputedStyle(document.body).backgroundColor`);
+      check(`${t} ${width}x${height} tanpa gulir horizontal`, await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth && [...document.querySelectorAll('[role="tree"]')].every((e) => e.scrollWidth <= e.clientWidth + 1)`));
+    }
+  }
+  await shot("small-dark-720x600");
+};
+
+try {
+  await start();
+  await parts[part]();
+  if (backgrounds.light) check("tema benar-benar berganti", backgrounds.light !== backgrounds.dark, `${backgrounds.light} vs ${backgrounds.dark}`);
 } catch (error) {
   check("skrip selesai", false, error.stack ?? String(error));
   if (page) await shot("zz-gagal").catch(() => {});
