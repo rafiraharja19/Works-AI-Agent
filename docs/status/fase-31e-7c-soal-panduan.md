@@ -1,10 +1,10 @@
 # 31e.7c soal pemilihan panduan (bagian tanpa biaya)
-- Status: belum jalan (uji bermodel tertahan 429); dilanjutkan sesudah 15.05 WIB atas panggilan koordinator
+- Status: belum jalan (kuota Gemini masih 429 pada 15.10 WIB); alat ukur sudah disesuaikan dengan 31e.8c2
 - Diperbarui: 2026-12-30 (sesi c30d856a, claude-sonnet-5-6 medium)
 - Branch / worktree: fase-31e-7c-hasil-model di D:\Works-AI-Agent\alat-uji-lean
-- Langkah terakhir selesai: percobaan run `gemini-3.1-flash-lite` dan cek kuota; 0 dari 120 pesan terukur
-- Langkah berikutnya: lihat "Run bermodel: tertahan 429" di bawah
-- Menunggu: kuota Gemini (koordinator membangunkan)
+- Langkah terakhir selesai: origin/main digabung, perbaikan alat ukur, satu panggilan percobaan (429); 0 dari 120 pesan terukur
+- Langkah berikutnya: lihat "Cara melanjutkan" di bawah (sisa 131 panggilan untuk 120 pesan)
+- Menunggu: kuota Gemini; penyebab 429 perlu diperiksa pemilik di konsol Google
 - Rencana disetujui: docs/design/rencana-agent-context.md baris 31e.7 dan §7
 - Bahan: services/agent/evaluation/guide_cases.jsonl, context_compare.py (`--guides`), test_context_compare.py
 - Aturan khusus alur: `score` sudah dibekukan (commit ce2887981); jangan diubah dan jangan dipakai menyetel. Biaya disetujui pemilik: hanya `gemini-3.1-flash-lite`, batas keras US$1,50 dan 150 panggilan (gabungan), tanpa putaran kedua
@@ -90,4 +90,15 @@ Cara melanjutkan:
 2. Dari `services/agent`, potongan 20: `.venv/Scripts/python.exe <folder>/run_guides.py <nomor kunci> --limit 20`, lalu 40, ... 120.
    Kunci terkena batas: ulangi dengan nomor berikutnya. Argumen pembungkus sudah memuat model, batas, dan `--out`.
 3. Rincian "tidak dimuat" (tool fitur langsung, tanpa tool, panduan lain, `find`) dihitung dari `trace.jsonl`; penilai tidak diubah.
+
+### Sesudah 31e.8c2 (2026-12-30 15.10 WIB)
+- Alat ukur diperbaiki (tes model tiruan): `use_tool("open", ...)` kini dihitung membuka, dan token tambahan memakai balasan `open` yang
+  benar-benar diterima model, termasuk skema tool. Sebelumnya hanya teks panduan. Tool fitur lewat `use_tool` tetap bukan "dimuat";
+  `find` hanya mengembalikan nama. Token deklarasi tool yang disiapkan **tidak** ikut dihitung.
+- Keadaan yang akan diukur: `lean` hanya mendeklarasikan tool inti dan yang disiapkan.
+- Satu panggilan percobaan (kunci pertama): masih 429, pesan sama dengan pagi hari: metrik `API requests`, batas
+  `Request limit per minute for a region`, layanan `generativelanguage.googleapis.com`. Jadi reset harian tidak menghilangkannya.
+  Nama internal kuota (`details[].metadata`) tidak tersimpan: `probe.py` hanya membaca `violations` (kosong). Cetak seluruh `details`
+  pada percobaan berikutnya.
+- Terpakai **19** dari 150 panggilan, ~US$0.065.
 
