@@ -157,7 +157,7 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
         tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) else None
     user_row = await asyncio.to_thread(
         db.row,
-        "SELECT id, content, parent_id FROM messages WHERE id = ? AND conversation_id = ?",
+        "SELECT id, content, parent_id, context_log FROM messages WHERE id = ? AND conversation_id = ?",
         (task["user_message_id"], conversation_id),
     )
     if user_row is None:
@@ -177,6 +177,7 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
         user_name="Pengguna",
         repair_hint=None,
         x_response_protocol="2",
+        recorded_message=user_row,
     )
     prepared["skip_user_persist"] = True
     prepared["auto_continue_attempt"] = int(task.get("attempt") or 1)

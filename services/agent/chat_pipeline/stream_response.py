@@ -5,7 +5,9 @@ from stream_runtime import run_in_executor_with_context
 import explain_notes
 import file_uri_tokens
 import folder_gate
+import goal as goals
 import side_chat
+import tools_skills
 import work_mode
 import json
 from contextlib import aclosing
@@ -431,6 +433,7 @@ async def _stream_chat_response(
     auto_continue_attempt: int = 0,
     auto_continue_user_message_id: Optional[str] = None,
     auto_continue_task_id: Optional[str] = None,
+    chosen_skills: Optional[list] = None,
 ):
     """
     side_chat_mode=True (Fase 34.1 KS-1): memakai konteks induk sampai anchor + riwayat tab side chat, mewarisi mode & folder kerja
@@ -463,6 +466,7 @@ async def _stream_chat_response(
         auto_continue_attempt=auto_continue_attempt,
         auto_continue_user_message_id=auto_continue_user_message_id,
         auto_continue_task_id=auto_continue_task_id,
+        chosen_skills=chosen_skills or [],
     )
     deps = _turn_deps()
 
@@ -697,6 +701,8 @@ def _prepare_chat_stream(
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
     work_folder: Optional[str] = None,
+    skills: Optional[list[str]] = None,
+    recorded_message: Optional[dict] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
 
@@ -754,6 +760,7 @@ def _prepare_chat_stream(
             # lama yang mungkin sudah bukan leaf aktif.
             message = str(parent.get("content") or "")
             skip_user_persist = True
+            recorded_message = parent
         elif edit_of:
             target = get_owned_message(conversation["id"], edit_of)
             if target.get("role") != "user":
@@ -767,6 +774,24 @@ def _prepare_chat_stream(
     new_work_folder = None
     if work_folder and not (conversation_id or is_incognito or side_chat_mode or bot_id or run_context.current().bot_id):
         new_work_folder = _new_chat_work_folder(work_folder)
+
+    # 38.1b: ditolak di sini, sebelum berkas diunggah dan percakapan dibuat. Pesan yang diketik tetap ada di composer.
+    recorded_skills = [] if skills else tools_skills.recorded_chosen(recorded_message)
+    goal_skills: list[str] = []
+    if not (skills or recorded_skills) and conversation.get("id") and not side_chat_mode and tools_skills.is_owner_channel():
+        goal_skills = goals.pending_skills(conversation["id"])
+    chosen_names = skills or recorded_skills or goal_skills
+    chosen_skills: list = []
+    if chosen_names:
+        if side_chat_mode:
+            raise HTTPException(status_code=400, detail={"code": "skills_unavailable_here", "message": "Skills cannot be chosen in a side chat."})
+        target = conversation if conversation_id or is_incognito else {"id": None, "team_id": team_id, "bot_id": bot_id}
+        try:
+            chosen_skills = tools_skills.prepare_chosen(chosen_names, conversation=target, replay=not skills)
+        except HTTPException:
+            if goal_skills:  # tolak sekali; kiriman berikutnya jalan tanpa skill, bukan terkunci sampai /goal clear
+                goals.drop_skills(conversation["id"])
+            raise
 
     temporary_file_paths: list[str] = []
     uploaded_file_refs: list = []
@@ -852,6 +877,7 @@ def _prepare_chat_stream(
             side_chat_mode=side_chat_mode,
             side_chat_id=side_chat_id,
             active_bot_policy=active_bot_policy,
+            chosen_skills=chosen_skills,
         )
     except BaseException:
         for path in temporary_file_paths:
