@@ -60,6 +60,8 @@ async def user_message(st: TurnState, deps: TurnDeps):
             attachments=stored_attachments,
             parent_id=st.tree_parent_id if deps.tree_mode_enabled() else None,
             origin=st.turn_origin,
+            # 38.1b: hanya nama, supaya chip bisa ditampilkan lagi dan ulang jawaban memuat skill yang sama.
+            **({"usage": {"context_log": {"skills": [skill["name"] for skill in st.chosen_skills]}}} if st.chosen_skills else {}),
         )
         if deps.tree_mode_enabled():
             tree_turn_is_active = await asyncio.to_thread(
@@ -70,6 +72,7 @@ async def user_message(st: TurnState, deps: TurnDeps):
         if run_context.current().task_id:  # konteks bawaan bersama (tanpa task_id) tidak boleh dikotori
             run_context.current().outcome[run_context.TURN_MESSAGE_KEY] = st.user_message["id"]
         await asyncio.to_thread(goals.anchor_turn, st.conversation["id"], st.user_message["id"])
+        await asyncio.to_thread(goals.drop_skills, st.conversation["id"])
         if st.conversation.get("archived"):
             # Phase 284 M5: mengirim pesan memulihkan percakapan terarsip (best-effort, tidak menggagalkan chat).
             try:
