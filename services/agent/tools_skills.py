@@ -28,6 +28,7 @@ import skill_sandbox
 import skills_store
 import tool_authoring
 import tool_runtime
+import work_mode
 from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -154,6 +155,7 @@ FIND_SKILL = FunctionDeclaration(
 SKILL_TOOL = Tool(function_declarations=[USE_SKILL, FIND_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, RUN_SKILL_SCRIPT, *tool_authoring.DECLARATIONS, *tool_runtime.DECLARATIONS])
 SKILL_TOOL_NAMES = {"use_skill", "find_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script"} | tool_authoring.NAMES | tool_runtime.NAMES
 OWNER_ONLY_TOOLS = frozenset(tool_registry.marked("owner_only"))  # AB-07-01
+NO_INBOUND_TOOLS = frozenset(tool_registry.marked("no_inbound"))  # 31e.16b1: ditolak dari webhook/email; jadwal pemilik tetap boleh
 SIMILARITY_THRESHOLD = 0.5
 
 
@@ -245,9 +247,14 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         if name == "report_skill_outcome":
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
             return ({"ok": True} if ok else _error("not_found", "Skill not found.")), None
-        if name in OWNER_ONLY_TOOLS and run_context.current_origin() != run_context.ORIGIN_OWNER:
-            _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan atau menghapus skill/tool
-            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose or delete skills or tools."), None
+        refused = None
+        if name in OWNER_ONLY_TOOLS:  # AB-07-01: webhook/email/jadwal tidak mengusulkan atau menghapus skill/tool
+            refused = work_mode.origin_refusal(name, args, "This run was started by a schedule, so it cannot propose or delete skills or tools.")
+        elif name in NO_INBOUND_TOOLS:
+            refused = work_mode.origin_refusal(name, args)
+        if refused:
+            _audit(name, "write", "blocked", "origin channel is not trusted")
+            return _error("untrusted_origin", refused), None
         if name == "propose_skill":
             return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
         if name in ("create_skill", "update_skill"):

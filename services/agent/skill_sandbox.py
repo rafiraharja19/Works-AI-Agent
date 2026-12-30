@@ -117,7 +117,7 @@ def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, time
     if hosts:  # tanpa host: sandbox tanpa jaringan dan salinan hanya-baca
         import tools_local
 
-        refusal = tools_local.tainted_code_refusal("run_skill_script", name)
+        refusal = tools_local.code_refusal("run_skill_script", name)
         if refusal:
             return refusal
     secret_env, withheld = skill_secrets.injectable(row)  # 19.4: hanya untuk item katalog yang disetujui dengan hash yang sama

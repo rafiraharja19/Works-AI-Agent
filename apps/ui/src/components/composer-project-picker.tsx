@@ -57,15 +57,27 @@ function ProjectPicker({ runtimeKey, selected, blocked }: { runtimeKey: string; 
   });
 
   const choose = (path: string | null) => setRuntimePendingWorkFolder(runtimeKey, path);
-  const browse = async () => {
+  // Izin memakai jalur yang sama dengan Settings › Access (satu dialog Windows).
+  const allow = (path: string) => grantFolder({ kind: "allowed", path, access: "readwrite" });
+  const apply = async (getPath: () => Promise<string | null>) => {
     try {
-      const path = await desktop!.pickFolder(selected ?? undefined);
-      // Izin memakai jalur yang sama dengan Settings › Access (satu dialog Windows).
-      if (path && (await grantFolder({ kind: "allowed", path, access: "readwrite" }))) choose(path);
+      const path = await getPath();
+      if (path) choose(path);
     } catch (error) {
       notify.error("Could not use that folder.", { cause: error });
     }
   };
+  const browse = () =>
+    apply(async () => {
+      const path = await desktop!.pickFolder(selected ?? undefined);
+      return path && (await allow(path)) ? path : null;
+    });
+  // Folder Recent bisa hanya pernah dikonfirmasi untuk satu percakapan (38.2n): minta izin Access bila server memintanya.
+  const pickRecent = (path: string) =>
+    apply(async () => {
+      const check = await apiJson<{ needs_confirmation: boolean }>("/api/permissions/folders/prepare", { method: "POST", json: { path, access: "readwrite", kind: "allowed" } });
+      return !check.needs_confirmation || (await allow(path)) ? path : null;
+    });
 
   const folders = recent.data?.folders ?? [];
   const needle = query.trim().toLowerCase();
@@ -78,7 +90,7 @@ function ProjectPicker({ runtimeKey, selected, blocked }: { runtimeKey: string; 
       icon: Folder,
       disabled: folder.missing,
       selected: folder.path === selected,
-      run: () => choose(folder.path === selected ? null : folder.path),
+      run: () => (folder.path === selected ? choose(null) : void pickRecent(folder.path)),
     }));
   const actions: Option[] = [
     ...(desktop?.pickFolder ? [{ id: "choose", label: "Choose folder…", icon: FolderPlus, run: () => void browse() }] : []),

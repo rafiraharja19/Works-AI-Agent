@@ -29,7 +29,7 @@ beforeEach(() => {
   });
   resetWorkspaceStore(createDefaultWorkspaceLayout({ initialTab: { id: "tab-1", kind: "chat", title: "New chat" } }));
   startNewConversation();
-  stubBackend({ "GET /api/work-folders/recent": RECENT });
+  stubBackend({ "GET /api/work-folders/recent": RECENT, "POST /api/permissions/folders/prepare": { needs_confirmation: false } });
 });
 afterEach(() => {
   cleanup();
@@ -110,6 +110,20 @@ describe("project picker (38.2m)", () => {
     await waitFor(() => expect(pending()).toBe("D:\\Projects\\Baru"));
   });
 
+  it("asks for Access before using a recent folder that is not allowed yet", async () => {
+    stubBackend({ "GET /api/work-folders/recent": RECENT, "POST /api/permissions/folders/prepare": { needs_confirmation: true } });
+    const grantFolder = vi.fn().mockResolvedValueOnce({ cancelled: true }).mockResolvedValue({ ok: true });
+    (window as { works?: unknown }).works = { token: "t", desktop: { grantFolder } };
+    renderWithApp(<ChatLandingState />);
+    await openMenu();
+    fireEvent.click(screen.getByRole("option", { name: /Toko/ }));
+    await waitFor(() => expect(grantFolder).toHaveBeenCalledWith({ kind: "allowed", path: "D:\\Projects\\Toko", access: "readwrite" }));
+    expect(pending()).toBeNull();
+    await openMenu();
+    fireEvent.click(screen.getByRole("option", { name: /Toko/ }));
+    await waitFor(() => expect(pending()).toBe("D:\\Projects\\Toko"));
+  });
+
   it("keeps the choice per pane", async () => {
     renderWithApp(
       <>
@@ -120,7 +134,7 @@ describe("project picker (38.2m)", () => {
     const [first] = await screen.findAllByRole("button", { name: "Select project" });
     fireEvent.click(first!);
     fireEvent.click(await screen.findByRole("option", { name: /Toko/ }));
-    expect(getConversationRuntime("draft:a").pendingWorkFolder).toBe("D:\\Projects\\Toko");
+    await waitFor(() => expect(getConversationRuntime("draft:a").pendingWorkFolder).toBe("D:\\Projects\\Toko"));
     expect(getConversationRuntime("draft:b").pendingWorkFolder).toBeNull();
   });
 
@@ -157,6 +171,7 @@ describe("project picker (38.2m)", () => {
     const view = renderWithApp(<ChatLandingState />);
     await openMenu();
     fireEvent.click(screen.getByRole("option", { name: /Toko/ }));
+    await waitFor(() => expect(pending()).toBe("D:\\Projects\\Toko"));
     await sendChatMessage({ text: "buat laporan", userName: "u", errorText: "x" });
     expect(calls[0]!.get("work_folder")).toBe("D:\\Projects\\Toko");
     const runtime = getConversationRuntime(getActiveRuntimeKey());

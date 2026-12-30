@@ -7,7 +7,14 @@
 
 ## 38.2m (UI)
 
-- **Branch:** `composer-new-chat`. Kode selesai; menunggu 38.2n (#1239) digabung untuk uji Electron backend sungguhan.
+- **Branch:** `composer-new-chat`. 38.2n (#1239) sudah digabung; diuji dengan backend sungguhan.
 - **Isi:** bentuk composer (radius 28, kontrol 36 px), New chat selalu terbuka, `composer-project-picker.tsx`, `pendingWorkFolder` per pane, `work_folder` pada giliran pertama.
 - **Bukti:** Vitest terfokus, lint, typecheck, build lulus. Skrip `apps/desktop/test/38-2m-composer-interaksi.mjs`.
-- **Langkah berikut:** merge `origin/main`, jalankan skrip Electron, persetujuan gambar oleh pemilik, PR.
+- **Folder Recent di luar Settings › Access:** saat dipilih, UI bertanya ke `folders/prepare`; bila perlu konfirmasi, folder ditambahkan lewat dialog Windows yang sama.
+- **Langkah berikut:** persetujuan gambar oleh pemilik, lalu merge PR.
+
+## 38.2n 🔒 (branch `folder-chat-baru`)
+
+- Selesai: field `work_folder` pada `POST /api/chat/stream` (hanya percakapan baru, hanya desktop; diabaikan untuk incognito dan Bot) dan `GET /api/work-folders/recent`. PR menunggu persetujuan pemilik; jangan merge tanpa itu.
+- Untuk 38.2m: folder di daftar terakhir yang hanya pernah dikonfirmasi lewat kartu Environment (tidak masuk Settings › Access) ditolak 403 `folder_confirmation_required`; UI menambahkannya lewat jalur Settings › Access yang ada lalu mengirim ulang.
+- Uji: `services/agent/test_work_folder_new_chat.py`.
