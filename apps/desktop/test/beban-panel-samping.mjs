@@ -288,7 +288,9 @@ try {
           seed(icons, working);
           await reload();
           if (round === 1 && name === "ikon-3") await environment();
-          for (const [fade, css] of [["", ""], [" tanpa-fade", TANPA_FADE]]) {
+          const variants = [["", ""]];
+          if (await ev(`!!document.querySelector(".scroll-fade")`)) variants.push([" tanpa-fade", TANPA_FADE]);
+          for (const [fade, css] of variants) {
             await inject(css);
             await record(`${label}${fade} ${name}`, round);
             if (round === 1) report.trace[`${label}${fade} ${name}`] = await trace();
