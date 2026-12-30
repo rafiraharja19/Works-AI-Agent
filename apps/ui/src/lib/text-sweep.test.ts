@@ -31,6 +31,7 @@ export const EXCEPTIONS: { file: RegExp; text: RegExp; why: string }[] = [
   { file: /^components\/sidebar-preview-sections\.tsx$/, text: /^Boss Video$/, why: "Nama Bot contoh di pratinjau sidebar (mockup-sidebar-kustom)" },
   { file: /^components\/knowledge\/popular-mcps\.tsx$/, text: /^(Google Workspace|Model Context Protocol)$/, why: "Nama produk dan organisasi pembuat di kartu Popular MCPs (38.3)" },
   { file: /^components\/settings\/sidebar-section\.tsx$/, text: /^Compact$/, why: "Nama ukuran sidebar (mockup-sidebar-kustom, disetujui pemilik), bukan istilah meringkas percakapan" },
+  { file: /^components\/settings\/storage-(section|tree)\.tsx$/, text: /^(Compact|Compact the database\?|Compacting the database\. Works is paused until this finishes\.)$/, why: "Memadatkan basis data (mockup-storage.html, disetujui pemilik; kalimat jeda dari koordinator), bukan istilah meringkas percakapan" },
   { file: /^lib\/team-size\.ts$/, text: /^Compact$/, why: "Nama titik awal ukuran Team dan Bot (mockup-pengaturan-ukuran-panel, disetujui pemilik), bukan istilah meringkas percakapan" },
 ];
 
