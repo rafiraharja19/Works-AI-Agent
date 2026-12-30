@@ -1473,62 +1473,17 @@ button:not(:disabled):active {
 /* Windows Contrast themes mengganti warna penulis. State dipertegas dengan
  * garis sehingga tidak bergantung pada background, termasuk switch, ask,
  * chip, dan tab. Ikon interaktif mewarisi warna teks sistem. */
-/* 38.2v PERCOBAAN (sementara): <html data-swap="a|b"> menukar warna panel samping dan halaman; "b" juga kanvas chat dan bilah tab.
-   Tema tasku-light (kedua warnanya sama) dan kontras tinggi tidak ditukar. Tahap 2 memasang pilihan pemilik lalu menghapus atribut ini. */
+/* AppSidebar tema gelap (pemilik 2026-12-30): #0a0a0a di semua halaman (terbuka, rail, overlay, pratinjau). Token sendiri, dipetakan ke
+   --shell* hanya di dalam panelnya, jadi sidebar Settings tetap #2a2a2a. Terang, tasku-light, dan kontras tinggi tidak ikut. */
 @media not all and (prefers-contrast: more) {
-  :root[data-swap][data-theme="light"]:not([data-contrast="more"]) {
-    --shell: #ffffff;
-    --grouped-bg: #f5f5f5;
-  }
-  :root[data-swap][data-theme="light"]:not([data-contrast="more"]) .bg-grouped {
-    --bg-elev-2: #eaeaea;
-    --surface-fill: #eeeeee;
-    --status-pro-text: #7f3a9e;
-    --border-emphasis: #8a8a8f;
-    --ctl-line: #8a8a8f;
-  }
-  /* A: kanvas chat tetap putih, jadi kartu Session rail tetap abu agar terbedakan. */
-  :root[data-swap="a"][data-theme="light"]:not([data-contrast="more"]) [data-rail-slot] {
-    --chat-surface: #f5f5f5;
-  }
-  :root[data-swap="b"][data-theme="light"]:not([data-contrast="more"]) {
-    --chat-bg: #f5f5f5;
-  }
-  :root[data-swap="b"][data-theme="light"]:not([data-contrast="more"]) :is(.bg-chat-bg, .workspace-tab-bar) {
-    --bg-elev-2: #eaeaea;
-    --surface-fill: #eeeeee;
-    --status-pro-text: #7f3a9e;
-    --code-inline-bg: #eaeaea;
-    --ctl-line: #8a8a8f;
-    --border-emphasis: #8a8a8f;
-  }
-
-  /* Gelap: kartu dan composer tetap (lebih gelap dari latar #2a2a2a), jadi teks status tidak perlu warna baru. */
-  :root[data-swap]:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) {
-    --shell: #0a0a0a;
-    --shell-hover: #1a1a1a;
-    --shell-selected: #262626;
-    --grouped-bg: #2a2a2a;
-  }
-  :root[data-swap]:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) .bg-grouped {
-    --bg-elev-2: #202020;
-    --surface-fill: #202020;
-  }
-  :root[data-swap="b"]:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) {
-    --chat-bg: #2a2a2a;
-  }
-  :root[data-swap="b"]:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) :is(.bg-chat-bg, .workspace-tab-bar) {
-    --bg-elev-2: #202020;
-    --surface-fill: #202020;
-  }
-
-  /* Bilah halaman dan bilah tab mengikuti warna latar di bawahnya. */
-  :root[data-swap]:not([data-theme="tasku-light"], [data-contrast="more"]) .app-toolbar {
-    --bg: var(--grouped-bg);
-  }
-  :root[data-swap="b"]:not([data-theme="tasku-light"], [data-contrast="more"]) .workspace-tab-bar {
-    --bg: var(--chat-bg);
-    --status-row: var(--chat-bg);
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) .app-sidebar-surface {
+    --app-sidebar: #0a0a0a;
+    --app-sidebar-hover: #1a1a1a;
+    --app-sidebar-selected: #262626;
+    --shell: var(--app-sidebar);
+    --shell-hover: var(--app-sidebar-hover);
+    --shell-selected: var(--app-sidebar-selected);
+    --border: var(--border-strong); /* garis batas tetap terlihat di halaman yang sewarna */
   }
 }
 

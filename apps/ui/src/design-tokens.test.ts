@@ -486,6 +486,33 @@ describe("Tasku light", () => {
   });
 });
 
+/** 38.2v (pemilik 2026-12-30): hanya tema gelap biasa yang memberi AppSidebar warna sendiri; `--shell` tema lain dan sidebar Settings tetap. */
+describe("warna AppSidebar (works-design.md §2)", () => {
+  const rule = () =>
+    block(/@media not all and \(prefers-contrast: more\)\s*\{\s*:root:not\(\[data-theme="light"\], \[data-theme="tasku-light"\], \[data-contrast="more"\]\) \.app-sidebar-surface\s*\{([^}]*)\}/);
+
+  it("gelap: #0a0a0a, teks >= 4,5:1 dan kontrol >= 3:1 di atasnya", () => {
+    const side = rule();
+    expect(side["--app-sidebar"]).toBe("#0a0a0a");
+    const scoped = { ...dark, ...side };
+    for (const bg of ["--shell", "--shell-hover", "--shell-selected"]) {
+      for (const fg of ["--fg", "--muted"]) expect(contrast(scoped, fg, bg), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const fg of ["--ctl-line", "--border-emphasis"]) expect(contrast(scoped, fg, "--shell"), fg).toBeGreaterThanOrEqual(3);
+    for (const bg of ["--shell-hover", "--shell-selected"]) expect(resolve(scoped, bg), bg).not.toBe(resolve(scoped, "--shell"));
+    expect(side["--border"]).toBe("var(--border-strong)");
+  });
+
+  it("terang, tasku-light, dan --shell sidebar Settings tidak berubah", () => {
+    expect([light["--shell"], light["--shell-hover"], light["--shell-selected"]]).toEqual(["#f5f5f5", "#efefef", "#eaeaea"]);
+    expect([taskuLight["--shell"], taskuLight["--shell-hover"], taskuLight["--shell-selected"]]).toEqual(["#f3ecdc", "#ece3cd", "#e9dfc8"]);
+    expect([dark["--shell"], dark["--shell-hover"], dark["--shell-selected"]]).toEqual(["#2a2a2a", "#303030", "#353535"]);
+    expect(css).not.toContain("data-swap");
+    const settings = readFileSync(new URL("./routes/settings.tsx", import.meta.url), "utf8");
+    expect(settings).not.toContain("app-sidebar-surface");
+  });
+});
+
 /** Fase 28.1: palet tema gelap Orca Dark & matriks kontras WCAG 2.x (docs/design/works-design.md §2.1). */
 describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
   const DARK_SURFACES = ["--bg", "--bg-elev", "--bg-elev-2", "--pop-hl", "--selected"] as const;

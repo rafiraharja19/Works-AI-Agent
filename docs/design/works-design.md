@@ -38,9 +38,10 @@ Latar dan kontras mengikuti pola Orca, disetujui pemilik 2026-12-23 ([mockup-kon
 | `--grouped-bg` | `#ffffff` | `#0a0a0a` | Latar halaman Settings dan halaman berkartu |
 | `--grouped-card` | `#ffffff` | `#171717` | Kartu di atas `--grouped-bg` |
 | `--selected` | `#eaeaea` | `#353535` | Baris terpilih |
-| `--shell` | `#f5f5f5` | `#2a2a2a` | Sidebar kiri, sidebar Settings, kotak jawaban di jendela Activity; di tema terang juga latar kartu Session rail (K4) |
+| `--shell` | `#f5f5f5` | `#2a2a2a` | Sidebar kiri (kecuali gelap, lihat `--app-sidebar`), sidebar Settings, kotak jawaban di jendela Activity; di tema terang juga latar kartu Session rail (K4) |
 | `--shell-hover` | `#efefef` | `#303030` | Baris sidebar saat disorot |
 | `--shell-selected` | `#eaeaea` | `#353535` | Baris sidebar aktif, badge di sidebar |
+| `--app-sidebar` / `-hover` / `-selected` | = `--shell*` | `#0a0a0a` / `#1a1a1a` / `#262626` | Panel samping aplikasi saja (terbuka, rail, overlay sempit, pratinjau Settings › Sidebar), di semua halaman; dipetakan ke `--shell*` di dalam panel. Garis di panel gelap memakai `--border-strong`. Sidebar Settings, tasku-light, dan kontras tinggi tidak ikut (pemilik 2026-12-30, 38.2v) |
 | `--chat-bg` | `#ffffff` | `#151515` | Kanvas percakapan |
 | `--chat-fg` | `#272727` | `#d6d6d6` | Teks percakapan |
 | `--chat-surface` | `#ffffff` | `#1e1e1e` | Composer dan kartu di dalam percakapan (K3) |
@@ -924,3 +925,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-30 | 38.2a: perintah di composer menjadi chip (ikon + nama) hanya di posisi yang dijalankan parser sekarang; mode yang dipilih dari menu menyisakan spasi supaya ikut menjadi chip | Rencana composer-slash-chip disetujui pemilik 2026-12-24; `mockup-composer-slash-chip.html` | Menu, gabungan, dan urutan kirim menyusul di 38.2b; chip pesan terkirim di 38.2c |
 | 2026-12-30 | 38.2a: chip perintah ditipiskan dari 24 px menjadi 20 px (ikon 13 px, huruf 14 px) | Permintaan pemilik 2026-12-30 setelah melihat gambar PR #1254 | Menggantikan tinggi 24 px mockup; tinggi baris kotak pesan tidak berubah |
 | 2026-12-30 | 36.5 **Activity insights**: satu baris di Usage & budget (sesudah tabel model/alat) membuka halaman sendiri (N-1, jejak `Usage & budget › Activity insights`); periode bawaan 30 hari; batang harian dengan tabel padanan, batang jam dan asal dengan angka tertulis, tabel Bot/Team dan hasil; tanpa biaya, token, atau jumlah persetujuan; "Open Activity" membuka jendela Activity di Chat | Keputusan pemilik 2026-12-30 (susunan B); [mockup](mockup-statistik-aktivitas.html), [rencana](rencana-statistik-aktivitas.md) | Pane tetap pendek; nama dibedakan dari jendela Activity |
+| 2026-12-30 | 38.2v: hanya di tema gelap, panel samping aplikasi (AppSidebar: terbuka, rail, overlay) memakai `#0a0a0a`; sidebar Settings tetap `#2a2a2a`; warna area chat dan halaman tidak berubah; terang, tasku-light, dan kontras tinggi tidak berubah | Keputusan pemilik 2026-12-30 setelah melihat percobaan tukar warna (`docs/design/screenshots/tukar-warna-panel/`) | Token khusus `--app-sidebar*` pada kelas `.app-sidebar-surface`; `--shell` tidak diubah. Dijaga `design-tokens.test.ts` |

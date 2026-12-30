@@ -473,7 +473,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
         aria-label="Main navigation"
         tabIndex={-1}
         data-sidebar-row={layout.row}
-        className="fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col gap-0.5 border-r-[0.5px] border-border bg-shell px-2 py-2.5 shadow-(--shadow-window)"
+        className="app-sidebar-surface fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col gap-0.5 border-r-[0.5px] border-border bg-shell px-2 py-2.5 shadow-(--shadow-window)"
       >
         <div className={cn("flex items-center", layout.logo === false ? "justify-end" : "justify-between", "px-2.5")}>
           {layout.logo === false ? null : <SidebarLogo />}
@@ -537,7 +537,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
         data-sidebar-mode={collapsed ? "hidden" : mode}
         data-sidebar-row={layout.row}
         className={cn(
-          "relative hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-shell px-2 py-2.5",
+          "app-sidebar-surface relative hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-shell px-2 py-2.5",
           !dragging && "transition-[width] duration-(--duration-base) ease-(--ease-standard)",
           rail && "w-16",
           !collapsed && "min-[900px]:flex",
@@ -605,7 +605,7 @@ export function SidebarPreview({ layout, rail, width }: { layout: SidebarLayout;
       aria-label="Sidebar preview"
       tabIndex={0}
       style={{ width: rail ? 64 : width }}
-      className="h-147.5 max-h-[70vh] max-w-full overflow-y-auto rounded-card border border-border bg-shell @3xl:max-h-[calc(100vh-9rem)]"
+      className="app-sidebar-surface h-147.5 max-h-[70vh] max-w-full overflow-y-auto rounded-card border border-border bg-shell @3xl:max-h-[calc(100vh-9rem)]"
     >
       <div
         data-testid="sidebar-preview"
