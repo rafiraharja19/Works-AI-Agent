@@ -34,7 +34,17 @@ export function StatusIcon({ state, count = 1, budget, size = "row", still, clas
       data-status={state}
       className={cn("status-icon", `status-icon--${state}`, `status-icon--${size}`, still && "status-icon--still", className)}
     >
-      {Icon ? <Icon aria-hidden="true" /> : <span aria-hidden="true" className={state === "working" ? "status-icon__ring" : "status-icon__dot"} />}
+      {Icon ? (
+        <Icon aria-hidden="true" />
+      ) : state === "working" ? (
+        <span aria-hidden="true" className="status-icon__bars">
+          <span />
+          <span />
+          <span />
+        </span>
+      ) : (
+        <span aria-hidden="true" className="status-icon__dot" />
+      )}
     </span>
   );
 }

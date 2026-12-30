@@ -22,15 +22,25 @@ describe("StatusIcon (36.0h)", () => {
     expect(el.querySelector("svg")?.getAttribute("class")).toContain(iconClass);
   });
 
-  it("working: cincin Orca hijau, berputar 12 langkah per detik, penuh dan diam saat gerak dikurangi", () => {
+  it("working: tiga garis tebal bergeser bergantian, hanya transform, warna teks sukses", () => {
     render(<StatusIcon state="working" />);
     const el = screen.getByRole("img", { name: "Working" });
     expect(el.querySelector("svg")).toBeNull();
-    expect(el.querySelector(".status-icon__ring")?.getAttribute("aria-hidden")).toBe("true");
+    const bars = el.querySelector(".status-icon__bars");
+    expect(bars?.getAttribute("aria-hidden")).toBe("true");
+    expect(bars?.children).toHaveLength(3);
     expect(css).toMatch(/\.status-icon--working \{\s*color: var\(--status-success-text\);/);
-    expect(css).toContain("animation: status-spin var(--duration-status-spin) steps(12, end) infinite;");
-    expect(css).toContain("color-mix(in srgb, currentColor 25%, transparent)");
-    expect(css.match(/\.status-icon__ring \{\s*border-color: currentColor;/g)).toHaveLength(2);
+    expect(css).toMatch(/\.status-icon__bars > span \{[^}]*left: 15%;\s*width: 70%;\s*height: 17%;/);
+    expect(css).toContain("animation: status-slide var(--duration-status-working) var(--ease-linear) infinite;");
+    expect(css).toContain("--duration-status-working: 900ms");
+    expect(css).not.toMatch(/status-icon__ring|status-spin/);
+  });
+
+  it("working saat gerak dikurangi: diam, garis tengah ke kiri dan bawah ke kanan", () => {
+    for (const root of ['\\[data-motion="reduced"\\]', ':not\\(\\[data-motion="full"\\]\\)']) {
+      expect(css).toMatch(new RegExp(`:root${root} \\.status-icon__bars > span:nth-child\\(2\\) \\{\\s*transform: translateX\\(-21%\\);`));
+      expect(css).toMatch(new RegExp(`:root${root} \\.status-icon__bars > span:nth-child\\(3\\) \\{\\s*transform: translateX\\(21%\\);`));
+    }
   });
 
   it("working di lencana avatar memakai --status-success yang lebih cerah", () => {
@@ -76,7 +86,7 @@ describe("StatusIcon (36.0h)", () => {
 
   it("gerak: token durasi, hanya transform, diam saat gerak dikurangi", () => {
     expect(css).toContain("--duration-status-attention: 2400ms");
-    for (const name of ["status-hop", "status-tilt", "status-shake", "status-beat"]) {
+    for (const name of ["status-hop", "status-tilt", "status-shake", "status-beat", "status-slide"]) {
       const frames = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
       expect(frames).toContain("transform");
       expect(frames).not.toMatch(/opacity|box-shadow|width|height/);

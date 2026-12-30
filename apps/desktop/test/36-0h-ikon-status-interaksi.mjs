@@ -263,7 +263,7 @@ print(json.dumps(general))
       open.filter((i) => i.size !== "row"));
     const motion = Object.fromEntries(open.filter((i) => !i.still).map((i) => [i.state, i.anim]));
     check(`${suffix}: tiap keadaan punya geraknya`,
-      motion.approval === "status-hop" && motion.question === "status-tilt" && motion.failed === "status-shake" && motion.unread === "status-beat" && motion.working === "status-spin", motion);
+      motion.approval === "status-hop" && motion.question === "status-tilt" && motion.failed === "status-shake" && motion.unread === "status-beat" && motion.working === "status-slide", motion);
     await shot(`02-buka-${suffix}`);
     await shot(`k2-bot-${suffix}`, "[data-team-row], [data-team-bots]");
 
