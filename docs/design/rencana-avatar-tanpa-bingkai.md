@@ -53,10 +53,20 @@ Uji yang wajib: templat tanpa gradasi dan tanpa `rounded-full` di keenam tempat;
 
 ## 6. Di luar cakupan
 
-- Avatar bergerak, avatar subagen (`SubagentAvatar`), dan foto di kartu usulan bot yang memang hanya memakai inisial.
+- ~~Avatar bergerak~~ (dicabut 2026-12-30, lihat §8), avatar subagen (`SubagentAvatar`), dan foto di kartu usulan bot yang memang hanya memakai inisial.
 - Mengganti avatar pada templat Team bawaan (`bot_templates/catalog.py`).
 
 ## 7. Batas pemeriksaan
 
 - Gambar diperiksa mata pada 24, 36, dan 180 px di latar terang dan gelap. Mockup dilihat di Chrome pada lebar 1180 px (versi pertama terang dan gelap, revisi avatar terang); uji interaksi jsdom 16 lulus, 0 gagal.
 - Belum diperiksa di aplikasi Works. Itu tugas worker 35.6g.
+
+## 8. 35.6h — Empat puluh avatar bergerak (permintaan pemilik 2026-12-30)
+
+"Ganti avatar dan GIF yang sudah ada dengan ini." Foto dan GIF unggahan pengguna tidak disentuh.
+
+- 40 avatar animasi (sumber 512 px, 48 bingkai, 2,4 detik; disimpan 24 bingkai 100 ms) menggantikan 30 avatar templat. `scripts/build-bot-avatars.py` membuat WebP animasi 80 px (daftar, rail) dan 128 px (pemilih, layar Bot) serta satu gambar diam 128 px; folder sekitar 5 MB atau kurang.
+- Tanpa migrasi: `manifest.json` mencatat `legacy` per avatar, sehingga ke-30 id lama tetap tampil (nama sama; panda→Bear, clover→Flower, sprout→Leaf, mochi→Pebble, blue→Hex, jelly→Wisp, cat→Biscuit, bunny→Heart). Backend sudah menerima id apa pun yang berpola `bot-avatar-NN-nama`.
+- Gerak diputar di semua tempat avatar templat tampil. Reduce motion (`data-motion` atau `prefers-reduced-motion`) dan jendela tersembunyi menampilkan gambar diam, langsung saat berubah (TB-15 tetap berlaku). Saat dimuat atau gagal: gambar diam, lalu inisial.
+- Di pemilih (40 ubin) hanya ubin yang ditunjuk, difokuskan, atau terpilih yang bergerak: saat semua ubin berputar, pemilih terbuka menambah sekitar 49% satu inti (ubinnya sendiri sekitar 16%). Angka lengkap ada di [status](../status/avatar-tanpa-bingkai.md).
+
