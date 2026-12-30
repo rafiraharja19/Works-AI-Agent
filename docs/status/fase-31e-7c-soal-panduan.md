@@ -236,3 +236,13 @@ Yang masih terlewat (contoh): `process` tidak dimuat pada kedua pesan yang teruk
 - Pembungkus dan catatan mentah (di luar repo): `C:/Users/user/.works-test/fase-31e-7d-hasil/` (`drive.sh`, `run_guides.py`, `report.py`, `kode-sebelum/`). Menjalankan lagi dengan folder keluaran yang sama melewati pesan yang sudah terukur.
 
 Keterbatasan: pesan `score2` dan perbaikan ditulis agen yang sama, sesudah membaca catatan hasil 31e.7c. Tidak ada penyetelan sesudah melihat hasil `score2`.
+
+## 31e.7d: uji model menengah `gemini-3.6-flash` (disetujui pemilik)
+
+Ditulis sebelum panggilan model pertama. Aturan, soal (`score2`, 120 pesan) dan kode sama dengan `fd179de46`; tidak ada penyetelan sesudah melihat hasil.
+
+- Batas baru, terpisah dari US$0,70: US$2,16 atau 150 panggilan, folder keluaran sendiri. Panggilan gagal ikut dihitung. Token thinking ikut dihitung sebagai token keluaran (pembungkus di luar repo; alat bawaan hanya menghitung `candidates_token_count`).
+- Urutan pesan: urutan acak berlapis seed `20261230` di atas, supaya hasil sebagian tetap seimbang. Jeda minimal 5,5 detik.
+- Ambang model tingkat ini (baris rencana 31e.7): dimuat >= 95%, pesan biasa membuka <= 2%. Dilaporkan juga "tertangani", biaya, token thinking, dan untuk tiap panduan terlewat apakah 3.5 dan 3.1 juga melewatkannya pada pesan yang sama.
+- Lintasan "sebelum" dan sisa pesan 3.1 tidak dijalankan.
+- Satu 429 kuota harian menghentikan lintasan tanpa mencoba kunci lain.
