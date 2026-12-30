@@ -277,6 +277,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
     return await asyncio.to_thread(work)
 
 
+@router.get("/api/work-folders/recent")
+async def recent_work_folders() -> dict:
+    """Pilihan "Select project" di chat baru (38.2n). Desktop saja: tidak ada di ``remote_access.ALLOWED``."""
+    return {"folders": await asyncio.to_thread(chat_data.recent_work_folders)}
+
+
 @router.put("/api/conversations/{conversation_id}/work-folder")
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:

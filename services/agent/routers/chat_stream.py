@@ -38,6 +38,7 @@ async def chat_stream(
     side_history: str = Form(default=None),
     model: str = Form(default=None),
     web_origin: str = Form(default=None),
+    work_folder: str = Form(default=None),
     x_response_protocol: Optional[str] = Header(default=None),
 ) -> StreamingResponse:
     """
@@ -51,6 +52,8 @@ async def chat_stream(
 
     `side_chat_of=<conversation_id>` (Phase 303, /btw): giliran sampingan TANPA penulisan apa pun. Konteks =
     percakapan itu sampai `side_anchor` (id jawaban asisten) + `side_history` (JSON [{role,text}] milik side chat).
+
+    `work_folder` (38.2n): folder kerja percakapan BARU, hanya dari desktop; diperiksa di server sebelum percakapan dibuat.
     """
 
     principal = principal_for(request)
@@ -89,6 +92,7 @@ async def chat_stream(
         side_anchor=side_anchor,
         side_history=side_history,
         model=model,
+        work_folder=work_folder if isinstance(work_folder, str) else None,
     ))
     preparation_ready: asyncio.Event = asyncio.Event()
     preparation.add_done_callback(lambda task: preparation_ready.set())

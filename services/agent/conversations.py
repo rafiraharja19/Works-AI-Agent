@@ -21,8 +21,9 @@ def get_or_create_conversation(
     *,
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
+    work_folder: Optional[str] = None,
 ) -> dict:
-    """Ambil percakapan milik user atau buat percakapan baru."""
+    """Ambil percakapan milik user atau buat percakapan baru. ``work_folder`` (38.2n) sudah harus lolos gerbang folder."""
 
     if conversation_id:
         fields = "id, running_summary, summary_upto, compact_upto, model_override, title, archived, team_id, bot_id, engine_id, engine_model"
@@ -48,7 +49,13 @@ def get_or_create_conversation(
         payload: dict[str, Any] = {"origin_channel": run_context.current_origin_channel(), "team_id": resolved_team}
         if resolved_bot is not None:
             payload["bot_id"] = resolved_bot
+        if work_folder:
+            payload["work_folder"] = work_folder  # satu baris dengan pembuatan: giliran pertama sudah berjalan di folder itu
         created = db.insert("conversations", payload)  # kanal & tim yang membuka percakapan (14b.B1b, 35.4)
+        if work_folder:
+            from store import audit
+
+            audit.record("work_folder", "admin", "executed", summary="folder kerja percakapan baru dipilih", detail={"path": work_folder}, conversation_id=created["id"], actor="user")
         try:
             import work_mode
 
