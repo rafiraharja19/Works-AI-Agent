@@ -56,9 +56,21 @@ def _is_local(model: str) -> bool:
 
 
 def _uses_local_model(conversation: dict) -> bool:
-    used = {row["model"] for row in db.rows("SELECT DISTINCT model FROM messages WHERE conversation_id = ?", (conversation["id"],))}
-    used.add(conversation.get("model_override"))
-    return any(_is_local(model) for model in used if model)
+    """``messages.model`` berisi nama yang dilaporkan server (biasanya ``remote_name``), bukan selalu ``model_id``.
+
+    Karena itu penyedia tiap panggilan (``usage_calls``) ikut diperiksa. Ragu = dianggap lokal.
+    """
+    cid = conversation["id"]
+    rows = db.rows(
+        "SELECT p.base_url FROM providers AS p WHERE p.id IN (SELECT provider_id FROM usage_calls WHERE conversation_id = :cid)"
+        " OR p.id IN (SELECT m.provider_id FROM provider_models AS m JOIN messages AS s ON s.model IN (m.model_id, m.remote_name)"
+        " WHERE s.conversation_id = :cid)",
+        {"cid": cid},
+    )
+    if any(model_catalog.is_local_provider(row["base_url"]) for row in rows):
+        return True
+    override = conversation.get("model_override")
+    return bool(override) and _is_local(override)
 
 
 def _card_waiting(answer: dict) -> bool:
@@ -169,7 +181,7 @@ def _plain(text: str) -> str:
 def clean(raw: Optional[str], user_messages: list[str]) -> Optional[str]:
     """Saringan §5 butir 4. Balasan model tidak dipercaya: ragu = buang."""
     text = (raw or "").strip()
-    if not text or any(unicodedata.category(char).startswith("C") for char in text):  # termasuk baris baru
+    if not text or any(unicodedata.category(char)[0] == "C" or unicodedata.category(char) in ("Zl", "Zp") for char in text):  # termasuk semua pemisah baris
         return None
     text = unicodedata.normalize("NFKC", text)
     if text.startswith(("{", "[", "`")):

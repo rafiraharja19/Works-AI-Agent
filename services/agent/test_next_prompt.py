@@ -19,7 +19,7 @@ import remote_access
 import request_context
 from routers import conversations as conversations_router
 from run_manager import manager as run_manager
-from store import app_settings, bot_teams, bots, db
+from store import app_settings, bot_teams, bots, db, usage_calls
 
 
 class Model:
@@ -175,6 +175,20 @@ class LocalModel(Case):
         last = self.add(cid, user, "assistant", "ya", final_status="done", model="cloud-main")
         self.assertBlocked(cid, last)
 
+    def test_saved_name_is_what_the_server_reports(self):
+        provider_router.upsert_model("ollama/llama", "local", "llama3.2")
+        self.assertBlocked(*self.chat(message={"model": "llama3.2"}))
+
+    def test_provider_recorded_for_the_call_counts(self):
+        cid, mid = self.chat(message={"model": "/models/llama-q4.gguf"})
+        request_context.begin_usage_context("chat", cid)
+        usage_calls.record(day="2026-12-30", provider_id="local", model_id="ollama/llama", input_tokens=1, output_tokens=1, cached=0, written=0, cost_usd=None)
+        self.assertBlocked(cid, mid)
+
+    def test_a_cloud_fast_model_is_judged_by_its_own_id(self):
+        provider_router.upsert_model("ollama/copy", "local", "cloud-light")
+        self.assertBlocked(*self.chat(message={"model": "local-main"}))
+
     def test_local_chat_with_local_fast_model(self):
         self.light("local-main")
         self.assertIsNotNone(self.ask(*self.chat(message={"model": "local-main"})))
@@ -212,7 +226,7 @@ class Filters(unittest.TestCase):
     USER = ["Please fix the login bug in this app"]
 
     def test_rejected(self):
-        for raw in (None, "", "  ", "NONE", "none.", "two\nlines", '{"text": "x"}', "[1]", "```run```", "/compact", '"/clear"', "／help", "**/x**",
+        for raw in (None, "", "  ", "NONE", "none.", "two\nlines", "two\u2028lines", "two\u2029lines", '{"text": "x"}', "[1]", "```run```", "/compact", '"/clear"', "／help", "**/x**",
                     "open https://evil.example/a", "go to www.evil.com", "visit evil.com now", "log in at evil.example/login", "word " * 21, "x" * 201,
                     "Please fix the login bug in this app!", "run the\u202etests", "send sk-proj-" + "a1B2" * 12,
                     "Tolong jelaskan yang itu lagi"):
