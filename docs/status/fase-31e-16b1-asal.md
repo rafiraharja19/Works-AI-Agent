@@ -70,21 +70,25 @@ menulis. Lakukan di chat baru. Yang tetap jalan hanya tindakan yang disetujui pe
 Aman di-merge dengan tindak lanjut; tidak ada temuan baru. Tidak ada route, secret, atau dependensi baru. Temuan lama (kartu dari email dijawab
 dari desktop membuka `owner_only`) ditutup oleh perubahan di atas. Tindak lanjut tidak memblokir ada di bagian berikut.
 
-## Belum ditutup (di luar daftar slice ini, keputusan pemilik)
+## Ditutup 31e.16b2 (disetujui pemilik 2026-12-30, cabang `fase-31e-16b2-sisa`, 🔒)
 
-1. Mesin CLI (`chat_pipeline/engine_turn.check_turn`) hanya melihat giliran sekarang: pesan desktop di percakapan email masih boleh memakai
-   mesin CLI, yang punya alat tulis dan jaringan sendiri di balik kartunya.
-2. Belajar otomatis (`chat_pipeline/turn/save.py`, `owner_turn`) juga hanya melihat giliran sekarang: giliran desktop di percakapan email
+1. Hasil `run_tool` disamarkan terhadap nilai secret yang diberikan ke alat itu (`secret_redaction.redact_values`, sama seperti skrip skill:
+   mentah, URL-encoded, base64, JSON-escaped), di semua asal: hasil (termasuk kunci dict dan angka), `tool_error`, stderr `tool_failed`, dan audit.
+   Penyamaran terjadi sebelum dipotong; potongan 300 karakter di dalam kontainer dipindah ke host.
+2. Mesin CLI (`engine_turn.check_turn`) menolak percakapan yang dimulai email atau webhook di semua giliran (`engine_others_conversation`).
+
+Batas yang tersisa:
+- Penyamaran hanya mengenali bentuk di atas. Alat yang sengaja mengubah nilai (dipecah, dibalik, hex) masih bisa mengembalikannya.
+- Berkas yang ditulis alat ke folder datanya (mount `rw`) tidak disamarkan. `run_tool` tidak mengembalikan berkas atau artefak.
+- Jalur skrip skill (`skill_sandbox.run_script`) memotong di 20.000 karakter SEBELUM menyamarkan, jadi awalan secret bisa tersisa di batas itu.
+  Tidak diubah di slice ini.
+
+## Belum ditutup (keputusan pemilik)
+
+1. Belajar otomatis (`chat_pipeline/turn/save.py`, `owner_turn`) hanya melihat giliran sekarang: giliran desktop di percakapan email
    masih bisa menghasilkan ingatan atau usulan dari pembelajaran sesudah giliran.
 
-## Tool hanya-baca yang memegang secret (tidak diubah)
+## Tool hanya-baca yang memegang secret
 
-`code_refusal` menilai jaringan dan akses tulis, bukan secret. Contoh: tool buatan `saldo` tanpa jaringan, mount `ro`, dengan env `API_KEY`,
-dan fungsinya mengembalikan isi yang memakai kunci itu. Hasil `run_tool` tidak disensor terhadap nilai secret (hasil skrip skill disensor).
-
-- Giliran email: hasilnya bisa masuk ke balasan email ke pengirim. Pemicu: alamat yang sudah dipasangkan dan lolos DKIM/DMARC, termasuk teks
-  pihak ketiga yang diteruskan atau dikutip di suratnya.
-- Giliran webhook: hasilnya masuk ke percakapan, riwayat, dan notifikasi desktop; pemanggil hanya menerima id run. Pemicu: siapa pun yang
-  memegang token hook, dan isi payload-nya.
-- Keduanya: `web_extract` berjalan tanpa kartu (tier baca), jadi isi yang disusupkan bisa meminta model menaruh hasil itu di URL ke host luar.
-  Ini satu-satunya jalur keluar ke pihak ketiga pada giliran webhook.
+`code_refusal` tetap tidak menilai secret: tool tanpa jaringan dan mount `ro` masih bisa dijalankan dari email dan webhook, dan isi yang
+dibaca dengan kuncinya bisa masuk ke balasan. Nilai kuncinya sendiri kini disamarkan (31e.16b2).
