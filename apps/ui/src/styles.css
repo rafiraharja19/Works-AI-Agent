@@ -1329,6 +1329,14 @@ svg.lucide {
 .sidebar-scroll::-webkit-scrollbar-thumb {
   border-width: 2px;
 }
+/* Di tema light `border-strong` (#e5e5e5) nyaris sewarna sidebar (#f5f5f5): garis 2 px tidak terlihat. */
+:root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+/* Chromium tidak mencocokkan `:not(:hover)` setelah pseudo-element scrollbar, jadi hover ditulis ulang. */
+:root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
+}
 /* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0. */
 @property --scroll-fade {
   syntax: "<length>";

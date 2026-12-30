@@ -21,6 +21,10 @@ describe("sidebar scroll areas (38.2l)", () => {
     expect(css).toMatch(/\.sidebar-scroll::-webkit-scrollbar-thumb \{\s*border-width: 2px;/);
   });
 
+  it("keeps the thumb visible on the light shell, where border-strong is nearly the background", () => {
+    expect(css).toMatch(/:root\[data-theme="light"\] \.sidebar-scroll::-webkit-scrollbar-thumb \{\s*background-color: color-mix\(in srgb, var\(--muted\) 50%, transparent\);/);
+  });
+
   it("marks every sidebar scroll area", () => {
     expect(read("components/app-sidebar.tsx")).toMatch(/data-sidebar-scroll=.*sidebar-scroll scroll-fade/);
     const teams = read("components/bots/team-list.tsx");
