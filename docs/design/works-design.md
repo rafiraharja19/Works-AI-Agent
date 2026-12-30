@@ -327,6 +327,7 @@ Judul halaman 24/600 dengan deskripsi 14 `--muted` hanya di halaman tingkat pert
 - Durasi: 150 ms untuk transform dan opacity, 250 ms untuk buka-tutup tinggi (accordion, panel).
 - Kurva: `cubic-bezier(.2,0,0,1)` (`--ease-standard`).
 - Spinner 14 px, 0,8–1 s linear. Ikon status yang butuh perhatian bersiklus 2,4 s (`--duration-status-attention`), geser garis "bekerja" 0,9 s (`--duration-status-working`, `--ease-linear`); hanya `transform` (§9 "Ikon status").
+- Animasi yang berjalan terus: `transform`/`opacity` dipasang pada elemen HTML, bukan pada `<svg>` (bungkus dengan `<span>`). Transform pada `<svg>` tidak di-composite, jadi membebani main thread tiap frame walau aplikasi diam.
 - `prefers-reduced-motion: reduce` mematikan semua animasi dan transisi.
 
 ## 6. Ikon
