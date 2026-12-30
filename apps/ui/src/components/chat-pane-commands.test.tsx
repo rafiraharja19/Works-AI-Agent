@@ -70,7 +70,10 @@ async function setup(tabId: string, conversationId: string | undefined, routes: 
   return { calls, submit, written, shown, runtime: () => getConversationRuntime(conversationId ?? draftRuntimeKey(tabId)) };
 }
 
-const applied = (names: string) => `Already applied: ${names}. Nothing after that was sent.`;
+const applied = (names: string) => `Already applied: ${names}. Your message was not sent.`;
+// Satu toast per kegagalan: sebab (beserta kodenya) dulu, lalu yang sudah diterapkan. Pemuatan awal tiruan bisa memunculkan toast lain.
+const failures = () => notifyError.mock.calls.filter(([text]) => /could not|not found|not available|applied|not sent/i.test(String(text)));
+const one = (text: string) => [[text, expect.objectContaining({ code: "" })]];
 
 describe("New chat: setelan disimpan sebagai pilihan tertunda", () => {
   it("mode dan model tanpa teks tidak membuat percakapan", async () => {
@@ -85,7 +88,7 @@ describe("New chat: setelan disimpan sebagai pilihan tertunda", () => {
   it("model tidak dikenal: pesan tidak terkirim, isi kembali", async () => {
     const view = await setup("n2", undefined);
     view.submit("/plan /model nope hello");
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(applied("Plan mode")));
+    await waitFor(() => expect(failures()).toEqual([[`That model is not available. Type /model to see the list. ${applied("Plan mode")}`]]));
     expect(view.written()).toEqual([]);
     expect(view.shown()).toContain("hello");
   });
@@ -122,9 +125,23 @@ describe("chat tersimpan: langkah gagal menghentikan urutan", () => {
   it("model gagal: pesan tidak jalan, mode disebut", async () => {
     const view = await setup("s2", "c-model", { "PUT /api/conversations/c-model/mode": { mode: "plan" } });
     view.submit("/plan /model gemini-flash hello");
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(applied("Plan mode")));
+    await waitFor(() => expect(view.shown()).toContain("hello"));
+    expect(failures()).toEqual(one(`Could not change the model (not_found). ${applied("Plan mode")}`));
     expect(sent(view)).toEqual([]);
-    expect(view.shown()).toContain("hello");
+  });
+
+  it("goal gagal sesudah mode dan model: satu toast menyebut sebab dan keduanya", async () => {
+    const view = await setup("s3", "c-both", { "PUT /api/conversations/c-both/mode": { mode: "plan" }, "PUT /api/conversations/c-both/model": { model: "gemini-flash", cache_reset: true } });
+    view.submit("/plan /model gemini-flash /goal ship");
+    await waitFor(() => expect(view.shown()).toContain("ship"));
+    expect(failures()).toEqual(one(`Not found (not_found). ${applied("Plan mode, model gemini-flash")}`));
+  });
+
+  it("tidak ada yang diterapkan: toast hanya berisi sebab, seperti sebelumnya", async () => {
+    const view = await setup("s4", "c-none");
+    view.submit("/model gemini-flash hello");
+    await waitFor(() => expect(view.shown()).toContain("hello"));
+    expect(failures()).toEqual([["Could not change the model.", { cause: expect.anything() }]]);
   });
 
   it.each([
@@ -134,6 +151,6 @@ describe("chat tersimpan: langkah gagal menghentikan urutan", () => {
   ])("%s gagal: isi kembali dan mode disebut", async (_, text, id) => {
     const view = await setup(`s-${id}`, id, { [`PUT /api/conversations/${id}/mode`]: { mode: "plan" } });
     view.submit(text);
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(applied("Plan mode")));
+    await waitFor(() => expect(failures()).toEqual(one(expect.stringContaining(applied("Plan mode")))));
   });
 });

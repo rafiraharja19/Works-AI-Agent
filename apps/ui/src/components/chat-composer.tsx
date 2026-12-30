@@ -251,19 +251,19 @@ export function ChatComposer({
   /** Phase 308: perintah slash `/btw` (membuka Side Chat); tanpa prop ini perintahnya tidak muncul. */
   onSideChat?: () => void;
   /** 15.3-c: perintah `/compact [fokus]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onCompact?: (focus?: string) => Promise<void | boolean>;
+  onCompact?: (focus?: string, applied?: string) => Promise<void | boolean>;
   /** 15.3-d: perintah `/model [nama]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onModel?: (arg?: string) => Promise<void | boolean>;
+  onModel?: (arg?: string, applied?: string) => Promise<void | boolean>;
   /** 14b.10a-2: id percakapan untuk pemilih model di bilah composer; `undefined` = pemilih tidak ditampilkan (incognito), `null` = belum ada percakapan (dinonaktifkan). */
   modelConversationId?: string | null;
   /** 14b.10a-R: id percakapan untuk pemilih mode Manual/Plan/Auto di baris kontrol; `undefined` = disembunyikan (incognito), `null` = percakapan baru. */
   modeConversationId?: string | null;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onLearn?: (source?: string) => Promise<void | boolean>;
+  onLearn?: (source?: string, applied?: string) => Promise<void | boolean>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onGoal?: (command: GoalCommand, skills?: string[]) => Promise<void | boolean>;
+  onGoal?: (command: GoalCommand, skills?: string[], applied?: string) => Promise<void | boolean>;
   /** 15.5-f: perintah `/bg <tugas>` (sesi latar); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
-  onBackground?: (instruction?: string, skills?: string[]) => Promise<void | boolean>;
+  onBackground?: (instruction?: string, skills?: string[], applied?: string) => Promise<void | boolean>;
   /** 18.6: perintah `/plan`, `/manual`, `/auto` (mode pengerjaan); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onMode?: (mode: WorkMode) => Promise<void | boolean>;
   /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
@@ -625,23 +625,24 @@ export function ChatComposer({
     setArtifactHint(false);
     setSlash(null);
     const applied: string[] = [];
-    // Satu langkah gagal: langkah berikutnya tidak jalan, isi kolom kembali, dan yang sudah diterapkan disebut.
+    // Satu langkah gagal: langkah berikutnya tidak jalan dan isi kolom kembali.
+    // Yang sudah diterapkan diserahkan ke penangan supaya disebut di toast sebabnya (satu toast).
     const fail = () => {
       updateInput(draft);
-      if (applied.length) notify.error(`Already applied: ${applied.join(", ")}. Nothing after that was sent.`);
       return false;
     };
+    const sofar = (): [string] | [] => (applied.length ? [applied.join(", ")] : []);
     if (mode && onMode) {
       if ((await onMode(mode)) === false) return fail();
       applied.push(`${MODE_LABEL[mode]} mode`);
     }
     if (modelArg && onModel) {
-      if ((await onModel(modelArg)) === false) return fail();
+      if ((await onModel(modelArg, ...sofar())) === false) return fail();
       applied.push(`model ${modelArg}`);
     }
     if (settings && !value) return true;
     const compact = onCompact ? parseCompactCommand(value) : null;
-    if (compact && onCompact) return (await onCompact(compact.focus)) === false ? fail() : true;
+    if (compact && onCompact) return (await onCompact(compact.focus, ...sofar())) === false ? fail() : true;
     // Hanya `/model` tanpa nama yang masih sampai di sini.
     const model = onModel ? parseModelCommand(value) : null;
     if (model && onModel) {
@@ -650,16 +651,16 @@ export function ChatComposer({
     }
     const bgCommand = onBackground ? parseBgCommand(value) : null;
     if (bgCommand && onBackground) {
-      const started = skills ? await onBackground(bgCommand.instruction, skills) : await onBackground(bgCommand.instruction);
+      const started = applied.length ? await onBackground(bgCommand.instruction, skills ?? undefined, ...sofar()) : skills ? await onBackground(bgCommand.instruction, skills) : await onBackground(bgCommand.instruction);
       return started === false ? fail() : true;
     }
     const goalCommand = onGoal ? parseGoalCommand(value) : null;
     if (goalCommand && onGoal) {
-      const saved = skills ? await onGoal(goalCommand, skills) : await onGoal(goalCommand);
+      const saved = applied.length ? await onGoal(goalCommand, skills ?? undefined, ...sofar()) : skills ? await onGoal(goalCommand, skills) : await onGoal(goalCommand);
       return saved === false ? fail() : true;
     }
     const learnCommand = onLearn ? parseLearnCommand(value) : null;
-    if (learnCommand && onLearn) return (await onLearn(learnCommand.source)) === false ? fail() : true;
+    if (learnCommand && onLearn) return (await onLearn(learnCommand.source, ...sofar())) === false ? fail() : true;
     const message = withPinNotes(value, attachments.map((attachment) => attachment.file));
     if (skills || applied.length) await onSend(message, { names: skills ?? [], draft, ...(applied.length && { applied: applied.join(", ") }) });
     else await onSend(message);

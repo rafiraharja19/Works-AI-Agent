@@ -191,21 +191,23 @@ describe("urutan kirim", () => {
     expect(notifyError).not.toHaveBeenCalled();
   });
 
-  it("gagal di model: pesan galat menyebut mode yang sudah diterapkan", async () => {
+  it("gagal di model: mode yang sudah diterapkan diserahkan ke penangan (satu toast, bukan dua)", async () => {
     const view = await setup({ onModel: vi.fn(async () => false) });
     type(view.editor, FULL);
     enter(view.editor);
     await waitFor(() => expect(view.value()).toBe(FULL));
     expect(view.order).toEqual(["mode plan"]);
-    expect(notifyError).toHaveBeenCalledWith("Already applied: Plan mode. Nothing after that was sent.");
+    expect(view.onModel).toHaveBeenCalledWith("claude-sonnet-x", "Plan mode");
+    expect(notifyError).not.toHaveBeenCalled();
   });
 
-  it("gagal di tugas: pesan galat menyebut mode dan model", async () => {
+  it("gagal di tugas: mode dan model diserahkan ke penangan", async () => {
     const view = await setup({ onGoal: vi.fn(async () => false) });
     type(view.editor, FULL);
     enter(view.editor);
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Already applied: Plan mode, model claude-sonnet-x. Nothing after that was sent."));
-    expect(view.value()).toBe(FULL);
+    await waitFor(() => expect(view.value()).toBe(FULL));
+    expect(view.onGoal).toHaveBeenCalledWith({ kind: "set", text: "ship it" }, undefined, "Plan mode, model claude-sonnet-x");
+    expect(notifyError).not.toHaveBeenCalled();
   });
 
   it("antrean menolak mode dan model; isi tetap", async () => {

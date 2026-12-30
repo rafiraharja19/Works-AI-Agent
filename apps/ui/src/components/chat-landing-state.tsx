@@ -54,11 +54,11 @@ export type ChatLandingStateProps = {
   isActivePane?: boolean;
   onConversationCreated?: (conversationId: string) => void;
   onMode?: (mode: WorkMode) => Promise<void | boolean>;
-  onModel?: (arg?: string) => Promise<void | boolean>;
-  onLearn?: (source?: string) => Promise<void | boolean>;
-  onGoal?: (command: GoalCommand, skills?: string[]) => Promise<void | boolean>;
-  onBackground?: (instruction?: string, skills?: string[]) => Promise<void | boolean>;
-  onCompact?: (focus?: string) => Promise<void | boolean>;
+  onModel?: (arg?: string, applied?: string) => Promise<void | boolean>;
+  onLearn?: (source?: string, applied?: string) => Promise<void | boolean>;
+  onGoal?: (command: GoalCommand, skills?: string[], applied?: string) => Promise<void | boolean>;
+  onBackground?: (instruction?: string, skills?: string[], applied?: string) => Promise<void | boolean>;
+  onCompact?: (focus?: string, applied?: string) => Promise<void | boolean>;
   onSideChat?: () => void;
   pluginCommands?: Array<{ command: string; description: string }>;
   onDraftChange?: (value: string) => void;
