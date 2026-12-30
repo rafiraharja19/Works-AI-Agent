@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from fastapi import HTTPException
 
-from store import db, rpc
+from store import audit, db, rpc
 
 _MESSAGE_FIELDS = (
     "id, conversation_id, parent_id, role, content, artifacts, segments, web_sources, "
@@ -53,8 +53,6 @@ def get_or_create_conversation(
             payload["work_folder"] = work_folder  # satu baris dengan pembuatan: giliran pertama sudah berjalan di folder itu
         created = db.insert("conversations", payload)  # kanal & tim yang membuka percakapan (14b.B1b, 35.4)
         if work_folder:
-            from store import audit
-
             audit.record("work_folder", "admin", "executed", summary="folder kerja percakapan baru dipilih", detail={"path": work_folder}, conversation_id=created["id"], actor="user")
         try:
             import work_mode

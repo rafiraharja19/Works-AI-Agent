@@ -4,6 +4,7 @@ import asyncio
 from stream_runtime import run_in_executor_with_context
 import explain_notes
 import file_uri_tokens
+import folder_gate
 import side_chat
 import work_mode
 import json
@@ -12,7 +13,7 @@ import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
-from store import audit, auto_continue as auto_continue_store, db
+from store import audit, auto_continue as auto_continue_store, chat_data, db
 from gemini_client import client
 from chat_file_memory import (
     list_conversation_files,
@@ -665,9 +666,6 @@ def _request_bot_policy(conversation: dict) -> Any:
 
 def _new_chat_work_folder(path: str) -> str:
     """38.2n: folder pilihan untuk percakapan baru, diperiksa SEBELUM percakapan dibuat. Hanya pemilik di desktop; tidak memberi izin baru."""
-    import folder_gate
-    from store import chat_data
-
     if run_context.current().channel != "desktop":
         raise HTTPException(status_code=403, detail={"code": "not_available_remotely", "message": "Choosing a folder is not available remotely."})
     try:
