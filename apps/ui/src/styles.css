@@ -1321,6 +1321,9 @@ svg.lucide {
   height: 13px;
 }
 /* 38.2b2: petunjuk argumen menempel di belakang chip terakhir; absolut supaya tidak turun ke baris <br> penanda. */
+.composer-input {
+  --composer-arg: ""; /* diisi editor lewat style */
+}
 .composer-input[data-arg-placeholder] > span[data-composer-chip]:last-of-type::after {
   content: var(--composer-arg);
   position: absolute;
