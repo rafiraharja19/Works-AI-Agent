@@ -1845,6 +1845,116 @@ button:not(:disabled):active {
   }
 }
 
+/* Bubble pesan pengguna di tema gelap: abu-abu terang berteks gelap, di mode Plain dan Bubble (38.2x). Terang, krem, dan
+   kontras tinggi tidak berubah. */
+@media not all and (prefers-contrast: more) {
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"]) {
+    background-color: #d4d4d4;
+    color: #171717;
+    --fg: #171717;
+    --muted: #404040;
+    --bg-elev-2: #ebebeb;
+  }
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"]) :focus-visible {
+    outline-color: #171717;
+  }
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"])::selection,
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"]) ::selection {
+    background: #171717;
+    color: #ffffff;
+  }
+}
+
+/*
+ * Settings > Appearance > Answers: Bubble (38.2x). Hanya CSS: DOM .chat-prose tetap datar (aliran per blok, penanda penjelasan,
+ * dan kursor tidak berubah). Grid: kolom 1 selebar teks terlebar (maks. selebar kolom), elemen di luar bubble membentang penuh
+ * dan, karena melintasi trek fleksibel, tidak ikut menentukan lebar bubble. Deretan teks berurutan tampak sebagai satu bubble.
+ * Di luar bubble: pembungkus blok (tabel, kode, diagram, galeri, callout) dan paragraf bergambar. Daftar atau kutipan yang
+ * memuat blok kode tetap di dalam bubble, utuh.
+ */
+:root[data-answers="bubble"] [data-bot-bubble]:not([role="alert"]) {
+  width: 100%;
+  padding: 0;
+}
+:root[data-answers="bubble"] :is([data-bot-bubble]:not([role="alert"]), [data-side-chat-answer]) > .chat-prose {
+  display: grid;
+  grid-template-columns: fit-content(calc(72ch + 2rem)) minmax(0, 1fr);
+  --bubble-gap: var(--chat-block-gap);
+
+  & > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])) {
+    grid-column: 1;
+    max-width: none;
+    margin: 0;
+    padding: var(--bubble-gap) 1rem 0;
+    background-color: var(--bg-elev-2);
+    /* Latar antarpotongan ditumpuk 1 px: tepi di piksel pecahan menyisakan garis samar. */
+    box-shadow: 0 -1px 0 var(--bg-elev-2);
+    --code-inline-bg: color-mix(in srgb, var(--fg) 9%, transparent);
+  }
+  & > :where(h1, h2, h3, h4, [data-chat-section]) {
+    padding-top: 1.25rem;
+  }
+  & > :where(h1, h2, h3, h4, [data-chat-section]) + * {
+    --bubble-gap: 0.5rem;
+  }
+  & > [data-chat-section] > :is(h1, h2, h3) {
+    margin: 0;
+  }
+  & > blockquote {
+    position: relative;
+    border-left: 0;
+    padding-left: 1.875rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: var(--bubble-gap) auto var(--bubble-end, 0px) 1rem;
+      width: 2px;
+      background: var(--border);
+    }
+  }
+  & > hr {
+    height: 1.5rem;
+    border: 0;
+    background: linear-gradient(var(--border) 0 0) center / calc(100% - 2rem) 1px no-repeat var(--bg-elev-2);
+  }
+  /* Awal deretan teks. */
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])):first-child,
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + :where(:not(div:not([data-chat-section]), figure, [data-media])) {
+    padding-top: 0.75rem;
+    box-shadow: none;
+    border-top-left-radius: var(--radius-2xl);
+    border-top-right-radius: var(--radius-2xl);
+  }
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + :where(:not(div:not([data-chat-section]), figure, [data-media])) {
+    margin-top: var(--chat-block-gap);
+  }
+  /* Garis pemisah yang membuka bubble: garisnya 1rem dari tepi atas, sama dengan jarak samping. */
+  & > hr:first-child,
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + hr {
+    height: 2rem;
+  }
+  /* Akhir deretan teks. */
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])):last-child,
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])):has(+ :is(div:not([data-chat-section]), figure, [data-media])) {
+    padding-bottom: 0.75rem;
+    --bubble-end: 0.75rem;
+    border-bottom-left-radius: var(--radius-2xl);
+    border-bottom-right-radius: var(--radius-2xl);
+  }
+}
+/* Penanda menunggu ("Thinking…") juga bubble, seperti mockup. */
+:root[data-answers="bubble"] [data-thinking] {
+  width: fit-content;
+  border-radius: var(--radius-2xl);
+  background-color: var(--bg-elev-2);
+  padding: 0.75rem 1rem;
+}
+
 .msg-highlight {
   animation: msg-highlight var(--duration-highlight) var(--ease-standard);
   background-color: rgba(var(--accent-rgb), 0.1);
