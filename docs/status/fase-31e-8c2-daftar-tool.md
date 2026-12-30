@@ -49,3 +49,19 @@ dependensi, atau rahasia baru.
 - `test_tool_permission_matrix`: OK.
 - **Tidak bisa dijalankan di sini:** `test_gemini_client` (`No module named 'google.genai.errors'`, sama di `main`); CI yang menentukan.
 - Suite penuh: diserahkan ke CI.
+- Batch modul terkait (sebelum `aaf7b1a28`): `test_gemini_recovery` 7 gagal (`tools=None`, sudah diperbaiki), `test_cli_works_mcp`
+  2 error (lihat serah terima); modul lain yang sempat selesai OK.
+- Sesudah `aaf7b1a28`: `gemini_recovery`, `fallback_chain`, `model_switch`, `history_budget`, `provider_router`, `model_health`,
+  `subagents`, `agentic_forced_final`, `legacy_fallback`, `agent_context_tool_list` semuanya 0 gagal, 0 error.
+
+## Serah terima (batas 3 kali compact, 2026-12-30)
+
+PR #1231. CI pada `22e0a8e66` gagal di empat shard backend: penyatuan `offered + tools` melempar `TypeError` saat `tools` bernilai
+`None`. Diperbaiki di `aaf7b1a28`. Sisa pekerjaan:
+
+1. Tunggu `ci-ok` hijau pada SHA terakhir (`rtk gh pr checks 1231`). JANGAN merge.
+2. Diagnosis 2 error `test_cli_works_mcp` (`KeyError: 'status'`, baris 539 dan 547:
+   `test_a_memory_cut_off_on_the_card_still_waits_in_the_queue`, `test_the_approval_does_not_carry_over_to_a_call_without_a_card`).
+   Belum diketahui apakah sama di `main`; percobaan menjalankannya dari salinan `git archive` (hanya `services/agent`) gagal saat impor.
+   Kedua nama itu tidak terlihat di daftar gagal CI.
+3. Kirim `worker_done`.
