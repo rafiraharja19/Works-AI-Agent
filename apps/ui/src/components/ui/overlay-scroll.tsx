@@ -10,11 +10,13 @@ export function OverlayScroll({
   children,
   className = "",
   deps,
+  thumbClassName = "bg-accent/60",
 }: {
   children: ReactNode;
   className?: string;
   /** Changes when the content size may have changed (e.g. list length). */
   deps?: unknown;
+  thumbClassName?: string;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,7 +75,7 @@ export function OverlayScroll({
         <div
           aria-hidden="true"
           style={{ top: thumb.top, height: thumb.height }}
-          className={`pointer-events-none absolute right-0.5 w-0.5 rounded-full bg-accent/60 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover/overlay:opacity-100 ${
+          className={`pointer-events-none absolute right-0.5 w-0.5 rounded-full ${thumbClassName} transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover/overlay:opacity-100 ${
             active ? "opacity-100" : "opacity-0"
           }`}
         />

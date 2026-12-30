@@ -1337,6 +1337,13 @@ svg.lucide {
 :root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background-color: var(--muted);
 }
+/* Garis Recents (OverlayScroll, tidak bisa diseret) sewarna dengan thumb daftar Team. */
+.sidebar-overlay-thumb {
+  background-color: var(--border-strong);
+}
+:root[data-theme="light"] .sidebar-overlay-thumb {
+  background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
 /* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0. */
 @property --scroll-fade {
   syntax: "<length>";

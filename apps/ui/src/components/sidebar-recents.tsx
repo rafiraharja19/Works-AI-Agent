@@ -434,7 +434,7 @@ export function SidebarRecents({ inline = false }: { inline?: boolean }) {
       {inline ? (
         <div className="space-y-0.5 px-3 pb-4">{list}</div>
       ) : (
-        <OverlayScroll className="scroll-fade space-y-0.5 px-3 pb-4" deps={`${activeTeamId}:${teamConversations.length}`}>
+        <OverlayScroll className="scroll-fade space-y-0.5 px-3 pb-4" thumbClassName="sidebar-overlay-thumb" deps={`${activeTeamId}:${teamConversations.length}`}>
           {list}
         </OverlayScroll>
       )}

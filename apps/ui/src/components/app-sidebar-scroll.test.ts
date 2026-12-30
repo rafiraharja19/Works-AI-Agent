@@ -25,6 +25,13 @@ describe("sidebar scroll areas (38.2l)", () => {
     expect(css).toMatch(/:root\[data-theme="light"\] \.sidebar-scroll::-webkit-scrollbar-thumb \{\s*background-color: color-mix\(in srgb, var\(--muted\) 50%, transparent\);/);
   });
 
+  it("draws the Recents line in the same grey as the Team list thumb, in the side panel only", () => {
+    expect(css).toMatch(/\.sidebar-overlay-thumb \{\s*background-color: var\(--border-strong\);/);
+    expect(css).toMatch(/:root\[data-theme="light"\] \.sidebar-overlay-thumb \{\s*background-color: color-mix\(in srgb, var\(--muted\) 50%, transparent\);/);
+    expect(read("components/sidebar-recents.tsx")).toContain('thumbClassName="sidebar-overlay-thumb"');
+    expect(read("components/ui/overlay-scroll.tsx")).toContain('thumbClassName = "bg-accent/60"');
+  });
+
   it("marks every sidebar scroll area", () => {
     expect(read("components/app-sidebar.tsx")).toMatch(/data-sidebar-scroll=.*sidebar-scroll scroll-fade/);
     const teams = read("components/bots/team-list.tsx");
