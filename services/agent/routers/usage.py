@@ -13,7 +13,7 @@ import provider_router
 import style_stats
 import tool_compression
 from providers.common import format_utc_iso
-from store import audit, db, rate_limits, usage_calls
+from store import activity_stats, audit, db, rate_limits, usage_calls
 
 router = APIRouter()
 
@@ -86,6 +86,14 @@ def _first_day(days: int) -> str:
 async def get_usage_tools(days: int = Query(default=7, ge=1, le=90)) -> dict:
     """Biaya per tool (14c-3): panggilan, token, biaya. ``tool`` null = jawaban tanpa tool. Panggilan tanpa harga dihitung di ``unpriced``."""
     return {"days": days, "rows": await asyncio.to_thread(usage_calls.by_tool, _first_day(days), provider_router.today())}
+
+
+@router.get("/api/usage/activity")
+async def get_usage_activity(days: int = Query(default=30)) -> dict:
+    """Activity insights (36.5): hitungan 7, 30, atau 90 hari (hari dan jam lokal mesin). Tanpa isi pesan atau judul; tidak tersedia dari web remote."""
+    if days not in (7, 30, 90):
+        raise HTTPException(status_code=422, detail="days must be 7, 30 or 90")
+    return await asyncio.to_thread(activity_stats.snapshot, days)
 
 
 @router.get("/api/usage/calls")
