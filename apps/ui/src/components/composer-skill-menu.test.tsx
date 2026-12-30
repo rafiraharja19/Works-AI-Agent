@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatComposer } from "@/components/chat-composer";
+import { backgroundApi } from "@/lib/bg-command";
+import { goalApi } from "@/lib/goal-command";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 const remote = vi.hoisted(() => ({ value: false }));
@@ -250,6 +252,16 @@ describe("mengirim skill", () => {
     await waitFor(() => expect(onBackground).toHaveBeenCalledWith("read pdf", ["pdf"]));
   });
 
+  it("/bg ditolak server: draf kembali", async () => {
+    const onBackground = vi.fn(async () => false);
+    const { editor, value } = await setup({ onBackground });
+    insert(editor, "/bg read ");
+    await pick(editor, "pdf");
+    key(editor, "Enter");
+    await waitFor(() => expect(onBackground).toHaveBeenCalledWith("read pdf", ["pdf"]));
+    await waitFor(() => expect(value()).toBe("/bg read /pdf "));
+  });
+
   it("saat agent bekerja: tidak diantre dan draf tetap", async () => {
     const onQueue = vi.fn();
     const { editor, onSend, value } = await setup({ onQueue, streaming: true, steering: true });
@@ -259,5 +271,14 @@ describe("mengirim skill", () => {
     expect(onQueue).not.toHaveBeenCalled();
     expect(onSend).not.toHaveBeenCalled();
     expect(value()).toBe("with /pdf ");
+  });
+});
+
+describe("skill di badan permintaan", () => {
+  it("PUT goal dan POST background membawa `skills`", async () => {
+    const calls = stubBackend({ "PUT /api/conversations/c1/goal": { goal: null }, "POST /api/background": {} });
+    await goalApi.set("c1", "ship", ["pdf"]);
+    await backgroundApi.start("read", null, ["pdf"]);
+    expect(calls.map((call) => call.body)).toEqual([{ text: "ship", skills: ["pdf"] }, { instruction: "read", skills: ["pdf"] }]);
   });
 });
