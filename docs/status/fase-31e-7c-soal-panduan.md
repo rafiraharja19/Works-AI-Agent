@@ -1,13 +1,13 @@
 # 31e.7c soal pemilihan panduan (bagian tanpa biaya)
-- Status: menunggu pemilik
-- Diperbarui: 2026-12-30 02:50 WIB (sesi 952d29d3, claude-sonnet-5-6 high)
-- Branch / worktree: fase-31e-7c-soal-panduan di D:\Works-AI-Agent\alat-uji-lean
-- Langkah terakhir selesai: 200 pesan, pengukuran tanpa model, penyetelan kata kunci dari `tune`, satu pengukuran `score`, mode panduan `--guides --run` (model tiruan)
-- Langkah berikutnya: review dan merge PR; bagian bermodel (mode panduan dan 31e.14b) menunggu persetujuan biaya
-- Menunggu: keputusan pemilik (biaya)
+- Status: belum jalan (uji bermodel tertahan 429); dilanjutkan sesudah 15.05 WIB atas panggilan koordinator
+- Diperbarui: 2026-12-30 (sesi c30d856a, claude-sonnet-5-6 medium)
+- Branch / worktree: fase-31e-7c-hasil-model di D:\Works-AI-Agent\alat-uji-lean
+- Langkah terakhir selesai: percobaan run `gemini-3.1-flash-lite` dan cek kuota; 0 dari 120 pesan terukur
+- Langkah berikutnya: lihat "Run bermodel: tertahan 429" di bawah
+- Menunggu: kuota Gemini (koordinator membangunkan)
 - Rencana disetujui: docs/design/rencana-agent-context.md baris 31e.7 dan §7
 - Bahan: services/agent/evaluation/guide_cases.jsonl, context_compare.py (`--guides`), test_context_compare.py
-- Aturan khusus alur: `score` sudah dibekukan (commit ce2887981); jangan diubah dan jangan dipakai menyetel. Jangan `--run` sebelum biaya disetujui
+- Aturan khusus alur: `score` sudah dibekukan (commit ce2887981); jangan diubah dan jangan dipakai menyetel. Biaya disetujui pemilik: hanya `gemini-3.1-flash-lite`, batas keras US$1,50 dan 150 panggilan (gabungan), tanpa putaran kedua
 
 ## Catatan
 
@@ -75,3 +75,19 @@ Pesan panduan tidak lagi ikut classic, lean, dan juri (saat ikut, perkiraan Gemi
 ### Diperbaiki dari 31e.14a
 - `coverage()` menuntut 200 pesan panduan dari split `score` yang hanya berisi 120, sehingga tidak ada model yang bisa LULUS.
 - Kotak pasir memblokir tool `open`, sehingga run `lean` 31e.14b tidak akan pernah bisa memuat panduan. `open` hanya-baca, kini diizinkan.
+
+### Run bermodel: tertahan 429 (2026-12-30, 06.26 sampai 07.02 WIB)
+- Terpakai 18 dari 150 panggilan: 4 lewat alat (3 kunci pertama, 1 kunci kedua, pesan `tune`) dan 14 panggilan REST mini untuk cek kuota.
+  Biaya tercatat ~US$0.065 (pesanan terburuk yang tidak pernah diselesaikan; semua panggilan ditolak). **0 dari 120 pesan terukur.**
+- Semua 10 kunci uji menjawab sama, juga sesudah jeda 4 dan 30 menit. Teks galat (nomor proyek dibuang; tiap kunci yang dicek beda proyek):
+  `429 RESOURCE_EXHAUSTED: Quota exceeded for quota metric 'API requests' and limit 'Request limit per minute for a region' of service 'generativelanguage.googleapis.com' for consumer 'project_number:<dibuang>'.`
+  Jawaban tidak memuat `quotaId`, `quotaValue`, atau `retryDelay`. Penyebabnya belum diketahui.
+- Catatan lanjutan (di luar repo, tanpa kunci): `%USERPROFILE%\.works-test\fase-31e-7c-hasil-model\` berisi `out/records.jsonl` (hitungan batas),
+  `run_guides.py` (pembungkus: kunci ke env, jejak tool per pesan ke `trace.jsonl`, berhenti di galat batas pertama) dan `probe.py`.
+
+Cara melanjutkan:
+1. Satu panggilan percobaan: `python <folder>/probe.py 0`. **Bila masih 429, berhenti.**
+2. Dari `services/agent`, potongan 20: `.venv/Scripts/python.exe <folder>/run_guides.py <nomor kunci> --limit 20`, lalu 40, ... 120.
+   Kunci terkena batas: ulangi dengan nomor berikutnya. Argumen pembungkus sudah memuat model, batas, dan `--out`.
+3. Rincian "tidak dimuat" (tool fitur langsung, tanpa tool, panduan lain, `find`) dihitung dari `trace.jsonl`; penilai tidak diubah.
+
