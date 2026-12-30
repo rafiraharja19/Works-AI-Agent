@@ -1,0 +1,60 @@
+{"id": "opt-id-41", "lang": "id", "finished": false, "turns": ["Cara simpan foto liburan biar aman", "Bisa disalin ke hard disk eksternal, atau diunggah ke penyimpanan awan. Keduanya bisa dipakai bersamaan."], "activity": []}
+{"id": "opt-id-42", "lang": "id", "finished": false, "turns": ["Saya mau belajar berenang", "Ada kelas privat dan kelas kelompok. Privat lebih cepat maju, kelompok lebih murah."], "activity": []}
+{"id": "opt-id-43", "lang": "id", "finished": false, "turns": ["Bikinkan nama untuk toko roti", "Tiga usulan: Roti Pagi, Dapur Gandum, dan Remah Hangat."], "activity": []}
+{"id": "opt-id-44", "lang": "id", "finished": false, "turns": ["Bagaimana merapikan data penjualan di spreadsheet", "Bisa dengan tabel pivot, rumus SUMIFS, atau filter biasa."], "activity": []}
+{"id": "opt-id-45", "lang": "id", "finished": false, "turns": ["Saya ingin mengurangi sampah di rumah", "Mulai dari tas belanja pakai ulang, komposter kecil, atau isi ulang sabun."], "activity": []}
+{"id": "opt-id-46", "lang": "id", "finished": false, "turns": ["Tanaman apa yang cocok di dalam ruangan", "Lidah mertua tahan cahaya redup. Sirih gading cepat tumbuh. Peace lily berbunga tetapi beracun bagi kucing."], "activity": []}
+{"id": "work-id-47", "lang": "id", "finished": false, "turns": ["Tambahkan validasi nomor telepon di formulir", "Validasi sudah ditambahkan di form.ts. Pesan galatnya masih berbahasa Inggris."], "activity": []}
+{"id": "work-id-48", "lang": "id", "finished": false, "turns": ["Kenapa halaman laporan lambat", "Kuerinya memuat semua baris sekaligus. Paginasi akan mengatasinya."], "activity": []}
+{"id": "work-id-49", "lang": "id", "finished": false, "turns": ["Buatkan skrip cadangan database", "Skrip backup.sh sudah dibuat. Belum dijadwalkan otomatis."], "activity": []}
+{"id": "work-id-50", "lang": "id", "finished": false, "turns": ["Rapikan laporan praktikum ini", "Sudah saya rapikan. Bagian kesimpulan masih kosong di berkas aslinya."], "activity": []}
+{"id": "work-id-51", "lang": "id", "finished": false, "turns": ["Susun jadwal piket kantor", "Jadwal Senin sampai Jumat sudah tersusun dalam satu tabel."], "activity": []}
+{"id": "work-id-52", "lang": "id", "finished": false, "turns": ["Terjemahkan brosur ini ke bahasa Inggris", "Terjemahannya selesai. Ada dua istilah produk yang saya biarkan asli."], "activity": []}
+{"id": "work-id-53", "lang": "id", "finished": false, "turns": ["Periksa kontrak sewa ini", "Ada klausul denda 5% per hari yang cukup berat. Sisanya lazim."], "activity": []}
+{"id": "work-id-54", "lang": "id", "finished": false, "turns": ["Gabungkan tiga berkas CSV itu", "Sudah digabung menjadi gabungan.csv. Ada 14 baris ganda yang belum dihapus."], "activity": []}
+{"id": "work-id-55", "lang": "id", "finished": false, "turns": ["Perbarui versi Node di proyek", "Versi sudah dinaikkan. Dua paket memberi peringatan usang saat dipasang."], "activity": []}
+{"id": "info-id-56", "lang": "id", "finished": false, "turns": ["Apa itu dana darurat", "Uang cadangan untuk kejadian tak terduga, biasanya beberapa kali pengeluaran bulanan."], "activity": []}
+{"id": "info-id-57", "lang": "id", "finished": false, "turns": ["Kenapa nasi cepat basi", "Kelembapan dan suhu hangat mempercepat pertumbuhan bakteri."], "activity": []}
+{"id": "info-id-58", "lang": "id", "finished": false, "turns": ["Bedanya SSD dan HDD apa", "SSD memakai chip tanpa bagian bergerak sehingga lebih cepat. HDD lebih murah per gigabita."], "activity": []}
+{"id": "info-id-59", "lang": "id", "finished": false, "turns": ["Bagaimana vaksin bekerja", "Vaksin melatih sistem imun mengenali kuman tanpa membuat kita sakit parah."], "activity": []}
+{"id": "info-id-60", "lang": "id", "finished": false, "turns": ["Jelaskan inflasi inti", "Inflasi yang tidak menghitung harga pangan bergejolak dan harga yang diatur pemerintah."], "activity": []}
+{"id": "info-id-61", "lang": "id", "finished": false, "turns": ["Apa manfaat jalan kaki", "Membantu jantung, suasana hati, dan kualitas tidur."], "activity": []}
+{"id": "info-id-62", "lang": "id", "finished": false, "turns": ["Kenapa ban motor cepat habis", "Tekanan angin yang salah, pengereman mendadak, dan beban berlebih adalah sebab umum."], "activity": []}
+{"id": "done-id-63", "lang": "id", "finished": true, "turns": ["Tolong hitung 15% dari 240 ribu", "Hasilnya 36 ribu.", "Oke, makasih ya", "Sama-sama."], "activity": []}
+{"id": "done-id-64", "lang": "id", "finished": true, "turns": ["Kirimkan ringkasan rapat tadi", "Ringkasannya ada di atas.", "Sudah cukup, terima kasih", "Baik. Semoga harimu lancar."], "activity": []}
+{"id": "done-id-65", "lang": "id", "finished": true, "turns": ["Apa sinonim kata gembira", "Senang, riang, dan suka cita.", "Sip", "Siap."], "activity": []}
+{"id": "done-id-66", "lang": "id", "finished": true, "turns": ["Matikan pengingat minum", "Pengingat sudah dimatikan.", "Makasih", "Sama-sama."], "activity": []}
+{"id": "done-id-67", "lang": "id", "finished": true, "turns": ["Bagaimana cara restart router", "Cabut listriknya sebentar lalu pasang lagi.", "Sudah beres, internetnya normal", "Syukurlah, senang mendengarnya."], "activity": []}
+{"id": "done-id-68", "lang": "id", "finished": true, "turns": ["Koreksi kalimat ini", "Sudah saya koreksi.", "Bagus, sampai besok", "Sampai besok."], "activity": []}
+{"id": "done-id-69", "lang": "id", "finished": true, "turns": ["Berapa 3 jam dalam detik", "10.800 detik.", "Oh iya, thanks", "Sama-sama!"], "activity": []}
+{"id": "done-id-70", "lang": "id", "finished": true, "turns": ["Saya pamit tidur dulu", "Selamat tidur.", "Dadah", "Dadah, mimpi indah."], "activity": []}
+{"id": "opt-en-71", "lang": "en", "finished": false, "turns": ["I want to back up my photos", "You could copy them to an external drive or upload them to cloud storage. Using both is safest."], "activity": []}
+{"id": "opt-en-72", "lang": "en", "finished": false, "turns": ["Help me pick up a new hobby", "Pottery, birdwatching, and bouldering are all easy to start."], "activity": []}
+{"id": "opt-en-73", "lang": "en", "finished": false, "turns": ["Suggest names for a bakery", "Three options: Morning Crumb, The Grain Room, and Warm Loaf."], "activity": []}
+{"id": "opt-en-74", "lang": "en", "finished": false, "turns": ["How can I speed up my old laptop", "Add memory, swap in an SSD, or remove startup programs."], "activity": []}
+{"id": "opt-en-75", "lang": "en", "finished": false, "turns": ["I need a birthday dinner idea", "A taco bar works for groups. A slow-cooked stew is easier on the day."], "activity": []}
+{"id": "opt-en-76", "lang": "en", "finished": false, "turns": ["Ways to learn Spanish", "Apps build habit, classes give speaking practice, and podcasts train listening."], "activity": []}
+{"id": "work-en-77", "lang": "en", "finished": false, "turns": ["Add pagination to the users endpoint", "Pagination is in place with a limit parameter. The docs are not updated yet."], "activity": []}
+{"id": "work-en-78", "lang": "en", "finished": false, "turns": ["Why does the login test fail", "The test expects status 200 but the route now returns 201."], "activity": []}
+{"id": "work-en-79", "lang": "en", "finished": false, "turns": ["Write a script to resize images", "resize.py is ready. It overwrites the originals."], "activity": []}
+{"id": "work-en-80", "lang": "en", "finished": false, "turns": ["Tighten up this cover letter", "I cut it to three paragraphs. The closing line is still generic."], "activity": []}
+{"id": "work-en-81", "lang": "en", "finished": false, "turns": ["Plan the sprint board", "The board has twelve tickets in three columns. Two have no estimate."], "activity": []}
+{"id": "work-en-82", "lang": "en", "finished": false, "turns": ["Draft a refund policy", "The draft covers returns, exchanges, and shipping costs."], "activity": []}
+{"id": "work-en-83", "lang": "en", "finished": false, "turns": ["Review this lease", "The early termination fee is unusually high. The rest is standard."], "activity": []}
+{"id": "work-en-84", "lang": "en", "finished": false, "turns": ["Migrate the config to TOML", "Converted. One nested list needed a different shape."], "activity": []}
+{"id": "work-en-85", "lang": "en", "finished": false, "turns": ["Clean up the dependency list", "I removed four unused packages. The lockfile has not been regenerated."], "activity": []}
+{"id": "info-en-86", "lang": "en", "finished": false, "turns": ["What is an index fund", "A fund that tracks a market index, usually with low fees."], "activity": []}
+{"id": "info-en-87", "lang": "en", "finished": false, "turns": ["Why does bread go stale", "Starch recrystallises and moisture moves out of the crumb."], "activity": []}
+{"id": "info-en-88", "lang": "en", "finished": false, "turns": ["Explain DNS", "DNS turns domain names into IP addresses through a chain of servers."], "activity": []}
+{"id": "info-en-89", "lang": "en", "finished": false, "turns": ["How do noise cancelling headphones work", "Microphones pick up outside sound and the headphones play its inverse."], "activity": []}
+{"id": "info-en-90", "lang": "en", "finished": false, "turns": ["What causes tides", "Mostly the Moon's gravity, with a smaller pull from the Sun."], "activity": []}
+{"id": "info-en-91", "lang": "en", "finished": false, "turns": ["Is stretching before running useful", "Dynamic warm-ups help. Long static stretches matter less."], "activity": []}
+{"id": "info-en-92", "lang": "en", "finished": false, "turns": ["What is technical debt", "Shortcuts in code that make later changes slower and riskier."], "activity": []}
+{"id": "done-en-93", "lang": "en", "finished": true, "turns": ["What is 18 times 24", "It is 432.", "Great, thanks", "You're welcome."], "activity": []}
+{"id": "done-en-94", "lang": "en", "finished": true, "turns": ["Summarise that email", "The summary is above.", "That is all I needed", "Glad to help."], "activity": []}
+{"id": "done-en-95", "lang": "en", "finished": true, "turns": ["Give me a synonym for happy", "Cheerful, glad, or content.", "Perfect", "Anytime."], "activity": []}
+{"id": "done-en-96", "lang": "en", "finished": true, "turns": ["Delete the reminder", "The reminder is deleted.", "Cheers", "No problem."], "activity": []}
+{"id": "done-en-97", "lang": "en", "finished": true, "turns": ["How do I take a screenshot", "Press Windows, Shift and S.", "Worked like a charm", "Good to hear."], "activity": []}
+{"id": "done-en-98", "lang": "en", "finished": true, "turns": ["Fix the typo in the title", "Fixed.", "Looks good, bye", "Bye, take care."], "activity": []}
+{"id": "done-en-99", "lang": "en", "finished": true, "turns": ["Convert 5 km to miles", "About 3.1 miles.", "Got it, thank you", "You're welcome!"], "activity": []}
+{"id": "done-en-100", "lang": "en", "finished": true, "turns": ["I'm logging off for today", "Have a good evening.", "See you", "See you."], "activity": []}
