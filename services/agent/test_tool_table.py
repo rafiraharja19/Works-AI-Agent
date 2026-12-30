@@ -161,7 +161,7 @@ class PermissionListTest(unittest.TestCase):
         owner_only = set(tool_registry.marked("owner_only"))
         self.assertLessEqual(owner_only, writers)  # penanda di penangan lain tidak ditegakkan siapa pun
         # Ditinjau: boleh dari asal bukan pemilik (permintaan tetap menunggu pemilik, atau tidak menulis fakta/skill).
-        self.assertEqual(writers - owner_only, {"delete_skill", "run_skill_script", "report_skill_outcome", "create_tool", "update_tool", "delete_tool", "run_tool"})
+        self.assertEqual(writers - owner_only, {"run_skill_script", "report_skill_outcome", "create_tool", "update_tool", "run_tool"})
 
     def test_an_owner_only_tool_is_refused_from_a_webhook(self) -> None:
         import tools_memory
@@ -171,6 +171,8 @@ class PermissionListTest(unittest.TestCase):
         dispatchers = {"memory": tools_memory.dispatch_memory_tool_call, "skills": tools_skills.dispatch_skill_tool_call}
         self.addCleanup(run_context._current.reset, run_context.set_current(run_context.RunContext(channel="webhook")))
         self.assertNotEqual(run_context.current_origin(), run_context.ORIGIN_OWNER)
+        # Hapus diterapkan supervisor tanpa persetujuan pemilik, jadi harus ikut ditolak.
+        self.assertLessEqual({"delete_skill", "delete_tool"}, set(tool_registry.marked("owner_only")))
         for name in tool_registry.marked("owner_only"):
             result, _ = dispatchers[tool_registry.TOOLS[name].handler](name, {})
             self.assertEqual(result["error"], "untrusted_origin", name)

@@ -246,8 +246,8 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
             return ({"ok": True} if ok else _error("not_found", "Skill not found.")), None
         if name in OWNER_ONLY_TOOLS and run_context.current_origin() != run_context.ORIGIN_OWNER:
-            _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan skill
-            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose skills."), None
+            _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan atau menghapus skill/tool
+            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose or delete skills or tools."), None
         if name == "propose_skill":
             return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
         if name in ("create_skill", "update_skill"):
