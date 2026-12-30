@@ -26,6 +26,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "keys-section": "models",
   "google-section": "google",
   "usage-section": "usage",
+  "activity-insights": "usage",
   "approvals-section": "approvals",
   "access-section": "access",
   "project-instructions-card": "access",
@@ -88,6 +89,7 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
     for (const [kind, labels] of [["card", cards], ["option", options]] as const) {
       for (const label of labels) {
         if (file === "providers-section" && PROVIDER_PAGE_ONLY.has(label)) continue;
+        if (file === "activity-insights" && label !== "Activity insights") continue; // kartu halaman rincian, tidak tercapai dari pane
         const key = `${paneId}|${label.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
