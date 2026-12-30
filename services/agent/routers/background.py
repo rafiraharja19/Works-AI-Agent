@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 import background
+import tools_skills
 import process_manager
 from secret_redaction import redact_secrets, redact_values
 from store import audit
@@ -21,6 +22,7 @@ class StartBody(BaseModel):
 
     instruction: str = Field(min_length=1, max_length=background.MAX_INSTRUCTION)
     conversation_id: Optional[str] = Field(default=None, max_length=100)
+    skills: list[str] = Field(default_factory=list)  # 38.1b
 
 
 class AdoptBody(BaseModel):
@@ -76,8 +78,10 @@ async def list_background(limit: int = Query(default=30, ge=1, le=100)) -> dict:
 
 @router.post("/api/background", status_code=202)
 async def start_background(body: StartBody) -> dict:
+    if body.skills:  # ditolak sebelum tugas tercatat; sumber webhook/email ikut ditolak
+        await asyncio.to_thread(tools_skills.check_chosen, body.skills, body.conversation_id)
     try:
-        row = await background.start_bg(body.instruction, body.conversation_id)
+        row = await background.start_bg(body.instruction, body.conversation_id, skills=body.skills)
     except background.BackgroundError as exc:
         raise _raise(exc) from None
     await asyncio.to_thread(background.audit_started, "bg", row)
