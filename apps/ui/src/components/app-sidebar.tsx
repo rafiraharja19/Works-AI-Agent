@@ -106,7 +106,7 @@ function useSidebarSections() {
 function SidebarSection({ id, title, open, onToggle, grow = false, action, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; action?: React.ReactNode; children: React.ReactNode }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <section data-sidebar-section={id} className={cn("flex min-h-0 flex-col", grow && open && "min-h-[min(240px,70%)] flex-1")}>
+    <section data-sidebar-section={id} className={cn("flex flex-col", !open ? "shrink-0" : grow ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0")}>
       <div data-sidebar-item={id} draggable className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
         <UnstyledButton
           type="button"
@@ -279,7 +279,8 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     else blocks.push([id]);
   }
 
-  // Bawaan (Teams di atas Recents, tanpa baris di antaranya) punya dua area gulir: Recents punya tinggi minimum, Teams yang menyusut; susunan lain digulir sebagai satu (36.11c).
+  // Bawaan (Teams di atas Recents, tanpa baris di antaranya) punya dua area gulir; susunan lain digulir sebagai satu (36.11c).
+  // 38.2w: Recents minimal min(isinya, max(min(240px,70%), tinggi − 458px)); 458 = judul Teams 38 + 420 batas lama. Sisanya milik Teams.
   const single = !rail && !["", "teams", "recents", "teams,recents"].includes(blocks.join());
 
   const startChat = () => {
@@ -386,9 +387,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
             </>
           }
         >
-          <div className={cn(!single && "max-h-[420px]", "min-h-0 flex flex-col")}>
-            <TeamList onNavigate={onNavigate} onNewBot={(teamId) => setCreateBotTeamId(teamId)} />
-          </div>
+          <TeamList onNavigate={onNavigate} onNewBot={(teamId) => setCreateBotTeamId(teamId)} />
         </SidebarSection>
       );
     }
