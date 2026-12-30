@@ -294,10 +294,10 @@ class RealPipelineTests(unittest.TestCase):
                 tool_call_part("progress", {"title": "x"}, "c1"),  # nama fitur = `open` (31e.7d)
                 tool_call_part("list_personal_reminders", {}, "c2"),  # tool fitur, argumen sah, tidak dideklarasikan
                 tool_call_part("use_tool", {"name": "session_search", "arguments": {"query": "kebun"}}, "c3"),
-                tool_call_part("use_tool", {"name": "send_message", "arguments": {}}, "c4"),  # argumen tidak sah
+                tool_call_part("use_tool", {"name": "text_to_speech", "arguments": {}}, "c4"),  # argumen tidak sah
             ])
 
-        needed = ["progress", "reminder", "session_search", "send_message"]
+        needed = ["progress", "reminder", "session_search", "text_to_speech"]
         case = {"id": "g3", "group": "guide", "split": "score", "lang": "id", "guides": needed, "turns": ["halo"]}
         self.addCleanup(db.close)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"GEMINI_API_KEY": "kunci-tiruan"}), \

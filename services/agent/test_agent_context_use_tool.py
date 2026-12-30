@@ -15,10 +15,12 @@ import subagents
 import tool_hooks
 import tool_registry
 import tools_local
+import tools_open
 import test_tool_permission_matrix as matrix
 from agent_context import lookup, registry
 from chat_pipeline import helpers
 from providers.tools import FunctionDeclaration, Tool
+from tools_open import OPEN_TOOL
 from store import audit
 from test_agent_context_registry import BOT_A, BOT_B, Case, _manager, _policy, _tool
 
@@ -237,6 +239,46 @@ class LoopTests(UseCase):
         self.assertEqual([response.get("error") for _, response in results], [None, "tool_unavailable", "invalid_arguments", "tool_unavailable"])
         # Riwayat model tetap apa adanya: provider memasangkan hasil dengan panggilan lewat nama.
         self.assertEqual({p.function_call.name for p in models.received[1][-2].parts}, {"use_tool"})
+
+    def lean_turn(self, plan=False, **changes):
+        """Seperti ``compose``: fitur diikat dari tool yang ditawarkan, lalu ``open`` dan ``use_tool`` dideklarasikan."""
+        self.context(channel=changes.pop("channel", "desktop"))
+        offered = self.turn(plan=plan)
+        tools_open.bind(offered)
+        return offered
+
+    def test_a_call_named_after_a_feature_opens_that_feature(self):
+        offered = self.lean_turn()
+        models = self.fake(("progress", {"title": "x"}), ("use_tool", _use("skill")), ("reminder", None))
+        items = self.run_loop(offered, helpers._make_agentic_dispatcher())
+        calls = [(item[1], item[2]) for item in self.events(items, "__tool_call__")]
+        self.assertEqual(calls, [("open", {"name": "progress"}), ("open", {"name": "skill"}), ("open", {"name": "reminder"})])
+        results = self.results(models)
+        # Hasil dipasangkan dengan nama yang dipanggil model, dan isinya balasan `open`.
+        self.assertEqual([name for name, _ in results], ["progress", "use_tool", "reminder"])
+        self.assertEqual([response["feature"] for _, response in results], ["progress", "skill", "reminder"])
+
+    def test_a_feature_that_may_not_be_used_answers_like_an_unknown_name(self):
+        # Kanal pesan tidak punya panduan artifact; tanpa ``open`` (classic) tidak ada yang diterjemahkan sama sekali.
+        for channel, with_open in (("telegram", True), ("desktop", False)):
+            with self.subTest(channel=channel, open=with_open):
+                offered = self.lean_turn(channel=channel)
+                offered = offered if with_open else [t for t in offered if t is not OPEN_TOOL]
+                models = self.fake(("progress", {}), ("no_such_tool", {}), ("use_tool", _use("progress")), ("use_tool", _use("no_such_tool")))
+                items = self.run_loop(offered, helpers._make_agentic_dispatcher())
+                self.assertEqual(self.events(items, "__tool_call__"), [])
+                answers = [response for _, response in self.results(models)]
+                self.assertEqual(answers[0], answers[1])
+                self.assertEqual(answers[2], answers[3])
+
+    def test_a_tool_that_shares_its_feature_name_is_not_turned_into_open(self):
+        offered = self.lean_turn()
+        hidden = tools_open.narrow(offered, {"open", "use_tool"})
+        tools_open.bind(offered)
+        models = self.fake(("send_message", {}))
+        items = self.run_loop(hidden, helpers._make_agentic_dispatcher())
+        self.assertEqual(self.events(items, "__tool_call__"), [])
+        self.assertEqual(self.results(models)[0][1]["error"], "tool_unavailable")
 
     def test_card_and_its_resume_show_the_real_tool_and_pair_with_use_tool(self):
         offered = self.turn()
