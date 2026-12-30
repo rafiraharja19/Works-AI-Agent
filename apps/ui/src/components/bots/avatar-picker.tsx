@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { AVATAR_TEMPLATES, BotAvatar, type AvatarFields } from "@/components/bots/bot-avatar";
+import { AVATAR_TEMPLATES, BotAvatar, findTemplate, TemplateImage, type AvatarFields } from "@/components/bots/bot-avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -136,6 +136,9 @@ export function AvatarPicker({ open, onOpenChange, botName, value, onSelect }: A
   const [image, setImage] = useState<ImageBitmap | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 40 animasi sekaligus membebani CPU: di sini hanya ubin yang ditunjuk, difokuskan, atau terpilih yang bergerak.
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sessionRef = useRef(0);
 
@@ -211,19 +214,28 @@ export function AvatarPicker({ open, onOpenChange, botName, value, onSelect }: A
           <>
             <div role="group" aria-label="Photo templates" className="grid max-h-[min(392px,40vh)] grid-cols-3 gap-2 overflow-y-auto p-0.5 sm:grid-cols-5">
               {AVATAR_TEMPLATES.map((template) => {
-                const active = draft.avatar_kind === "preset" && draft.avatar_ref === template.id;
+                const active = draft.avatar_kind === "preset" && findTemplate(draft.avatar_ref)?.id === template.id;
                 return (
                   <UnstyledButton
                     key={template.id}
                     type="button"
                     aria-pressed={active}
                     data-avatar-template={template.id}
+                    onPointerEnter={() => setHovered(template.id)}
+                    onPointerLeave={() => setHovered(null)}
+                    onFocus={() => setFocused(template.id)}
+                    onBlur={() => setFocused(null)}
                     onClick={() =>
                       setDraft({ ...INITIALS_AVATAR, avatar_kind: "preset", avatar_ref: template.id })
                     }
                     className={cn(tileClass, active ? "border-primary bg-selected" : "border-border")}
                   >
-                    <img src={template.url} alt="" draggable={false} className="size-14 object-contain" />
+                    <TemplateImage
+                      template={template}
+                      large
+                      play={active || hovered === template.id || focused === template.id}
+                      className="size-14 object-contain"
+                    />
                     {template.label}
                   </UnstyledButton>
                 );
@@ -232,7 +244,7 @@ export function AvatarPicker({ open, onOpenChange, botName, value, onSelect }: A
             <div className="flex items-center gap-3" data-avatar-upload="">
               {uploaded ? (
                 <span data-avatar-uploaded="" className="flex shrink-0 rounded-control border border-primary bg-surface-2 p-1">
-                  <BotAvatar avatar={draft} fallback={null} size="size-14" shape="rounded-full" />
+                  <BotAvatar avatar={draft} fallback={null} size="size-14" shape="rounded-full" large />
                 </span>
               ) : null}
               <FilePickButton

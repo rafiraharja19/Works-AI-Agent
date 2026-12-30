@@ -118,7 +118,7 @@ export function WorkspaceTabIcon({
     kind === "bot-chat" || kind === "bot-settings"
       ? sanitizeBotAvatarUrl(botAvatarUrl)
       : undefined;
-  const avatarShape = AVATAR_TEMPLATES.some((item) => item.url === safeAvatarUrl) ? "object-contain" : "rounded-full object-cover";
+  const avatarShape = AVATAR_TEMPLATES.some((item) => [item.still, item.small, item.large].includes(safeAvatarUrl ?? "")) ? "object-contain" : "rounded-full object-cover";
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const isDormantBrowser = kind !== "browser" || dormant !== false;

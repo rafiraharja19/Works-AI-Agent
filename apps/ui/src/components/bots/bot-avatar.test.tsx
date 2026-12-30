@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INITIALS_AVATAR } from "@/components/bots/avatar-picker";
-import { AVATAR_TEMPLATES, BotAvatar, type AvatarFields } from "@/components/bots/bot-avatar";
+import { AVATAR_TEMPLATES, BotAvatar, findTemplate, type AvatarFields } from "@/components/bots/bot-avatar";
 import { TeamAvatar } from "@/components/bots/team-list";
 import { Initials } from "@/components/bots/team-draft-review";
 import { EntityAvatar } from "@/components/settings/team-controls";
+import { setAppearance } from "@/lib/appearance";
 import manifest from "@/assets/bot-avatars/manifest.json";
 
 vi.mock("@/lib/api", async (load) => ({
@@ -67,7 +68,7 @@ describe("BotAvatar frame rules", () => {
   it("returns to initials with a frame for an unknown id or a failed image", () => {
     expect(show({ ...preset, avatar_ref: "nope" }).textContent).toBe("NA");
     const node = show(preset);
-    fireEvent.error(node.querySelector("img")!);
+    for (let i = 0; i < 2; i += 1) fireEvent.error(node.querySelector("img")!);
     expect(node.textContent).toBe("NA");
     expect(node.getAttribute("style")).toContain("background");
   });
@@ -90,14 +91,63 @@ describe("BotAvatar frame rules", () => {
   });
 
   it("ships every manifest file with transparency", () => {
-    expect(AVATAR_TEMPLATES).toHaveLength(30);
+    expect(AVATAR_TEMPLATES).toHaveLength(40);
     for (const item of manifest) {
-      for (const file of [item.file512, item.file128]) {
+      for (const file of [item.small, item.large, item.still]) {
         const data = readFileSync(join(src, "assets", "bot-avatars", file));
         const chunk = data.toString("ascii", 12, 16);
         const alpha = chunk === "VP8X" ? data[20]! & 0x10 : chunk === "VP8L" ? data[24]! & 0x10 : 0;
         expect(alpha, file).toBeTruthy();
+        expect(chunk === "VP8X" && Boolean(data[20]! & 0x02), file).toBe(file !== item.still);
       }
     }
+  });
+
+  it("maps every one of the thirty old ids", () => {
+    const old = "01-mochi 02-blue 03-cloud 04-bunny 05-bear 06-clover 07-jelly 08-sprout 09-drop 10-cat 11-star 12-moon 13-shroom 14-ghost 15-cactus 16-penguin 17-fox 18-frog 19-owl 20-octo 21-robo 22-ember 23-planet 24-sun 25-panda 26-chick 27-whale 28-berry 29-bee 30-turtle".split(" ");
+    expect(old).toHaveLength(30);
+    for (const id of old) expect(findTemplate(`bot-avatar-${id}`), id).toBeTruthy();
+    expect(findTemplate("bot-avatar-25-panda")!.label).toBe("Bear");
+    expect(findTemplate("bot-avatar-02-blue")!.label).toBe("Hex");
+  });
+});
+
+describe("moving templates (35.6h)", () => {
+  const [anim] = [findTemplate("bot-avatar-11-star")!];
+  const shown = (node: HTMLElement) => [...node.querySelectorAll("img:not(.hidden)")].map((img) => img.getAttribute("src"));
+  const moving = (node: HTMLElement) => node.querySelector(`img[src="${anim.small}"]`) as HTMLImageElement | null;
+
+  it("shows the still image while loading, then the animation", () => {
+    const node = show(preset);
+    expect(shown(node)).toEqual([anim.still]);
+    fireEvent.load(moving(node)!);
+    expect(shown(node)).toEqual([anim.small]);
+  });
+
+  it("falls back to the still image, then initials", () => {
+    const node = show(preset);
+    fireEvent.error(moving(node)!);
+    expect(shown(node)).toEqual([anim.still]);
+    fireEvent.error(node.querySelector("img")!);
+    expect(node.textContent).toBe("NA");
+  });
+
+  it("stops for Reduce motion and switches as soon as the setting changes", () => {
+    const node = show(preset);
+    act(() => void setAppearance({ motion: "reduced" }));
+    expect(moving(node)).toBeNull();
+    expect(shown(node)).toEqual([anim.still]);
+    act(() => void setAppearance({ motion: "system" }));
+    expect(moving(node)).toBeTruthy();
+  });
+
+  it("stops while the window is hidden", () => {
+    const node = show(preset);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(moving(node)).toBeNull();
+    hidden.mockRestore();
+    fireEvent(document, new Event("visibilitychange"));
+    expect(moving(node)).toBeTruthy();
   });
 });
