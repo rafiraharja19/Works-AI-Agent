@@ -49,7 +49,7 @@ Berhenti di batas 3 kali compact. Branch `skill-pilihan`, commit kode `72a71e9b3
 
 ## 38.2b1 (menu `/` berikon dan skill sebagai chip)
 
-Branch `menu-berikon` (PR #1261), sudah memuat `origin/main` `72021cd92`. **Sisa:** `ci-ok` hijau, gambar disetujui pemilik, lalu merge oleh koordinator.
+Branch `menu-berikon` (PR #1261, disetujui pemilik), sudah memuat `origin/main` `72021cd92`. **Sisa:** `ci-ok` hijau, gambar disetujui pemilik, lalu merge oleh koordinator.
 
 **Diperbaiki di sesi 2:**
 - Menu tidak lagi terpotong di New chat: membuka ke atas atau ke bawah menurut ruang, tinggi daftar dibatasi. Judul grup dan footer rata kiri (sebelumnya ikut rata tengah halaman awal).
@@ -60,19 +60,21 @@ Branch `menu-berikon` (PR #1261), sudah memuat `origin/main` `72021cd92`. **Sisa
 
 **Kartu ramping (permintaan pemilik 2026-12-30):**
 - Baris 30 px (40 px di bawah 768 px), nama 13 px, deskripsi 12 px, ikon 14 px, daftar paling tinggi 264 px.
-- Lebar paling banyak 640 px, rata kiri dengan composer; composer yang lebih sempit diikuti penuh. Diukur: tepi kiri menu 0,8 px di dalam tepi composer (garis hairline composer), di dalam garis 2 px.
+- Lebar paling banyak 640 px, rata kiri dengan composer; composer yang lebih sempit diikuti penuh. Kecuali bila baris project menempel di bawah composer (New chat): menu selebar composer, ke atas maupun ke bawah (permintaan pemilik 2026-12-30).
+- Selama menu membuka ke bawah di New chat, pil saran disembunyikan (`visibility`, tata letak tetap): kartu pendek memotongnya di tengah.
+- Layar awal Bot tidak punya baris project: tetap 640 px, dan kartu pendek masih bisa memotong pil di bawahnya (di luar cakupan permintaan). Diukur: tepi kiri menu 0,8 px di dalam tepi composer (garis hairline composer), di dalam garis 2 px.
 - Keterangan alasan tidak terpotong (diperiksa juga pada jendela 560 px); deskripsi yang terpotong.
 - Banding sebelum dan sesudah: [banding-ramping.png](../design/screenshots/menu-berikon/banding-ramping.png).
 
 **Hasil cek:**
 - Uji mutasi (kode dirusak, tes merah, kode dipulihkan): menu tertutup setelah chip, skill tidak dobel, skill redup, `skills` di chat, `/goal`, `/bg`, antrean menolak pesan ber-skill, draf kembali saat ditolak. Pemulihan draf `/bg` semula tidak tertangkap; tes ditambah, lalu merah saat dirusak. `runGoal`/`runBackground` yang mengembalikan false di konten pane belum punya tes khusus.
-- Electron: 38-1 4 dari 4; 38-2a 115 cek, 0 gagal; 38-2b1 233 cek, 0 gagal (cek ukuran baru merah dulu: 34 gagal). Vitest `composer` 164 dari 164; typecheck dan lint 0 galat.
+- Electron: 38-1 4 dari 4; 38-2a 115 cek, 0 gagal; 38-2b1 285 cek, 0 gagal (cek ukuran baru merah dulu: 34 gagal; cek lebar New chat dan pil: 18 gagal). Vitest `composer` 164 dari 164; typecheck dan lint 0 galat.
 - Gambar dan GIF: [menu-berikon](../design/screenshots/menu-berikon/).
 
 **Beda dari mockup:**
 - Radius panel 12 px (mockup 14), bayangan dan garis tepi dari design system; baris terpilih `bg-accent-soft`.
 - Grup "Suggestions" (kalimat pembuka) dan "Works" tidak digambar di mockup.
-- Di New chat menu bisa membuka ke bawah (mockup selalu ke atas) dan menutupi pil saran; tepi bilah "Select project" mengintip di celah 8 px dan, karena menu lebih sempit dari composer, di kanan menu.
+- Di New chat menu bisa membuka ke bawah (mockup selalu ke atas) dan menutupi pil saran; tepi bilah "Select project" mengintip di celah 8 px.
 - Baris 30 px, 40 px di bawah 768 px (mockup 34). Catatan "Replaces …" belum ada (38.2b2). Alat satuan tidak masuk menu (keputusan pemilik, rencana §5).
 
 **Bentuk yang dikirim:** chip skill `/nama` menjadi `nama` polos di teks; nama dikirim di `skills` (tulis di isi PR).

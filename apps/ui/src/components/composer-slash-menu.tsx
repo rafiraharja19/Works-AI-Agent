@@ -81,7 +81,8 @@ export function ComposerSlashMenu({
   };
 
   return (
-    <div ref={panelRef} className="absolute left-0 w-full max-w-160 text-left data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
+    // Paling lebar 640 px, kecuali ada baris project di bawah composer (New chat): selebar composer supaya baris itu tertutup.
+    <div ref={panelRef} data-slash-menu="" className="absolute left-0 w-full max-w-160 in-[:has(>[data-composer-strip])]:max-w-none text-left data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
       <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex flex-col overflow-y-auto p-1">
         {grouped
           ? MENU_GROUPS.map(([group, label]) => {

@@ -208,6 +208,9 @@ const state = () => ev(`(() => {
     iconWidth: options[0]?.querySelector("svg") ? Math.round(options[0].querySelector("svg").getBoundingClientRect().width) : null,
     shell: (() => { const r = document.querySelector(".composer-shell")?.getBoundingClientRect(); return r && { left: r.left, width: r.width }; })(),
     box: rect && { left: rect.left, width: rect.width },
+    // Baris project di bawah composer (hanya New chat) dan pil saran di bawahnya.
+    strip: !!document.querySelector("[data-composer-strip]"),
+    pills: (() => { const e = document.querySelector("[data-landing-chips]"); if (!e) return null; const r = e.getBoundingClientRect(); return { hidden: getComputedStyle(e).visibility === "hidden", cut: !!rect && r.top < rect.bottom && r.bottom > rect.top }; })(),
     // Alasan redup harus utuh: satu baris, tidak terpotong, tidak keluar baris.
     cutReasons: options.filter((o) => o.getAttribute("aria-disabled") === "true").filter((o) => { const e = o.lastElementChild; const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth || r.right > o.getBoundingClientRect().right + 0.5 || r.height > 20; }).length,
     aligns: list ? [...list.querySelectorAll('[role="group"] > [role="presentation"]')].map((e) => getComputedStyle(e).textAlign) : [],
@@ -223,8 +226,10 @@ const api = (path, init) => ev(`(async () => {
   return { status: r.status, body: await r.json().catch(() => null) };
 })()`);
 
-// Lebar menu = lebar composer, paling banyak 640 px, rata kiri (selisih 1 px = garis tepi composer).
-const slim = (s) => s.box && s.shell && Math.abs(s.box.width - Math.min(640, s.shell.width)) <= 2 && Math.abs(s.box.left - s.shell.left) <= 1;
+// Lebar menu = lebar composer, paling banyak 640 px kecuali ada baris project di bawah composer; rata kiri (selisih 1 px = garis tepi composer).
+const slim = (s) => s.box && s.shell && Math.abs(s.box.width - (s.strip ? s.shell.width : Math.min(640, s.shell.width))) <= 2 && Math.abs(s.box.left - s.shell.left) <= 1;
+// Pil saran tidak boleh tersisa separuh di sekitar kartu: tersembunyi, atau sama sekali tidak bersinggungan.
+const pillsClean = (s) => !s.pills || s.pills.hidden || !s.pills.cut;
 const menuFits = (s) => s.panel && s.panel.top >= s.panel.clipTop && s.panel.left >= 0 && s.panel.right <= s.inner.w && s.panel.bottom <= s.inner.h && s.panel.topHit && s.overflow <= 0;
 
 async function openMenuShots(tag, where) {
@@ -236,7 +241,9 @@ async function openMenuShots(tag, where) {
   const row = s.inner.w < 768 ? 40 : 30; // layar sempit: target sentuh 40 px (styles.css)
   check(`${tag} ${where}: baris ${row} px berikon, daftar paling tinggi 264 px dan bergulir`, s.rowHeight === row && s.icons === s.names.length && s.listHeight <= 264 && s.scrollable, JSON.stringify([s.rowHeight, s.icons, s.names.length, s.listHeight, s.scrollable]));
   check(`${tag} ${where}: nama 13 px, deskripsi 12 px, ikon 14 px`, s.fonts.join() === "13px,12px" && s.iconWidth === 14, JSON.stringify([s.fonts, s.iconWidth]));
-  check(`${tag} ${where}: lebar maks 640 px, rata kiri dengan composer`, slim(s), JSON.stringify([s.box, s.shell]));
+  check(`${tag} ${where}: baris project hanya di New chat`, s.strip === (where === "new"), JSON.stringify(s.strip));
+  check(`${tag} ${where}: ${s.strip ? "selebar composer (ada baris project)" : "lebar maks 640 px"}, rata kiri`, slim(s), JSON.stringify([s.box, s.shell]));
+  check(`${tag} ${where}: pil saran tidak terpotong`, pillsClean(s), JSON.stringify(s.pills));
   console.log(`      menu ${JSON.stringify(s.box)} composer ${JSON.stringify(s.shell)}`);
   check(`${tag} ${where}: judul kelompok rata kiri`, s.aligns.length > 0 && s.aligns.every((a) => a === "left" || a === "start"), JSON.stringify(s.aligns));
   check(`${tag} ${where}: menu utuh di layar`, menuFits(s), JSON.stringify({ panel: s.panel, inner: s.inner, overflow: s.overflow }));
@@ -245,6 +252,7 @@ async function openMenuShots(tag, where) {
   await typeKeys("rep");
   s = await state();
   check(`${tag} ${where}: pencarian tanpa judul kelompok`, s.groups.length === 0 && s.names.includes("pdf-reports") && menuFits(s), JSON.stringify([s.names, s.panel]));
+  check(`${tag} ${where}: kartu pendek, pil saran tidak terpotong`, pillsClean(s), JSON.stringify([s.pills, s.panel]));
   await shot(`${tag}-${where}-2-cari`);
 
   await typeKeys("zzz");
@@ -254,6 +262,7 @@ async function openMenuShots(tag, where) {
   await ESC();
   s = await state();
   check(`${tag} ${where}: Esc menutup, teks tetap`, !s.menu && s.value === "/repzzz", JSON.stringify([s.menu, s.value]));
+  check(`${tag} ${where}: menu tertutup, pil saran tampil lagi`, !s.pills || !s.pills.hidden, JSON.stringify(s.pills));
 }
 
 async function chips(tag, where) {
@@ -285,6 +294,22 @@ async function dimmed(tag, where) {
   s = await state();
   check(`${tag} ${where}: Enter pada baris redup tidak melakukan apa-apa`, s.chips.length === 1 && s.menu && s.value === "/learn /", JSON.stringify([s.value, s.chips, s.menu]));
   await clearComposer();
+}
+
+/** Jendela tinggi: di New chat menu membuka ke atas, lebarnya tetap selebar composer dan pil saran tetap tampil. */
+async function tall(tag) {
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await waitForStableBox(page, ".composer-shell");
+  await clearComposer();
+  await typeKeys("/");
+  const s = await state();
+  const side = await ev(`document.querySelector("[data-slash-menu]")?.dataset.side`);
+  check(`${tag} tinggi: menu membuka ke atas, selebar composer`, side === "top" && s.strip && slim(s) && menuFits(s), JSON.stringify([side, s.box, s.shell, s.panel]));
+  check(`${tag} tinggi: pil saran tetap tampil`, s.pills && !s.pills.hidden && !s.pills.cut, JSON.stringify(s.pills));
+  await shot(`${tag}-tinggi-1100-atas`);
+  await clearComposer();
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await waitForStableBox(page, ".composer-shell");
 }
 
 /** Composer lebih sempit dari 640 px: menu selebar composer, alasan redup tetap utuh. */
@@ -433,6 +458,7 @@ try {
       await openMenuShots(tag, "new");
       await chips(tag, "new");
       await dimmed(tag, "new");
+      if (width === 1280) await tall(tag);
       if (width === 1280) await keyboard(tag);
       if (width === 1280 && theme === "light" && framesDir) await recordGif();
 
