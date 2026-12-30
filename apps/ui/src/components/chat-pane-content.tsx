@@ -319,36 +319,39 @@ export function ChatPaneContent({
       notify.error(error instanceof Error && error.message ? error.message : "Could not learn from that source.", { cause: error });
     }
   };
-  const runGoal = async (command: GoalCommand): Promise<void> => {
+  // `false` = tidak tersimpan: composer mengembalikan teks beserta chip skill.
+  const runGoal = async (command: GoalCommand, skills?: string[]): Promise<void | boolean> => {
     if (command.kind === "status") {
       setSlashHint("Type a goal after /goal");
       return;
     }
     if (incognito || !conversationId) {
       notify.error("Send a first message, then set the goal.");
-      return;
+      return false;
     }
     try {
       if (command.kind === "set") {
-        await goalApi.set(conversationId, command.text);
+        await goalApi.set(conversationId, command.text, skills);
       } else if (command.kind === "clear") {
         await goalApi.clear(conversationId);
       }
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
       notify.error(error instanceof Error && error.message ? error.message : "No goal here. Type /goal followed by what you want finished.", { cause: error });
+      return false;
     }
   };
-  const runBackground = async (instruction?: string): Promise<void> => {
+  const runBackground = async (instruction?: string, skills?: string[]): Promise<void | boolean> => {
     if (!instruction) {
       setSlashHint("Type a task after /bg");
       return;
     }
     try {
-      await backgroundApi.start(instruction, incognito ? null : conversationId);
+      await backgroundApi.start(instruction, incognito ? null : conversationId, skills);
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
     } catch (error) {
       notify.error(error instanceof Error && error.message ? error.message : "Could not start the background task.", { cause: error });
+      return false;
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {

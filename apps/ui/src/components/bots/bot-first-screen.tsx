@@ -350,10 +350,10 @@ export function BotFirstScreen({
         pending={pending}
         attachments={attachments}
         prefill={prefill}
-        onSend={async (text) => {
+        onSend={async (text, skills) => {
           lastSent.current = text;
           sending.current += 1;
-          const sent = await send(text);
+          const sent = await send(text, skills);
           if (!sent) sending.current -= 1;
           return sent;
         }}

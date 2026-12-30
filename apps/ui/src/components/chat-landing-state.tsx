@@ -56,8 +56,8 @@ export type ChatLandingStateProps = {
   onMode?: (mode: WorkMode) => Promise<void>;
   onModel?: (arg?: string) => Promise<void>;
   onLearn?: (source?: string) => Promise<void>;
-  onGoal?: (command: GoalCommand) => Promise<void>;
-  onBackground?: (instruction?: string) => Promise<void>;
+  onGoal?: (command: GoalCommand, skills?: string[]) => Promise<void | boolean>;
+  onBackground?: (instruction?: string, skills?: string[]) => Promise<void | boolean>;
   onCompact?: (focus?: string) => Promise<void>;
   onSideChat?: () => void;
   pluginCommands?: Array<{ command: string; description: string }>;

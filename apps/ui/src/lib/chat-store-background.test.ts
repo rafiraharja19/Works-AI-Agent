@@ -223,3 +223,26 @@ describe("409 conversation_busy saat kirim (5.7c S3)", () => {
     expect(view.result.current.prefill).toBe("langsung kirim");
   });
 });
+
+describe("skill ditolak server (38.2b1)", () => {
+  it("nama skill terkirim; pesan ditarik dan draf berchip kembali ke composer", async () => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const { ChatSkillError } = await import("@/lib/chat-sse");
+    mocks.streamChat.mockImplementation(() => (async function* (): AsyncGenerator<SseFrame> {
+      yield* [];
+      throw new ChatSkillError("That skill is turned off.");
+    })());
+    const store = await import("@/lib/chat-store");
+    const view = renderHook(() => store.useChatStore());
+    await act(async () => {
+      await store.loadConversation("c1");
+    });
+    await act(async () => {
+      await store.sendChatMessage({ text: "use pdf here", skills: ["pdf"], draft: "use /pdf here", userName: "U", errorText: "gagal" });
+    });
+    expect(mocks.streamChat).toHaveBeenCalledWith(expect.objectContaining({ message: "use pdf here", skills: ["pdf"] }));
+    expect(mocks.notifyError).toHaveBeenCalledWith("That skill is turned off.");
+    expect(view.result.current.prefill).toBe("use /pdf here");
+    expect(view.result.current.messages.map((m) => m.id)).toEqual(["u1"]);
+  });
+});
