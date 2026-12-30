@@ -198,3 +198,41 @@ Kelulusan (dimuat >= 88%, pesan biasa membuka <= 2%) dinilai dari lintasan 1 dan
 Urutan lintasan 3: acak berlapis, seed `20261230`. Lapisan = panduan pertama yang dibutuhkan, atau `biasa-<bahasa>`. Id di tiap lapisan diurutkan lalu dikocok, diberi posisi `(i + acak) / jumlah`, lalu semua diurutkan menurut posisi. Hasilnya (`GD-` dibuang):
 
 `R098 R017 R066 R006 R087 R112 R039 R074 R022 R008 R088 R072 R042 R048 R063 R014 R067 R045 R032 R027 R049 R083 R094 R117 R086 R058 R116 R002 R101 R076 R054 R089 R021 R095 R029 R091 R034 R056 R110 R104 R015 R055 R073 R119 R052 R003 R030 R081 R031 R085 R007 R044 R099 R041 R115 R047 R069 R100 R062 R011 R038 R035 R025 R065 R077 R093 R018 R009 R051 R114 R080 R096 R118 R059 R111 R023 R019 R079 R071 R004 R016 R053 R106 R013 R057 R043 R061 R107 R028 R050 R082 R068 R102 R024 R060 R012 R064 R010 R078 R036 R040 R075 R120 R046 R113 R103 R033 R108 R084 R037 R020 R070 R005 R097 R026 R090 R109 R092 R001 R105`
+
+### Yang dikerjakan
+
+- 2a: panggilan bernama fitur yang bukan tool (langsung atau lewat `use_tool`) menjadi `open` fitur itu, bila `open` dideklarasikan dan fiturnya boleh dipakai giliran itu. Tool sungguhan dengan nama sama tetap menang. Matriks izin tidak berubah. Review `securitymaxxing:diff`: tidak ada temuan.
+- 2b: `summary` delapan panduan dipertegas (`session_search`, `skill`, `process`, `text_to_speech`, `progress`, `reminder`, `quiz`, `delegate`), dan `core/find.md` menyebut "no other tool replaces it".
+- 2c: `core/find.md` menyebut obrolan tentang suatu topik tidak perlu `open`; `reminder` "if asked", `quiz` "when they want to be tested".
+- Alat ukur: kolom "Tertangani" di samping "Dimuat"; `--split score2`.
+- Token: aturan inti 596 menjadi 598 (batas 600); daftar fitur 339 menjadi 348 (batas 350); blok `find` + daftar 420 menjadi 432.
+- 120 pesan `score2` dibekukan (`8aa653b57`) sebelum aturan disentuh.
+
+### Hasil pada `score2` (sesudah perbaikan)
+
+| Model | Pesan terukur | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani | Dibuka tanpa perlu | Pesan biasa yang membuka | Token panduan per pesan |
+|---|---|---|---|---|---|---|
+| `gemini-3.1-flash-lite` | 56 dari 120 | 42 dari 53 (8 + 34) = 79,2% | 42 dari 53 | 1 | tidak ada pesan biasa terukur | ~243 |
+| `gemini-3.5-flash-lite` | 117 dari 120 | 48 dari 72 (10 + 38) = 66,7% | 51 dari 72 (1 ditolak dulu) | 2 | 0 dari 39 | ~128 |
+
+Terhadap ambang (dimuat >= 88%, pesan biasa membuka <= 2%):
+
+- **3.5: gagal pada "dimuat"** (66,7%). Semua pesan yang butuh panduan sudah terukur. Pesan biasa: 0 dari 39; 3 pesan biasa belum diukur, jadi ambang 2% belum final.
+- **3.1: kelulusan belum dinilai** (lintasan tidak penuh, tanpa pesan biasa). Hitungan saja: dari 72 panduan di set penuh, paling banyak 8 boleh terlewat; 11 sudah terlewat pada 56 pesan, jadi lintasan penuh paling tinggi 61 dari 72 = 84,7%.
+- Di luar hitungan karena fiturnya tidak ditawarkan di lingkungan uji: `coding_agent`, `execute_code`, `vault` (3 pesan masing-masing; pada 56 pesan 3.1 hanya dua yang pertama).
+
+**Lintasan "sebelum" tidak dijalankan.** Tidak ada perbandingan sebelum-sesudah, jadi angka di atas tidak membuktikan perbaikan menaikkan atau menurunkan apa pun. Angka 31e.7c dipakai pada soal `score` yang berbeda dan tidak sebanding.
+
+Yang masih terlewat (contoh): `process` tidak dimuat pada kedua pesan yang terukur di kedua model; pada 3.5 juga `send_message`, `connection`, `schedule`, `steps`, `skill` (model memanggil nama fitur, tercatat "tertangani"). 2a terpakai: model memanggil nama fitur (bukan tool) pada 6 panggilan di 3.1 dan 14 di 3.5.
+
+### Pemakaian dan yang tersisa
+
+- 202 panggilan dari 380; US$0,6169 dari 0,70 (termasuk cadangan panggilan gagal, jadi lebih tinggi dari tagihan nyata).
+- Kunci id 11, 12, 13 untuk semua lintasan; 14 dan 15 (diizinkan koordinator) hanya untuk dua panggilan 3.1, keduanya 429. Kuota harian free tier 3.1 (500 per kunci) habis di kelima kunci (3.5 juga habis di 11 dan 12); pulih sekitar 15.00 WIB, 2026-12-31. Jeda 5,5 detik, lalu 10 detik sesudah banyak 429.
+- Sisa US$0,083 cukup untuk kira-kira 50 pesan 3.1 tanpa panggilan gagal, bukan 64. Menyelesaikan semuanya butuh batas baru.
+- Belum diukur, 3.1 (64): `GD-R047`, `GD-R058` sampai `GD-R120`.
+- Belum diukur, 3.5 (3): `GD-R109`, `GD-R119`, `GD-R120`.
+- Lintasan "sebelum" 3.1: belum mulai; urutan sudah dibekukan di atas.
+- Pembungkus dan catatan mentah (di luar repo): `C:/Users/user/.works-test/fase-31e-7d-hasil/` (`drive.sh`, `run_guides.py`, `report.py`, `kode-sebelum/`). Menjalankan lagi dengan folder keluaran yang sama melewati pesan yang sudah terukur.
+
+Keterbatasan: pesan `score2` dan perbaikan ditulis agen yang sama, sesudah membaca catatan hasil 31e.7c. Tidak ada penyetelan sesudah melihat hasil `score2`.
