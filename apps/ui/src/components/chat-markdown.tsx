@@ -428,6 +428,11 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         }
         return fileLinks ? <FileCode>{children}</FileCode> : <InlineCode>{children}</InlineCode>;
       },
+      // Paragraf bergambar ditandai agar mode jawaban bubble (38.2x) menaruhnya di luar bubble.
+      p({ node, children, ...props }) {
+        const media = node?.children.some((child) => child.type === "element" && child.tagName === "img");
+        return <p {...props} data-media={media ? "" : undefined}>{children}</p>;
+      },
       ...(doc && { img: ({ src, alt }) => doc.image(typeof src === "string" ? src : "", alt ?? "") }),
       pre({ children }) {
         return <>{children}</>;
@@ -515,6 +520,7 @@ export function ChatBubble({
     <div className="flex justify-start">
       <div
         role={error ? "alert" : undefined}
+        data-bot-bubble=""
         className={`min-w-0 max-w-full rounded-lg rounded-bl-sm px-0 py-1.5 sm:px-2 ${
           error ? "bg-status-danger-bg text-destructive-text" : "bg-transparent"
         }`}
