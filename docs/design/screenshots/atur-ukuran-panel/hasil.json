@@ -1,0 +1,1298 @@
+{
+  "checks": {
+    "team with a boss created": {
+      "ok": true,
+      "detail": 201
+    },
+    "default 190 light: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default 190 dark: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default 245 light: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default 245 dark: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default 360 light: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default 360 dark: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default rail light: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "default rail dark: pixels identical to main": {
+      "ok": true,
+      "detail": {
+        "diff": "None"
+      }
+    },
+    "theme really changes": {
+      "ok": true,
+      "detail": [
+        "rgb(245, 245, 245)",
+        "rgb(42, 42, 42)"
+      ]
+    },
+    "large 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "large 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "large 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "large 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "large 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "large 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "large 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "large 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "large 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "large 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "large 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "large 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "large 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "large 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "large 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "large 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "large 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "large 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "compact 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 40,
+        "botH": 34,
+        "teamA": 28,
+        "botA": 24
+      }
+    },
+    "compact 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "compact 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "compact 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 40,
+        "botH": 34,
+        "teamA": 28,
+        "botA": 24
+      }
+    },
+    "compact 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "compact 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "compact 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 40,
+        "botH": 34,
+        "teamA": 28,
+        "botA": 24
+      }
+    },
+    "compact 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "compact 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "compact 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 40,
+        "botH": 34,
+        "teamA": 28,
+        "botA": 24
+      }
+    },
+    "compact 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "compact 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "compact 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 40,
+        "botH": 34,
+        "teamA": 28,
+        "botA": 24
+      }
+    },
+    "compact 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "compact 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "compact 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 40,
+        "botH": 34,
+        "teamA": 28,
+        "botA": 24
+      }
+    },
+    "compact 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "compact 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "one-line 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 36,
+        "botH": 28,
+        "teamA": 26,
+        "botA": 20
+      }
+    },
+    "one-line 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "one-line 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "one-line 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 36,
+        "botH": 28,
+        "teamA": 26,
+        "botA": 20
+      }
+    },
+    "one-line 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "one-line 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "one-line 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 36,
+        "botH": 28,
+        "teamA": 26,
+        "botA": 20
+      }
+    },
+    "one-line 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "one-line 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "one-line 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 36,
+        "botH": 28,
+        "teamA": 26,
+        "botA": 20
+      }
+    },
+    "one-line 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "one-line 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "one-line 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 36,
+        "botH": 28,
+        "teamA": 26,
+        "botA": 20
+      }
+    },
+    "one-line 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "one-line 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "one-line 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 36,
+        "botH": 28,
+        "teamA": 26,
+        "botA": 20
+      }
+    },
+    "one-line 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "one-line 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "names-only 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 32,
+        "botH": 24,
+        "teamA": 22,
+        "botA": 18
+      }
+    },
+    "names-only 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "names-only 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "names-only 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 32,
+        "botH": 24,
+        "teamA": 22,
+        "botA": 18
+      }
+    },
+    "names-only 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "names-only 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "names-only 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 32,
+        "botH": 24,
+        "teamA": 22,
+        "botA": 18
+      }
+    },
+    "names-only 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "names-only 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "names-only 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 32,
+        "botH": 24,
+        "teamA": 22,
+        "botA": 18
+      }
+    },
+    "names-only 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "names-only 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "names-only 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 32,
+        "botH": 24,
+        "teamA": 22,
+        "botA": 18
+      }
+    },
+    "names-only 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "names-only 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "names-only 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 32,
+        "botH": 24,
+        "teamA": 22,
+        "botA": 18
+      }
+    },
+    "names-only 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "names-only 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-min 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 30.950000762939453,
+        "botH": 30.399999618530273,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "all-min 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-min 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-min 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 30.950000762939453,
+        "botH": 30.399999618530273,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "all-min 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-min 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-min 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 30.950000762939453,
+        "botH": 30.399999618530273,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "all-min 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-min 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-min 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 30.950000762939453,
+        "botH": 30.399999618530273,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "all-min 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-min 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-min 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 30.950000762939453,
+        "botH": 30.399999618530273,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "all-min 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-min 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-min 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 30.950000762939453,
+        "botH": 30.399999618530273,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "all-min 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-min 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-max 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 56,
+        "botH": 52,
+        "teamA": 44,
+        "botA": 40
+      }
+    },
+    "all-max 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-max 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-max 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 56,
+        "botH": 52,
+        "teamA": 44,
+        "botA": 40
+      }
+    },
+    "all-max 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-max 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-max 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 56,
+        "botH": 52,
+        "teamA": 44,
+        "botA": 40
+      }
+    },
+    "all-max 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-max 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-max 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 56,
+        "botH": 52,
+        "teamA": 44,
+        "botA": 40
+      }
+    },
+    "all-max 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-max 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-max 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 56,
+        "botH": 52,
+        "teamA": 44,
+        "botA": 40
+      }
+    },
+    "all-max 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-max 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "all-max 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 56,
+        "botH": 52,
+        "teamA": 44,
+        "botA": 40
+      }
+    },
+    "all-max 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "all-max 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "max-text-right 190 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 28,
+        "botH": 24.80000114440918,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "max-text-right 190 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "max-text-right 190 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "max-text-right 190 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 28,
+        "botH": 24.80000114440918,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "max-text-right 190 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "max-text-right 190 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "max-text-right 245 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 28,
+        "botH": 24.80000114440918,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "max-text-right 245 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "max-text-right 245 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "max-text-right 245 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 28,
+        "botH": 24.80000114440918,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "max-text-right 245 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "max-text-right 245 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "max-text-right 360 light: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 28,
+        "botH": 24.80000114440918,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "max-text-right 360 light: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "max-text-right 360 light: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "max-text-right 360 dark: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 28,
+        "botH": 24.80000114440918,
+        "teamA": 18,
+        "botA": 16
+      }
+    },
+    "max-text-right 360 dark: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "max-text-right 360 dark: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 6,
+        "playing": 0
+      }
+    },
+    "rail markup unchanged under Large": {
+      "ok": true
+    },
+    "rail unchanged under Large light": {
+      "ok": true,
+      "detail": {
+        "maxChannelDiff": 3
+      }
+    },
+    "rail unchanged under Large dark": {
+      "ok": true,
+      "detail": {
+        "maxChannelDiff": 3
+      }
+    },
+    "opens from sidebar": {
+      "ok": true,
+      "detail": "#/settings?section=sidebar&page=size"
+    },
+    "opens from appearance": {
+      "ok": true,
+      "detail": "#/settings?section=sidebar&page=size"
+    },
+    "page 1280 light: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 1280-penuh light: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 720 light: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 720x600 light: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 1280 dark: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 1280-penuh dark: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 720 dark: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "page 720x600 dark: no horizontal scroll": {
+      "ok": true,
+      "detail": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "Large preset applies": {
+      "ok": true,
+      "detail": {
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35,
+        "indent": 0,
+        "nameT": 15,
+        "nameB": 14,
+        "subS": 13,
+        "line": "no"
+      }
+    },
+    "Large clicked on the page: sizes match the chosen values": {
+      "ok": true,
+      "detail": {
+        "teamH": 45,
+        "botH": 40,
+        "teamA": 35,
+        "botA": 35
+      }
+    },
+    "Large clicked on the page: nothing clipped or overlapping": {
+      "ok": true,
+      "detail": {
+        "clipped": [],
+        "overlaps": 0,
+        "overflowX": 0
+      }
+    },
+    "Large clicked on the page: crown and status badges stay, avatars still": {
+      "ok": true,
+      "detail": {
+        "crowns": 1,
+        "dots": 1,
+        "playing": 0
+      }
+    },
+    "Undo restores the default": {
+      "ok": true,
+      "detail": null
+    },
+    "keyboard moves a slider and reads px": {
+      "ok": true,
+      "detail": {
+        "value": "43",
+        "text": "43 px"
+      }
+    },
+    "moving a slider raises no notice": {
+      "ok": true,
+      "detail": 0
+    },
+    "aside follows the slider live": {
+      "ok": true,
+      "detail": 43
+    },
+    "Reset returns to default": {
+      "ok": true,
+      "detail": null
+    },
+    "Undo restores the custom size": {
+      "ok": true,
+      "detail": {
+        "teamA": 43
+      }
+    },
+    "Settings search finds it": {
+      "ok": true,
+      "detail": {
+        "typed": true
+      }
+    },
+    "app closed": {
+      "ok": true,
+      "detail": true
+    },
+    "Large survives a restart": {
+      "ok": true,
+      "detail": {
+        "teamA": 35,
+        "botA": 35,
+        "nameT": 15
+      }
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}

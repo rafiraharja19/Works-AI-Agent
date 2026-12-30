@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useSidebarWidth } from "@/lib/app-shell";
 import { notify } from "@/lib/notify";
-import { readSidebarLayout, saveSidebarLayout, useSidebarLayout } from "@/lib/sidebar-layout";
+import { readSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout } from "@/lib/sidebar-layout";
 import { parseTeamSize, TEAM_SIZE_CHOICES, TEAM_SIZE_DEFAULT, TEAM_SIZE_PRESETS, TEAM_SIZE_RANGE, teamSizePreset, type TeamSize, type TeamSizeNumber } from "@/lib/team-size";
 
 type Field = { key: TeamSizeNumber; label: string } | { key: "line" | "sub"; label: string; note?: string };
@@ -27,6 +27,9 @@ export function TeamSizeTrail() {
   const navigate = useNavigate();
   return <Trail crumbs={[{ label: "Sidebar", onClick: () => void navigate({ to: "/settings", search: { section: "sidebar" } }) }, { label: "Team and bot size" }]} />;
 }
+
+/** Pratinjau hanya Teams (mockup), agar barisnya tidak terdesak item lain; Teams tampil juga saat disembunyikan dari sidebar. */
+const PREVIEW_VIS = Object.fromEntries(SIDEBAR_ITEMS.filter((item) => item.id !== "teams").map((item) => [item.id, "hide" as const]));
 
 /** Simpan hanya `size`; bagian susunan sidebar lain dibaca ulang. */
 const saveSize = (size: Partial<TeamSize> | undefined) => saveSidebarLayout({ ...readSidebarLayout(), size: parseTeamSize(size) });
@@ -115,8 +118,7 @@ export function TeamSizePage() {
             <span>Preview</span>
             <span>{width} px</span>
           </div>
-          {/* Teams selalu digambar di sini, juga saat disembunyikan dari sidebar. */}
-          <SidebarPreview layout={{ ...layout, vis: { ...layout.vis, teams: undefined } }} rail={false} width={width} />
+          <SidebarPreview layout={{ ...layout, vis: PREVIEW_VIS }} rail={false} width={width} />
         </div>
       </div>
     </div>
