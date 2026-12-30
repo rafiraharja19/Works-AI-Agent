@@ -1,6 +1,6 @@
 # 31e.8b: `find`, satu pintu pencarian katalog
 
-**Keadaan (2026-12-30): kode, tes, dan dokumen selesai; PR ke `main`. Jangan merge tanpa persetujuan.**
+**Keadaan (2026-12-30): merge, PR #1227.**
 
 Cabang `fase-31e-8b-find`. Dispatch `task_1292506ad311`. Sumber: `docs/design/rencana-agent-context.md` §4.6, §5 butir 2 dan 4.
 

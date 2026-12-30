@@ -9,6 +9,5 @@ Branch `fase-31e-11c2-developer`. Rencana: `docs/design/rencana-agent-context.md
 - Tanpa migrasi skema.
 - Bukti Electron (data sementara, model tiruan): `docs/design/screenshots/31e-11c2-developer/`.
 
-## Menunggu
-- Persetujuan pemilik atas screenshot sebelum merge.
-- PR #1224: `ci-ok` hijau pada SHA terakhir.
+## Status
+- Merge, PR #1224.

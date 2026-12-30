@@ -1,6 +1,6 @@
 # 31e.11b3 — menu ingatan di halaman Bot dan Team
 
-- Status: kode selesai, menunggu CI dan persetujuan pemilik atas screenshot. Jangan merge sebelum itu.
+- Status: merge, PR #1226.
 - Diperbarui: 2026-12-30
 - Branch/worktree: `fase-31e-11b3-bot-team` di `D:\Works-AI-Agent\fase-34-19c-simpan`
 - Bahan: `docs/design/rencana-agent-context.md` (31e.11b3), `docs/design/mockup-agent-context.html` (`#v=bot`, `#v=team`), `docs/status/fase-31e-11b1-rute.md`

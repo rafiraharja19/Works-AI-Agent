@@ -1,6 +1,6 @@
 # 31e.8c1: `use_tool`, menjalankan tool yang tidak tampil
 
-**Keadaan (2026-12-30): kode, tes, dan dokumen selesai; PR ke `main`. Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
+**Keadaan (2026-12-30): merge, PR #1229.**
 
 Cabang `fase-31e-8c-use-tool`. Dispatch `task_1ba18707c7ca`. Sumber: `docs/design/rencana-agent-context.md` §4.5, §4.6, §5 butir 1, 2, 4.
 

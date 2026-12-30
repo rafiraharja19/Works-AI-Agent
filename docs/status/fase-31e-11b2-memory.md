@@ -1,10 +1,10 @@
 # 31e.11b2: menu ⋯ di halaman Memory
-- Status: menunggu CI dan review
+- Status: merge, PR #1214
 - Diperbarui: 2026-12-29 (sesi ec14f14c, Sonnet)
 - Branch / worktree: fase-31e-11b2-memory di D:\Works-AI-Agent\fase-34-19c-simpan
 - Langkah terakhir selesai: baris ingatan umum dengan menu ⋯, Vitest, uji Electron, screenshot.
-- Langkah berikutnya: PR ke `main`, `ci-ok` hijau, review. Jangan merge tanpa pemilik.
-- Menunggu: review koordinator dan pemilik
+- Langkah berikutnya: tidak ada
+- Menunggu: tidak ada
 - Bahan: `docs/design/mockup-agent-context.html` bagian Memory, `docs/design/screenshots/31e-11b2-memory/`
 
 ## Yang dibuat (backend tidak diubah)
