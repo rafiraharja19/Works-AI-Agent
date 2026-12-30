@@ -246,3 +246,25 @@ describe("skill ditolak server (38.2b1)", () => {
     expect(view.result.current.messages.map((m) => m.id)).toEqual(["u1"]);
   });
 });
+
+describe("pesan gagal setelah mode/model diterapkan (38.2b2)", () => {
+  it.each([false, true])("kegagalan sebelum frame pertama menarik pesan dan memulihkan draf (skill=%s)", async (typed) => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const { ChatSkillError } = await import("@/lib/chat-sse");
+    mocks.streamChat.mockImplementation(() => (async function* (): AsyncGenerator<SseFrame> {
+      yield* [];
+      throw typed ? new ChatSkillError("That skill is turned off.") : new Error("Chat stream request failed: 500");
+    })());
+    const store = await import("@/lib/chat-store");
+    const view = renderHook(() => store.useChatStore());
+    await act(async () => {
+      await store.loadConversation("c1");
+    });
+    await act(async () => {
+      await store.sendChatMessage({ text: "look around", draft: "/plan look around", applied: "Plan mode", userName: "U", errorText: "gagal" });
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith(`${typed ? "That skill is turned off." : "Your message was not sent."} Already applied: Plan mode.`);
+    expect(view.result.current.prefill).toBe("/plan look around");
+    expect(view.result.current.messages.map((m) => m.id)).toEqual(["u1"]);
+  });
+});
