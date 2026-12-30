@@ -24,6 +24,7 @@ core: ModuleType  # diisi tools_local
 SECRET_CARD = "secret_file_access"
 SECRET_READS = frozenset(tool_registry.marked("secret_read"))
 SECRET_ACTIONS = {name: row.secret for name, row in tool_registry.TOOLS.items() if row.secret}
+SECRET_ELSEWHERE = frozenset(tool_registry.marked("secret_elsewhere"))  # diperiksa di _prepare_shell/_prepare_write; mcp_call di kartu MCP
 _secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
 
 

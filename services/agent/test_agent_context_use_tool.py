@@ -256,6 +256,39 @@ class LoopTests(UseCase):
             list(gemini_client.resume_agentic_stream(state, {"answers": []}, lambda name, args: ({}, None), tools=offered))
         self.assertEqual([p.function_response.name for p in models.received[1][-1].parts], ["use_tool", "use_tool"])
 
+    def test_a_resumed_card_pairs_its_result_with_the_call_the_model_made(self):
+        """Nama kartu (``mcp_call``, ``tool_gate``, ``outside_access``) bukan nama panggilan; Anthropic/OpenAI menolak hasil tanpa panggilan."""
+        from providers.anthropic import to_anthropic_messages
+        from providers.messages import tool_call_part, tool_result_part
+        from providers.openai_compat import to_openai_messages
+
+        offered = self.turn()
+        for called, carded in (("gh__delete", "mcp_call"), ("dispatch_action", "mcp_call"), ("send_message", "tool_gate"), ("read_file", "outside_access")):
+            with self.subTest(called):
+                models = self.fake((called, {}))
+                card = {"tool": carded, "args": {}, "question": {"questions": []}}
+                offer = (*offered, _stubs({called}))
+                items = self.run_loop(offer, lambda name, args: ({"__approval__": dict(card)}, None))
+                state = self.events(items, "__paused__")[0][3]
+                with mock.patch.object(tools_local, "run_approval", return_value={"ok": True}), \
+                        mock.patch.object(tools_local, "approval_choice", return_value="once"), \
+                        mock.patch.object(tools_local, "_approval_expired", return_value=False), \
+                        mock.patch("pending_tool_calls.load_action_result", return_value=None), \
+                        mock.patch("pending_tool_calls.mark_action_started", return_value=True), \
+                        mock.patch("pending_tool_calls.save_action_result"):
+                    list(gemini_client.resume_agentic_stream(state, {"answers": []}, lambda name, args: ({}, None), tools=offer))
+                history = [
+                    {"role": "assistant" if content.role == "model" else "user", "parts": [
+                        tool_call_part(p.function_call.name) if p.function_call else tool_result_part(p.function_response.name, p.function_response.response)
+                        for p in content.parts if p.function_call or p.function_response]}
+                    for content in models.received[1]
+                ]
+                claude = [b for m in to_anthropic_messages(history) for b in m["content"]]
+                self.assertEqual([b["tool_use_id"] for b in claude if b["type"] == "tool_result"], [b["id"] for b in claude if b["type"] == "tool_use"])
+                chat = to_openai_messages(history, None)
+                self.assertEqual([m["tool_call_id"] for m in chat if m["role"] == "tool"], [c["id"] for m in chat for c in m.get("tool_calls", [])])
+                self.assertEqual(json.loads(next(m["content"] for m in chat if m["role"] == "tool")), {"ok": True})
+
 
 if __name__ == "__main__":
     unittest.main()

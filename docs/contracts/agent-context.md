@@ -55,17 +55,16 @@ Not done: the `bot`, `boss`, `worker`, and `external-agent` role files exist and
 
 **Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
 
-Not done: these lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`. Owner decision 2026-12-26: the lists with no removing slice are reviewed in 31e.16; 31e.13 added a test that locks the internal tool names. The other slices named here are proposals.
+31e.16a moved three of them into the table: the secret-path skip (mark `secret_elsewhere`), the refusals for a non-owner origin (mark `owner_only`), and the untrusted source kinds (column `source`). `delete_skill` and `delete_tool` are `owner_only` too, because the supervisor applies a deletion without owner approval.
 
-| List | Why it has no column | Proposed slice |
+These lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`, or a dispatch branch. `test_tool_table.py` fails when a kept list and the table no longer agree.
+
+| List | Why it stays | Check against the table |
 |---|---|---|
-| `bot_policy.check_tool_dispatch` (MCP meta branch) | dispatch branch, not a list | 31e.8 (one catalog) |
-| `tools_local.secret_targets` (path exception) | argument handling | none yet (31e.13 kept it: removing the exception needs a table column and a test change); checked in 31e.16 |
-| `tools_memory.dispatch_memory_tool_call`, `tools_skills.dispatch_skill_tool_call` (blocked for non-owner origin) | needs an origin column | checked in 31e.16 |
-| `learning.UNTRUSTED_SOURCE_TOOLS` | maps a source tool to a source kind; `taint` marks blocked targets | checked in 31e.16 |
-| `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | rule families ('file' is not a tool) | checked in 31e.16 |
-| `cli_engine/live_cards._shown_whole` | which argument a remote card shows in full | checked in 31e.16 |
-| `store/tool_checkpoints.RETRYABLE` | lower layer; a test checks it equals handler `local` | checked in 31e.16 |
+| `bot_policy.check_tool_dispatch` (MCP meta branch) | It is a dispatch branch, not a list. | permission matrix |
+| `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | They name rule families, and `file` is not a tool. | the two are equal, and each `file_write` tool except `move_files` is in the `file` family |
+| `cli_engine/live_cards._shown_whole` | It chooses which arguments a remote card shows, which belongs to card rendering. | each local card tool is shown whole or listed as deny only |
+| `store/tool_checkpoints.RETRYABLE` | It sits in the `store` layer, below the table. | it equals handler `local` |
 
 ## How to add
 

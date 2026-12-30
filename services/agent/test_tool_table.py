@@ -45,14 +45,11 @@ HANDLER_SETS = {
 EXCEPTIONS = {
     ("approval_policy.py", "RULE_TOOLS"): (1, "[izin] keluarga aturan ('file' bukan tool), bukan daftar tool"),
     ("routers/approvals.py", "RuleBody.tool"): (1, "[izin] tipe Literal API untuk keluarga aturan yang sama"),
-    ("learning.py", "UNTRUSTED_SOURCE_TOOLS"): (1, "[izin] pembawa teks luar -> jenis sumber; 'taint' adalah tujuan yang diblokir, bukan sumbernya"),
     ("learning.py", "detect_trigger"): (1, "pemicu belajar skill"),
     ("learning.py", "OWNER_SAFE_TOOLS"): (1, "tool yang hasilnya bukan isi luar (asal ingatan 31e.9b); bukan izin menjalankan tool"),
-    ("tools_memory.py", "dispatch_memory_tool_call"): (1, "[izin] penulis fakta yang ditolak dari asal bukan pemilik (AB-07-01); tidak ada kolom asal"),
-    ("tools_skills.py", "dispatch_skill_tool_call"): (3, "[izin] skill_scoped diulang dan pengusul skill yang ditolak dari asal bukan pemilik; sisanya cabang aksi"),
+    ("tools_skills.py", "dispatch_skill_tool_call"): (1, "cabang aksi create/update"),
     ("bot_policy.py", "check_tool_dispatch"): (1, "[izin] cabang untuk dua dari tiga tool meta MCP (dispatch_action diperiksa terpisah)"),
     ("cli_engine/live_cards.py", "_shown_whole"): (1, "[izin] argumen mana yang harus tampil utuh di kartu jarak jauh, per tool"),
-    ("tools_local.py", "secret_targets"): (1, "[izin] pengecualian jalur: tiga tool ini memeriksa berkas rahasia di tempat lain"),
     ("tools_local.py", "_secret_refusal"): (1, "cabang logika edit/apply_patch"),
     ("tools_local.py", "_execute_approved"): (1, "cabang penangan edit/apply_patch"),
     ("subagents.py", "READ_LOCAL_TOOLS"): (1, "teks peringatan checklist, tidak memblokir"),
@@ -154,6 +151,71 @@ class ToolTableTest(unittest.TestCase):
             found.update((relative, scope) for scope in _literal_lists(ast.parse(path.read_text(encoding="utf-8")), names))
         # Dua arah: daftar baru gagal, pengecualian basi juga gagal.
         self.assertEqual(dict(found), {key: count for key, (count, _) in EXCEPTIONS.items()}, "daftar nama tool untuk izin harus diturunkan dari tool_registry")
+
+class PermissionListTest(unittest.TestCase):
+    """31e.16a: daftar izin yang diturunkan dari tabel, atau tetap di lapisannya, harus sejalan dengan tabel."""
+
+    def test_every_new_memory_or_skill_writer_is_classified_by_origin(self) -> None:
+        rows = tool_registry.TOOLS.values()
+        writers = {t.name for t in rows if t.handler in ("memory", "skills") and t.plan is False}
+        owner_only = set(tool_registry.marked("owner_only"))
+        self.assertLessEqual(owner_only, writers)  # penanda di penangan lain tidak ditegakkan siapa pun
+        # Ditinjau: boleh dari asal bukan pemilik (permintaan tetap menunggu pemilik, atau tidak menulis fakta/skill).
+        self.assertEqual(writers - owner_only, {"run_skill_script", "report_skill_outcome", "create_tool", "update_tool", "run_tool"})
+
+    def test_an_owner_only_tool_is_refused_from_a_webhook(self) -> None:
+        import tools_memory
+        import tools_skills
+        import run_context
+
+        dispatchers = {"memory": tools_memory.dispatch_memory_tool_call, "skills": tools_skills.dispatch_skill_tool_call}
+        self.addCleanup(run_context._current.reset, run_context.set_current(run_context.RunContext(channel="webhook")))
+        self.assertNotEqual(run_context.current_origin(), run_context.ORIGIN_OWNER)
+        # Hapus diterapkan supervisor tanpa persetujuan pemilik, jadi harus ikut ditolak.
+        self.assertLessEqual({"delete_skill", "delete_tool"}, set(tool_registry.marked("owner_only")))
+        for name in tool_registry.marked("owner_only"):
+            result, _ = dispatchers[tool_registry.TOOLS[name].handler](name, {})
+            self.assertEqual(result["error"], "untrusted_origin", name)
+
+    def test_every_web_and_browser_tool_names_its_source(self) -> None:
+        import learning
+
+        rows = tool_registry.TOOLS.values()
+        self.assertLessEqual({t.name for t in rows if t.group in ("web", "browser")}, set(learning.UNTRUSTED_SOURCE_TOOLS))
+        self.assertLessEqual(set(learning.UNTRUSTED_SOURCE_TOOLS.values()), set(learning._SOURCE_ORDER))  # jenis asing = dianggap bersih
+
+    def test_secret_paths_are_carded_unless_checked_elsewhere(self) -> None:
+        import tools_local
+
+        skipped = set(tool_registry.marked("secret_elsewhere"))
+        self.assertEqual(skipped, {"write_file", "run_shell", "mcp_call"})
+        for name in skipped:
+            self.assertTrue(tool_registry.TOOLS[name].secret, name)
+            self.assertEqual(tools_local.secret_targets(name, {"path": ".env"}), [], name)
+
+    def test_rule_families_match_the_table_and_the_api(self) -> None:
+        from typing import get_args
+
+        import approval_policy
+        from routers import approvals
+
+        self.assertEqual(approval_policy.RULE_TOOLS, get_args(approvals.RuleBody.model_fields["tool"].annotation))
+        self.assertLessEqual(set(approval_policy.RULE_TOOLS) - {"file"}, set(tool_registry.TOOLS))
+        # Penulis berkas baru harus masuk keluarga 'file', atau aturan tolak pemilik tidak mengenainya.
+        self.assertEqual(set(tool_registry.marked("file_write")) - set(tool_registry.marked("file_rule")), {"move_files"})
+
+    def test_every_local_card_tool_is_classified_for_remote_cards(self) -> None:
+        from cli_engine import live_cards
+
+        def shown(name: str) -> bool:
+            approval = {"tool": name, "args": {"command": "x", "cwd": "x", "path": "x"}, "question": {"questions": [{"question": "x"}]}}
+            return live_cards._shown_whole(approval, "telegram")
+
+        whole = {name for name in tool_registry.TOOLS if shown(name)}
+        self.assertEqual(whole, {"run_shell", "write_file", "read_file", "search_files"})
+        cards = {t.name for t in tool_registry.TOOLS.values() if t.handler == "local" and t.card}
+        self.assertEqual(cards - whole, {"edit", "apply_patch", "move_files", "cleanup_temp_files"})  # hanya bisa ditolak dari jauh
+
 
 if __name__ == "__main__":
     unittest.main()
