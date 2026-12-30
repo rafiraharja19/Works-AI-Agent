@@ -1,14 +1,21 @@
 # Rencana 36.5: statistik aktivitas di Usage & budget
 
-Status: menunggu keputusan pemilik. Belum ada kode. Mockup: [mockup-statistik-aktivitas.html](mockup-statistik-aktivitas.html) (angka contoh), screenshot di [screenshots/statistik-aktivitas/](screenshots/statistik-aktivitas/).
+Status: keputusan pemilik 2026-12-30 diterapkan; menunggu persetujuan gambar. Mockup: [mockup-statistik-aktivitas.html](mockup-statistik-aktivitas.html) (angka contoh), screenshot di [screenshots/statistik-aktivitas/](screenshots/statistik-aktivitas/) (`b-*` mockup; `full-*`, `few-*`, `empty-*` aplikasi nyata dengan data sementara).
 
-## Pilihan susunan
+## Keputusan pemilik (2026-12-30)
+
+- Susunan **B**: halaman sendiri, dibuka dari satu baris di Usage & budget.
+- Periode bawaan **30 hari**.
+- Jumlah persetujuan **tidak ditampilkan**.
+- Nama baris dan halaman **Activity insights**, supaya tidak tertukar dengan jendela Activity.
+
+## Pilihan susunan (B dipilih)
 
 | | Susunan | Kuat | Lemah |
 |---|---|---|---|
-| A | Kartu tambahan di pane Usage & budget: ringkasan, peta hari × jam, tabel Bot, tabel hasil | Langsung terlihat; peta hari × jam paling tajam menjawab "kapan" | Pane yang sudah panjang jadi lebih panjang |
-| **B (disarankan)** | Satu baris "Activity" di pane, membuka halaman sendiri (N-1): ringkasan, pesan per hari, jam, asal, Bot/Team, hasil | Pane tetap pendek; ada ruang untuk tren harian | Satu klik tambahan |
-| C | Satu kartu di pane dengan satu tabel dan menu "View" | Paling kecil dan paling murah dibuat | Hanya satu sudut pandang sekaligus; tidak ada tren |
+| A | Kartu tambahan di pane Usage & budget | Langsung terlihat | Pane yang sudah panjang jadi lebih panjang |
+| **B** | Satu baris di pane, membuka halaman sendiri (N-1) | Pane tetap pendek; ada ruang untuk tren harian | Satu klik tambahan |
+| C | Satu kartu dengan satu tabel dan menu "View" | Paling murah | Satu sudut pandang sekaligus; tidak ada tren |
 
 Semua: periode 7/30/90 hari lewat menu, angka tertulis di samping atau di dalam grafik (terbaca tanpa warna), grafik batang punya tabel "Show as table", tidak ada biaya atau token (sudah ada di pane).
 
@@ -23,7 +30,7 @@ Semua: periode 7/30/90 hari lewat menu, angka tertulis di samping atau di dalam 
 | Run otomatis: selesai, dihentikan, gagal, menunggu | `job_runs`, `background_runs`, `subagent_runs`, `workflow_runs`, `agent_runs` | 90 hari (`log_days`, bisa 31–3650) |
 | Menunggu sekarang | `store/activity.collect()` (`waiting_count`) | Keadaan saat ini, bukan per periode |
 
-Pemetaan status: `completed` = Done; `failed`, `budget_exceeded` = Failed; `cancelled`, `interrupted`, `skipped` = Stopped; `needs_approval`, `waiting`, `paused` = Waiting; `running` tidak dihitung. Percakapan `scheduler`, `webhook`, `email` tidak dihitung sebagai pesan atau balasan chat.
+Pemetaan status: `completed` = Done; `failed`, `budget_exceeded` = Failed; `cancelled`, `interrupted`, `skipped` = Stopped; `running`, `waiting`, `paused` tidak dihitung sebagai hasil. "Waiting now" diambil dari antrean yang sama dengan jendela Activity (`activity.collect`, paling banyak 200 entri), tidak menurut periode; angkanya bisa berbeda dari lencana jendela itu, yang juga menghitung item Bot. Percakapan `scheduler`, `webhook`, `email` tidak dihitung sebagai pesan atau balasan chat. Salinan pesan hasil fork tidak dihitung dua kali (bila percakapan asalnya sudah dihapus, salinannya dihitung sekali).
 
 Sengaja tidak dipakai:
 - `agent_tasks`: hanya 7 hari.
@@ -39,16 +46,9 @@ Sengaja tidak dipakai:
 
 - `GET /api/usage/activity?days=7|30|90` di `routers/usage.py`: hanya `SELECT` hitungan. Tanggal dan jam dihitung dengan `localtime` (backend satu mesin dengan pemilik). Tanpa tabel, migrasi, atau pelacakan baru.
 - Jawaban memuat angka dan nama Bot/Team saja; tanpa isi pesan, judul, atau instruksi.
-- Web remote: rute tidak masuk daftar putih `remote_access.ALLOWED` (ditolak bawaan, dikunci dengan tes), dan barisnya disembunyikan di UI remote.
+- Web remote: rute tidak masuk daftar putih `remote_access.ALLOWED` (ditolak bawaan, dikunci dengan tes), dan barisnya tidak tampil (web remote tidak punya Settings).
 - Bila `log_days` lebih pendek dari periode, halaman menyebut batasnya.
 
-## Irisan (setelah disetujui)
+## Hasil ukur
 
-1. Backend: query, rute, tes Python (tes dulu), tes penolakan web remote.
-2. UI: susunan terpilih, Vitest, Electron terang/gelap 720/1280, screenshot untuk pemilik.
-
-## Pertanyaan untuk pemilik
-
-1. Susunan mana: A, **B (disarankan)**, atau C?
-2. Periode bawaan: **30 hari (disarankan)** atau 7 hari seperti kartu Usage?
-3. Jumlah persetujuan yang diberikan/ditolak: **tidak ditampilkan (disarankan)** atau ditampilkan meski datanya campur?
+100.000 pesan (`:memory:`): 7 hari 0,3 s, 30 hari 1,0 s, 90 hari 1,3 s. Tanpa indeks baru.
