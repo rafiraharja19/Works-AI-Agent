@@ -1,6 +1,6 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 selesai di branch `daftar-perintah` (belum merge); berikutnya 38.1b lalu 38.2.
+- **Tahap:** 38.1 sudah merge (#1245). 38.1b: kode di branch `skill-pilihan`, PR belum dibuka (serah terima di bawah). Berikutnya 38.2.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
@@ -13,3 +13,30 @@
 - Item KB-6 ada di daftar tetapi belum tampil: penangannya dipasang di 38.2. `tokenizeComposer` dan `combineCommand` belum dipakai UI.
 - Sudah ada sebelumnya, tidak diubah: baris perintah tampil `//goal` (awalan `/` + nama).
 - Bukti: [38-1-menu-perintah](../design/screenshots/38-1-menu-perintah/) lewat `apps/desktop/test/38-1-menu-perintah.mjs`; baris dan tinggi menu sama sebelum dan sesudah.
+
+## 38.1b (skill pilihan dikirim sebagai data): serah terima
+
+Berhenti di batas 3 kali compact. Branch `skill-pilihan`, commit kode `72a71e9b3`, sudah di-push.
+
+**Sisa pekerjaan:**
+1. Jalankan ulang suite terkait per modul di latar (satu panggilan untuk semua melewati batas waktu): `test_agent_context_*`, `test_skill*`, `test_goal*`, `test_background*`, `test_bg*`, `test_engine*`, `test_work_folder*`, `test_conversation_tree`, `test_resume_parity*`, `test_auto_continue*`, `test_scheduler*`, `test_tool_table*`, `test_context_profile*`, `test_side_chat*`, `test_channels*`, `test_stream_offload`. Belum ada hasil pada kode final.
+2. Buka PR ke `main` (🔒), kawal sampai `ci-ok` hijau pada SHA terakhir. Jangan merge.
+3. Kirim `worker_done`.
+
+**Terverifikasi pada `72a71e9b3`:** `test_skill_choice` (27), `test_docs_sync`, `test_import_cycles`, `test_route_inventory`, `test_repo_hygiene`: 47 lulus, 0 gagal.
+
+**Review keamanan (`securitymaxxing:diff`):** satu temuan rendah (Bot tanpa `use_skill` lolos) sudah diperbaiki dan diuji. Tidak ada temuan lain.
+
+**Perilaku:**
+- Logika di `services/agent/tools_skills.py` (bukan modul baru, supaya siklus impor tidak tumbuh); dokumen di `docs/skills.md` dan `docs/api-endpoints.md`.
+- Nama skill tersimpan di `context_log.skills` pada pesan pemilik, tanpa migrasi. 38.2 membaca ini untuk chip.
+- Tambahan token: sekitar 60 untuk kepala blok ditambah isi skill; lima skill penuh (20.000 karakter) sekitar 100.000 karakter, kira-kira 25.000 token (perkiraan, bukan hitungan tokenizer).
+- Mesin CLI: isi skill disisipkan ke pesan giliran mesin.
+
+**Batas yang diketahui:**
+- Giliran yang dirutekan ke pembuatan gambar mengabaikan `skills`.
+- Sesi mesin CLI menyimpan isi skill di riwayatnya sendiri.
+- Berkas pendukung skill `disable-model-invocation` tidak bisa dibaca model.
+- Regenerate dengan daftar skill lain tidak memperbarui catatan pesan induk.
+- Skill goal dipakai oleh giliran pemilik pertama di percakapan itu.
+
