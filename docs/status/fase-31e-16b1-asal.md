@@ -1,6 +1,6 @@
 # 31e.16b1: tool dan skrip skill dari asal bukan pemilik, dan kabar yang didengar
 
-**Keadaan (2026-12-30): selesai di cabang ini, termasuk keputusan pemilik (pilihan A). Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
+**Keadaan (2026-12-30): selesai di cabang ini, termasuk pilihan A dan larangan seluruh percakapan. Bertanda 🔒: jangan merge tanpa persetujuan pemilik.**
 
 Cabang `fase-31e-16b1-asal`. Dispatch `task_a44a1e4fb64c`.
 
@@ -49,51 +49,42 @@ jalan. Jadwal tidak berubah. Bila kemampuan tidak bisa dipastikan, tolak.
 Putar ulang jawaban tersimpan tanpa model (soal belajar, embedding dimatikan): gerbang ini dan `origin/main` sama, penilaian 73/84, penyetelan
 42/42, fakta hilang 0. Soal a23-a25 (penyetelan, tidak ikut 60 soal) belum punya jawaban model.
 
-## Temuan `securitymaxxing:diff`
+## Larangan berlaku untuk seluruh percakapan (keputusan koordinator 2026-12-30)
 
-Tidak ada temuan baru dari perubahan ini. Satu temuan lama, ditelusuri di kode, **masih terbuka untuk `owner_only`** (di luar slice ini): giliran
-`email` atau `webhook` yang berhenti di kartu lalu dijawab dari desktop dilanjutkan dengan kanal desktop (`channels.start_resume`), sehingga
-penolakan `owner_only` (termasuk `delete_skill`, `delete_tool`) tidak berlaku lagi untuk sisa giliran itu. Penolakan slice ini tidak terkena
-karena membaca asal percakapan.
+Perintah lama "pesan baru pemilik di percakapan yang sama dianggap dari pemilik" **dicabut**, dan rancangan 12 berkas tidak dipakai.
+Percakapan yang dimulai webhook atau email berisi teks orang lain sejak awal, jadi semua gilirannya diperlakukan sama.
 
-## Serah terima (2026-12-30, batas 3 compact tercapai)
+**Akibat untuk pemilik:** di percakapan yang dimulai dari email atau webhook, pesan pemilik sendiri dari desktop juga tidak bisa menyimpan
+ingatan atau About me, mengusulkan, menghapus, atau menulis tool dan skill, atau menjalankan tool dan skrip yang memakai internet atau
+menulis. Lakukan di chat baru. Yang tetap jalan hanya tindakan yang disetujui pemilik di kartu.
 
-**Belum dikerjakan. Jangan merge PR #1236 sebelum bagian ini diputuskan.** Kode di `71ea1a610` tidak berubah (`ci-ok` hijau);
-hanya catatan ini yang ditambahkan.
+- `work_mode.origin_refusal` dipakai `tools_memory` dan `tools_skills`; `code_refusal` memakai penilaian asal yang sama.
+- `tools_local._run_gated` membuka pengecualian hanya untuk tool dan argumen di kartu yang disetujui.
+- `background._write_conversation`: hasil delegate latar mewarisi asal email atau webhook (sebelumnya percakapan barunya asal desktop).
+- Retry langkah tool hanya memutar ulang tool berkas, shell, dan web (`tool_checkpoints.RETRYABLE`), tidak ada yang terbatas.
+- Jadwal, Telegram, WhatsApp, dan chat biasa tidak berubah.
+- Tes: `test_origin_continuation_31e16b1.py`, jeda dan lanjutan sungguhan (27 kegagalan sebelum perbaikan).
 
-Perintah koordinator (msg_326ec14b6308), bagian dari keputusan pemilik, di PR yang sama:
+## `securitymaxxing:diff` atas perubahan ini
 
-- Tes merah dulu: giliran `email` dan `webhook` dijeda di kartu, dijawab dari desktop, lalu mencoba `delete_skill`, `delete_tool`,
-  `memory_save`, dan tool atau skrip yang memakai internet atau menulis.
-- Asal giliran disimpan di state kartu dan dipakai lagi saat dilanjutkan, seperti `context_profile` (`pending_tool_calls`, `resume_guard`).
-- Jawaban kartu menyetujui satu tindakan itu saja; tindakan yang disetujui tetap jalan.
-- Kartu lama tanpa catatan asal: pilih yang aman bila asal bisa diketahui dari percakapan atau kanalnya.
-- **Pesan baru pemilik di percakapan yang sama dianggap dari pemilik.**
-- Periksa juga lanjutan `ask_user_question`, Retry, dan pekerjaan yang dilanjutkan setelah aplikasi dibuka ulang.
-- Bila melebar lebih dari sekitar 5 berkas produksi, berhenti dan tanya.
+Aman di-merge dengan tindak lanjut; tidak ada temuan baru. Tidak ada route, secret, atau dependensi baru. Temuan lama (kartu dari email dijawab
+dari desktop membuka `owner_only`) ditutup oleh perubahan di atas. Tindak lanjut tidak memblokir ada di bagian berikut.
 
-Bentrok dengan kode sekarang: `work_mode.opened_by_others` menolak berdasarkan asal percakapan, jadi pesan baru pemilik di percakapan
-email ikut ditolak. Harus diganti dengan asal giliran.
+## Belum ditutup (di luar daftar slice ini, keputusan pemilik)
 
-Rancangan (belum diuji):
+1. Mesin CLI (`chat_pipeline/engine_turn.check_turn`) hanya melihat giliran sekarang: pesan desktop di percakapan email masih boleh memakai
+   mesin CLI, yang punya alat tulis dan jaringan sendiri di balik kartunya.
+2. Belajar otomatis (`chat_pipeline/turn/save.py`, `owner_turn`) juga hanya melihat giliran sekarang: giliran desktop di percakapan email
+   masih bisa menghasilkan ingatan atau usulan dari pembelajaran sesudah giliran.
 
-- `run_context.ORIGIN_KEY` di `outcome` dan state kartu, `turn_channel()` = asal yang dipulihkan atau kanal; `current_origin()` memakainya.
-  `RunContext.channel` tidak diubah, supaya izin dan tindakan yang disetujui tetap jalan.
-- Penolakan `code_refusal` dan `no_inbound` memakai `turn_channel()`; `opened_by_others` dibuang, `_from_others` kembali seperti semula.
+## Tool hanya-baca yang memegang secret (tidak diubah)
 
-Jalur yang terkena, sekitar 12 berkas produksi (lebih dari batas 5):
+`code_refusal` menilai jaringan dan akses tulis, bukan secret. Contoh: tool buatan `saldo` tanpa jaringan, mount `ro`, dengan env `API_KEY`,
+dan fungsinya mengembalikan isi yang memakai kunci itu. Hasil `run_tool` tidak disensor terhadap nilai secret (hasil skrip skill disensor).
 
-| Berkas | Alasan |
-|---|---|
-| `run_context.py` | kunci dan `turn_channel()` |
-| `work_mode.py`, `tools_local.py`, `tools_skills.py` | penolakan per giliran |
-| `pending_tool_calls.py`, `resume_guard.py` | simpan dan validasi di state kartu |
-| `chat_pipeline/turn/resume_card.py` | pulihkan saat kartu dan pertanyaan dijawab; kartu lama memakai `origin_channel` |
-| `chat_pipeline/turn/resume_loop.py`, `chat_pipeline/stream_response.py`, `scheduler.py` | lanjutan otomatis (selamat dari restart) berjalan sebagai kanal `scheduler` |
-| `subagents.py` | teruskan kunci ke subagen |
-| `chat_pipeline/finalize.py` | Retry langkah tool memakai kanal tercatat (`channel="desktop"` sesudah kartu) |
-
-Belum diperiksa: apakah `code_refusal` memblokir tindakan yang baru disetujui di kartu; Regenerate (kirim ulang pesan asal email sebagai
-giliran desktop baru); `conversations.py` yang memakai `current_origin_channel()`. Tes lanjutan di `test_origin_tools_31e16b1.py` masih
-menirukan lanjutan dengan `dataclasses.replace`; ganti dengan jeda dan lanjutan sungguhan. Contoh: `test_resume_parity.py`,
-`test_auto_continue.py`, `test_tool_retry.py`.
+- Giliran email: hasilnya bisa masuk ke balasan email ke pengirim. Pemicu: alamat yang sudah dipasangkan dan lolos DKIM/DMARC, termasuk teks
+  pihak ketiga yang diteruskan atau dikutip di suratnya.
+- Giliran webhook: hasilnya masuk ke percakapan, riwayat, dan notifikasi desktop; pemanggil hanya menerima id run. Pemicu: siapa pun yang
+  memegang token hook, dan isi payload-nya.
+- Keduanya: `web_extract` berjalan tanpa kartu (tier baca), jadi isi yang disusupkan bisa meminta model menaruh hasil itu di URL ke host luar.
+  Ini satu-satunya jalur keluar ke pihak ketiga pada giliran webhook.
