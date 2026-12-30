@@ -191,7 +191,7 @@ def _request(method: str, path: str, *, body: Optional[dict[str, Any]] = None, t
 
 
 def installed_models() -> Optional[list[dict[str, Any]]]:
-    """Model terpasang dari ``GET /api/tags`` (``[{name, size_bytes}]``), atau None bila Ollama mati atau responsnya rusak."""
+    """Model terpasang dari ``GET /api/tags`` (``[{name, size_bytes, modified_at?}]``), atau None bila Ollama mati atau responsnya rusak."""
     try:
         status, data = _request("GET", "/api/tags")
         document = json.loads(data)
@@ -205,7 +205,8 @@ def installed_models() -> Optional[list[dict[str, Any]]]:
         name = item.get("name") if isinstance(item, dict) else None
         if isinstance(name, str) and 0 < len(name) <= 200:
             size = item.get("size")
-            found.append({"name": name, "size_bytes": size if _integer(size) and size >= 0 else None})
+            modified = item.get("modified_at")  # dipakai pemindai penyimpanan (model lama tak terpakai)
+            found.append({"name": name, "size_bytes": size if _integer(size) and size >= 0 else None, **({"modified_at": modified} if isinstance(modified, str) else {})})
     return found
 
 
