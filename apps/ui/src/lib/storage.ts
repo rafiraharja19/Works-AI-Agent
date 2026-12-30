@@ -29,6 +29,9 @@ export const storageApi = {
 
 export const STATUS_LABEL: Record<StorageStatus, string> = { safe: "Safe to clean", check: "Check first", keep: "Keep" };
 
+/** Commit atau perubahan yang tidak bisa dipulihkan ditulis merah, sisanya oranye. */
+export const lossClass = (permanent: boolean) => (permanent ? "text-destructive-text" : "text-warning");
+
 const GB = 1024 ** 3;
 export const sizeText = (bytes: number) => (bytes >= GB ? `${(bytes / GB).toFixed(1)} GB` : formatSize(bytes));
 export const totalSize = (nodes: StorageNode[]) => nodes.reduce((sum, node) => sum + node.size, 0);

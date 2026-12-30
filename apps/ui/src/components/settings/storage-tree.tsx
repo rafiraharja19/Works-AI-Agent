@@ -4,7 +4,7 @@ import { Badge, Checkbox } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { notify } from "@/lib/notify";
-import { folderState, sizeText, leavesOf, STATUS_LABEL, totalSize, type CheckState, type CompactView, type SortBy, type StorageNode, type TreeRow } from "@/lib/storage";
+import { folderState, lossClass, sizeText, leavesOf, STATUS_LABEL, totalSize, type CheckState, type CompactView, type SortBy, type StorageNode, type TreeRow } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_84px_118px] items-center gap-2 max-md:grid-cols-[minmax(0,1fr)_70px_28px]";
@@ -190,9 +190,6 @@ const Row = memo(function Row({ row, state, tabbable, locked, onKey, onClick, on
     </>
   );
 });
-
-/** Commit atau perubahan yang tidak bisa dipulihkan ditulis merah, sisanya oranye. */
-export const lossClass = (permanent: boolean) => (permanent ? "text-destructive-text" : "text-warning");
 
 async function showInFolder(location: string) {
   const open = (path: string) => window.works?.desktop?.openFolder(path).catch(() => "failed");

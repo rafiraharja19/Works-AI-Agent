@@ -1,10 +1,9 @@
 /** Persetujuan sebelum membersihkan (ST-4) dan hasil per butir sesudahnya (36.12d). */
 import { useState } from "react";
 import { Badge, Checkbox } from "@/components/kit";
-import { lossClass } from "@/components/settings/storage-tree";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { sectionsOf, sizeText, totalSize, type CleanItem, type CleanView, type Picked } from "@/lib/storage";
+import { lossClass, sectionsOf, sizeText, totalSize, type CleanItem, type CleanView, type Picked } from "@/lib/storage";
 
 export type Plan = ReturnType<typeof sectionsOf>;
 

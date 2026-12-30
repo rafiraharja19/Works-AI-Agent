@@ -200,7 +200,7 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
       )}
 
       {chosen.items.length ? (
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-card border border-border-strong bg-grouped-card px-4 py-2.5 text-callout shadow-lg">
+        <div className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-card border border-border-strong bg-grouped-card px-4 py-2.5 text-callout shadow-popover">
           <div role="status" className="min-w-0 flex-1">
             <p className="font-semibold">
               {chosen.items.length} selected · {sizeText(totalSize(chosen.items.map((item) => item.node)))}
