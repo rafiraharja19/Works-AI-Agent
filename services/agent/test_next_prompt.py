@@ -4,7 +4,6 @@ Jalankan: python -m unittest test_next_prompt
 """
 
 import asyncio
-import json
 import threading
 import unittest
 from types import SimpleNamespace
@@ -24,24 +23,19 @@ from store import app_settings, bot_teams, bots, db, usage_calls
 
 
 class Model:
-    """Pengganti ``generate_once``: mencatat permintaan dan konteks biaya, membalas ``text`` sebagai pesan (``raw``: balasan mentah)."""
+    """Pengganti ``generate_once``: mencatat permintaan dan konteks biaya, mengembalikan ``text``."""
 
-    def __init__(self, text="Tambahkan tes untuk kasus itu", wait=None, missing="", raw=None):
+    def __init__(self, text="Tambahkan tes untuk kasus itu", wait=None):
         self.text, self.wait = text, wait
-        self.missing, self._raw = missing, raw
         self.calls = []
         self.started = threading.Event()
-
-    @property
-    def raw(self):
-        return json.dumps({"missing": self.missing, "message": self.text}) if self._raw is None else self._raw
 
     def __call__(self, **kwargs):
         self.calls.append({**kwargs, "usage": request_context.next_usage_call()})
         self.started.set()
         if self.wait is not None:
             self.wait.wait(5)
-        return SimpleNamespace(text=self.raw)
+        return SimpleNamespace(text=self.text)
 
     @property
     def sent(self):
@@ -204,36 +198,6 @@ class Questions(Case):
         ):
             with self.subTest(text):
                 self.assertFalse(next_prompt._asks(text))
-
-
-class Structured(Case):
-    """Balasan terstruktur: apa yang dikarang tentang pengguna disebut dulu, baru pesannya."""
-
-    def test_asks_for_the_structure_in_one_call(self):
-        self.assertEqual(self.ask(), self.model.text)
-        self.assertEqual(list(self.model.calls[0]["response_schema"].model_fields), ["missing", "message"])
-        self.assertEqual(len(self.model.calls), 1)
-
-    def test_drops_a_message_with_invented_facts_or_an_unreadable_reply(self):
-        for model in (
-            Model(missing="the number of guests"),
-            Model(raw="Add a test for that case"),
-            Model(raw='```json\n{"missing": "", "message": "Add a test"}\n```'),
-            Model(raw='{"message": "Add a test"}'),
-            Model(raw='{"missing": "", "message": "Add a te'),
-            Model(raw='["Add a test"]'),
-            Model(raw=""),
-            Model(text="NONE"),
-        ):
-            with self.subTest(model.raw):
-                next_prompt._cache.clear()
-                self.model = model
-                self.assertIsNone(self.ask())
-
-    def test_reads_the_parsed_object_when_the_provider_has_no_text(self):
-        """Adapter Anthropic: hasilnya lewat tool, jadi ``text`` kosong."""
-        self.model = lambda **_: SimpleNamespace(text="", parsed=next_prompt.Guess(missing="", message="Add a test"))
-        self.assertEqual(self.ask(), "Add a test")
 
 
 class LocalModel(Case):

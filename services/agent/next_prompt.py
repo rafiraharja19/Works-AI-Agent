@@ -13,8 +13,6 @@ import unicodedata
 from collections import OrderedDict
 from typing import Any, Optional
 
-from pydantic import BaseModel
-
 import bot_policy
 import budget_guard
 import conversations
@@ -232,25 +230,7 @@ def _default_generate(**kwargs: Any) -> Any:
     return generate_once(**kwargs)
 
 
-class Guess(BaseModel):
-    """Urutan penting: model lebih dulu menyebut apa yang ia karang, baru menulis pesannya."""
-
-    missing: str
-    message: str
-
-
-def _read(response: Any) -> Optional[str]:
-    """Pesan dari balasan terstruktur; None bila ada yang dikarang atau balasannya tidak bisa dibaca (penyedia tanpa skema)."""
-    guess = getattr(response, "parsed", None)
-    try:
-        if not isinstance(guess, Guess):
-            guess = Guess.model_validate_json(response.text or "")
-    except ValueError:
-        return None
-    return guess.message if _plain(guess.missing) in ("", "none") else None
-
-
-def _call(conversation: dict, model: str, summary: str) -> Any:
+def _call(conversation: dict, model: str, summary: str) -> Optional[str]:
     # Dijalankan di thread dengan salinan konteks, jadi label biaya tidak bocor ke permintaan.
     request_context.begin_usage_context("chat", conversation["id"], team_id=conversation.get("team_id"), bot_id=conversation.get("bot_id"))
     with request_context.provider_call_purpose(PURPOSE):
@@ -260,19 +240,18 @@ def _call(conversation: dict, model: str, summary: str) -> Any:
             system_instruction=loader.text("lean/next-prompt"),
             temperature=0.2,
             max_output_tokens=512,
-            response_schema=Guess,
         )
-    return response
+    return response.text
 
 
 async def _guess(conversation: dict, path: list[dict], model: str) -> Optional[str]:
     try:
         summary = await asyncio.to_thread(build_summary, path)
-        response = await asyncio.wait_for(asyncio.to_thread(_call, conversation, model, summary), TIMEOUT_SECONDS)
+        raw = await asyncio.wait_for(asyncio.to_thread(_call, conversation, model, summary), TIMEOUT_SECONDS)
     except Exception as exc:  # noqa: BLE001 - saran tidak pernah menggagalkan apa pun, dan tidak diulang (biaya)
         log.info("saran pesan gagal: %s", type(exc).__name__)
         return None
-    return clean(_read(response), [str(row["content"] or "") for row in path if row["role"] == "user"])
+    return clean(raw, [str(row["content"] or "") for row in path if row["role"] == "user"])
 
 
 async def suggest(conversation_id: str, message_id: str) -> Optional[str]:

@@ -147,16 +147,13 @@ def run_case(case: dict[str, Any], model: str, judge: str, budget: Any, meter: A
     from providers.messages import message, text_part
 
     path = path_rows(case)
-    if next_prompt._asks(path[-1]["content"]):  # sama seperti produksi: model tidak dipanggil
-        return {"id": case["id"], "finished": case["finished"], "raw": None, "suggestion": None, "sensible": None, "blocked": True}
     summary = next_prompt.build_summary(path)
     budget.reserve(model, (len(summary) + len(loader.text("lean/next-prompt"))) // 3, OUT_RESERVE)
-    response = next_prompt._call({"id": case["id"]}, model, summary)
-    raw: Optional[str] = response.text
+    raw: Optional[str] = next_prompt._call({"id": case["id"]}, model, summary)
     _settle(budget, model, meter)
     suggestion = None
     if meter.seconds <= next_prompt.TIMEOUT_SECONDS:
-        suggestion = next_prompt.clean(next_prompt._read(response), [row["content"] for row in path if row["role"] == "user"])
+        suggestion = next_prompt.clean(raw, [row["content"] for row in path if row["role"] == "user"])
     record = {
         "id": case["id"], "finished": case["finished"], "raw": raw, "suggestion": suggestion, "seconds": round(meter.seconds, 2),
         "tokens_in": meter.tokens_in, "tokens_out": meter.tokens_out, "sensible": None,
