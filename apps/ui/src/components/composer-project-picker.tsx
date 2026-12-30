@@ -6,6 +6,7 @@ import { getActiveRuntimeKey, setRuntimePendingWorkFolder, useChatStore, useConv
 import { notify } from "@/lib/notify";
 import { baseName, cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type RecentFolder = { path: string; name: string; missing: boolean };
@@ -209,7 +210,7 @@ function ProjectPicker({ runtimeKey, selected, blocked }: { runtimeKey: string; 
             {rows.map(row)}
             {!rows.length ? (
               <p className="px-2.5 py-3.5 text-body text-muted-foreground">
-                {recent.isPending ? "Loading…" : recent.isError ? "Could not load recent folders." : folders.length ? "No project matches" : "No projects yet. A project is a folder that Works may read and change."}
+                {recent.isPending ? <Spinner /> : recent.isError ? "Could not load recent folders." : folders.length ? "No project matches" : "No projects yet. A project is a folder that Works may read and change."}
               </p>
             ) : null}
           </div>

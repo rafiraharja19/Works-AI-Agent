@@ -48,10 +48,10 @@ describe("ChatBubble (14b.10a-3)", () => {
 });
 
 describe("ChatComposer kontrol (14b.10a-1)", () => {
-  it("tombol kirim 32 px bulat (mockup .send)", async () => {
+  it("tombol kirim 36 px bulat (38.2m)", async () => {
     renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     const send = await screen.findByRole("button", { name: "Send" });
-    expect(send.className).toContain("h-8");
+    expect(send.className).toContain("h-9");
     expect(send.className).toContain("rounded-full");
   });
 });
