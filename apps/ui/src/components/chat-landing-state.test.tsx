@@ -91,7 +91,7 @@ describe("landing (L4.1, mockup L0.1, Fase 33.6)", () => {
     expect(range.endOffset).toBe(expected.length);
   });
 
-  it("fokus otomatis aman saat pindah tab landing kosong tetap lipat (KD-2) dan tidak mencuri fokus dari dialog/menu", async () => {
+  it("fokus otomatis aman saat pindah tab landing kosong tetap terbuka (38.2m) dan tidak mencuri fokus dari dialog/menu", async () => {
     const { container } = renderWithApp(
       <div>
         <button type="button" data-testid="other-btn">
@@ -102,10 +102,10 @@ describe("landing (L4.1, mockup L0.1, Fase 33.6)", () => {
     );
     const editor = await screen.findByRole("textbox");
     const shell = container.querySelector<HTMLElement>(".composer-shell")!;
-    expect(shell.dataset.composerState).toBe("collapsed");
+    expect(shell.dataset.composerState).toBe("open");
     expect(document.activeElement).toBe(editor);
 
-    // Pindahkan fokus ke tombol luar, lalu buka tab New chat kosong kedua -> fokus kembali lembut & tetap lipat.
+    // Pindahkan fokus ke tombol luar, lalu buka tab New chat kosong kedua -> fokus kembali lembut & tetap terbuka.
     const otherBtn = screen.getByTestId("other-btn");
     otherBtn.focus();
     expect(document.activeElement).toBe(otherBtn);
@@ -114,7 +114,7 @@ describe("landing (L4.1, mockup L0.1, Fase 33.6)", () => {
       openNewChatWorkspaceTab();
     });
     await waitFor(() => expect(document.activeElement).toBe(editor));
-    expect(shell.dataset.composerState).toBe("collapsed");
+    expect(shell.dataset.composerState).toBe("open");
 
     // Saat dialog terbuka, pindah tab tidak mencuri fokus dari input di dalam dialog.
     const dialog = document.createElement("div");
@@ -179,20 +179,20 @@ describe("landing (L4.1, mockup L0.1, Fase 33.6)", () => {
     expect(container.querySelector("[data-chat-landing]")).not.toBeNull();
   });
 
-  it("composer landing selebar kolom chat dan radius 2xl (16 px, KB-10)", async () => {
+  it("composer landing selebar kolom chat dan radius 28 px (38.2m)", async () => {
     const { container } = renderWithApp(<ChatLandingState />);
     await screen.findByRole("textbox");
     const shell = container.querySelector(".composer-shell")!;
     expect(shell.getAttribute("data-compact")).toBe("false");
-    expect(shell.className).toContain("rounded-2xl");
+    expect(shell.className).toContain("rounded-composer");
   });
 
-  it("composer percakapan biasa tidak berubah: lebar dan radius sama (16 px)", async () => {
+  it("composer percakapan biasa tidak berubah: lebar sama, radius 28 px", async () => {
     const { container } = renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     await screen.findByRole("textbox");
     const shell = container.querySelector(".composer-shell")!;
     expect(shell.getAttribute("data-compact")).toBe("false");
-    expect(shell.className).toContain("rounded-2xl");
+    expect(shell.className).toContain("rounded-composer");
   });
 
   it("placeholder berputar tiap 3 detik, tetap satu saat reduced motion", async () => {

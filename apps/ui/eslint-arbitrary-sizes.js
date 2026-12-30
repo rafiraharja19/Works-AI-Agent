@@ -81,6 +81,7 @@ export const ARBITRARY_SIZES = {
   "w-[22px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
   "w-[236px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
   "w-[300px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
+  "w-[340px]": "lebar menu pemilih project New chat: nilai mockup-composer-new-chat persis (38.2m)",
   "w-[60px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
   "w-[88px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",
 };

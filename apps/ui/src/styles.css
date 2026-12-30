@@ -105,6 +105,7 @@
   --radius-lg: 12px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
+  --radius-composer: 28px; /* 38.2m: composer dan baris pilihannya */
   --radius-3xl: 20px; /* composer chat (mockup .cmp, 7.6) */
   --radius-card: 14px; /* badan kartu pengaturan/halaman (works-design.md §4.1, K1) */
   --radius-full: 9999px;
@@ -1146,7 +1147,7 @@ svg.lucide {
 .composer-shell {
   container-type: inline-size;
   container-name: composer;
-  padding: 5px 6px;
+  padding: 3px 6px;
   /* 34.17f: lebar ringkas 70% / penuh diatur kelas max-w di chat-composer.tsx lewat data-compact. */
   transition:
     padding var(--duration-composer) var(--ease-standard),
@@ -1178,7 +1179,14 @@ svg.lucide {
   }
 }
 .composer-shell[data-composer-state="open"] {
-  padding: 10px 12px 8px;
+  padding: 12px 12px 10px;
+}
+[data-chat-landing] .composer-shell .composer-input {
+  min-height: 52px !important;
+  padding-left: 8px;
+}
+[data-composer-strip] {
+  container: strip / inline-size;
 }
 .composer-body {
   display: grid;

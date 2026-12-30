@@ -87,7 +87,7 @@ export function ChatModePicker({
             data-mode-picker=""
             aria-label={`Work mode: ${MODE_LABEL[mode]}`}
             className={cn(
-              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
               mode === "full_access" ? "bg-status-warning-bg font-semibold text-status-warning-text hover:bg-status-warning-bg" : mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
             )}
           >

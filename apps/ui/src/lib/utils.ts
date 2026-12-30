@@ -12,3 +12,6 @@ const twMerge = extendTailwindMerge({
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+/** Nama folder/berkas terakhir dari jalur Windows atau POSIX. */
+export const baseName = (path: string) => path.split(/[/\u005c]/).filter(Boolean).at(-1) ?? path;
