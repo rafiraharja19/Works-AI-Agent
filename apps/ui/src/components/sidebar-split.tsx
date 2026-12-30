@@ -86,7 +86,7 @@ export function SidebarSplitter({ share }: { share?: number }) {
         tabIndex={0}
         data-sidebar-split=""
         data-no-drag=""
-        className="absolute inset-x-0 -top-1 flex h-2 cursor-ns-resize touch-none items-center justify-center after:h-0.5 after:w-7 after:rounded-full after:bg-border after:opacity-65 after:transition-[width,background-color,opacity] after:duration-(--duration-fast) hover:after:w-[52px] hover:after:bg-primary hover:after:opacity-100 focus-visible:after:w-[52px] focus-visible:after:bg-primary focus-visible:after:opacity-100 active:after:w-[52px] active:after:bg-primary active:after:opacity-100"
+        className="absolute inset-x-0 -top-1 flex h-2 cursor-ns-resize touch-none items-center after:h-px after:w-full after:bg-border after:transition-[height,background-color] after:duration-(--duration-fast) hover:after:h-0.5 hover:after:bg-primary focus-visible:after:h-0.5 focus-visible:after:bg-primary active:after:h-0.5 active:after:bg-primary"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
