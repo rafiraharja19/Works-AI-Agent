@@ -763,9 +763,9 @@ def _prepare_chat_stream(
             tree_context_leaf_id = target.get("parent_id")
             tree_context_explicit = True
 
-    # Hanya percakapan baru yang tersimpan; percakapan lama, incognito, dan side chat mengabaikan field ini.
+    # Hanya percakapan baru yang tersimpan; percakapan lama, incognito, side chat, dan Bot (foldernya sendiri) mengabaikan field ini.
     new_work_folder = None
-    if work_folder and not (conversation_id or is_incognito or side_chat_mode):
+    if work_folder and not (conversation_id or is_incognito or side_chat_mode or bot_id or run_context.current().bot_id):
         new_work_folder = _new_chat_work_folder(work_folder)
 
     temporary_file_paths: list[str] = []

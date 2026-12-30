@@ -18,7 +18,7 @@ import main
 import remote_access
 import run_context
 from chat_pipeline import stream_response
-from store import audit, chat_data, db
+from store import audit, bot_teams, bots, chat_data, db
 
 
 def _junction(link: Path, target: Path) -> None:
@@ -148,6 +148,17 @@ class SourceCase(Base):
                 self.assertEqual(caught.exception.status_code, 403)
                 self.assertEqual(caught.exception.detail["code"], "not_available_remotely")
                 self.assertEqual(self.conversations(), [])
+
+    def test_bot_chat_ignores_the_field(self) -> None:
+        team = bot_teams.create_team("tim", "Tim")
+        bot = bots.create_bot(team["id"], "helper", "Helper")
+        ids = {"team_id": team["id"], "bot_id": bot["id"]}
+        with self.subTest("form"):
+            self.prepare(str(self.work / "sub"), **ids)
+        with self.subTest("run context"):
+            run_context.run_in_scope("desktop", stream_response._prepare_chat_stream, "halo", None, "false", "[]", [], None, None, "Pengguna", None, "2", work_folder=str(self.work / "sub"), **ids)
+        self.assertEqual([row["work_folder"] for row in self.conversations()], [None, None])
+        self.assertEqual(audit.recent(5, tool="work_folder"), [])
 
     def test_concurrent_new_chats_keep_their_own_folder(self) -> None:
         folders = [str(self.work), str(self.work / "sub")]
