@@ -243,4 +243,10 @@ describe("streamChat model awal (14b.10a-R)", () => {
     expect((await run({ model: "claude-x" })).get("model")).toBe("claude-x");
     expect((await run({})).get("model")).toBeNull();
   });
+
+  it("mengirim satu field `skills` per nama dan memetakan penolakan skill ke ChatSkillError (38.2b1)", async () => {
+    expect((await run({ skills: ["pdf", "docx"] })).getAll("skills")).toEqual(["pdf", "docx"]);
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: { code: "skill_disabled", message: "Off." } }), { status: 400 }));
+    await expect(streamChat({ message: "x", conversationId: null, incognito: false, userName: "u", skills: ["pdf"] }).next()).rejects.toMatchObject({ name: "ChatSkillError", message: "Off." });
+  });
 });

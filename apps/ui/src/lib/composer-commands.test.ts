@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableCommands, combineCommand, commandLabel, COMPOSER_COMMANDS, filterCommands, tokenizeComposer, type ComposerCommand } from "@/lib/composer-commands";
+import { availableCommands, combineCommand, commandLabel, composerChips, COMPOSER_COMMANDS, filterCommands, menuQuery, outgoingText, tokenizeComposer, type ComposerCommand } from "@/lib/composer-commands";
 
 const all = Object.fromEntries(COMPOSER_COMMANDS.map((command) => [command.id, true]));
 const plugins = [{ command: "/pack:review", description: "Review" }, { command: "/pack:bare", description: "" }];
@@ -42,14 +42,40 @@ describe("command list", () => {
   });
 });
 
-describe("filterCommands", () => {
-  it("lists everything for a lone slash and filters by label", () => {
-    expect(filterCommands(commands, "/")).toHaveLength(commands.length);
-    expect(names(filterCommands(commands, "/GOAL"))).toEqual(["/goal"]);
-    expect(names(filterCommands(commands, "/side question"))).toEqual(["/btw"]);
+describe("menuQuery + filterCommands", () => {
+  const at = (text: string, caret = text.length) => {
+    const found = menuQuery(text, caret);
+    return found ? names(filterCommands(commands, found.query)) : null;
+  };
+  it("lists everything for a lone slash and filters by name or description", () => {
+    expect(at("/")).toHaveLength(commands.length);
+    expect(at("/GOAL")).toEqual(["/goal"]);
+    expect(at("please /side")).toEqual(["/btw"]);
+    expect(at("/goal fix /bg", 5)).toEqual(["/goal"]);
   });
-  it.each(["", "hello /goal", "https://example.com/a", "/home/user/file", "//server/share", "/goal fix tests", "/learn https://example.com"])("is empty for %j", (text) => {
-    expect(filterCommands(commands, text)).toEqual([]);
+  it.each(["", "https://example.com/a", "/home/user/file", "//server/share", "/goal ", "/goal fix tests", "a/b"])("is closed for %j", (text) => {
+    expect(at(text)).toBeNull();
+  });
+  it("puts names starting with the query first", () => {
+    expect(at("/a")![0]).toMatch(/^(\/auto|Add files)$/);
+  });
+});
+
+describe("composerChips + outgoingText (38.2b1)", () => {
+  const skills = ["pdf", "notes", "a", "b", "c", "d"].map((name) => ({ name, description: name }));
+  const withSkills = availableCommands(all, { skills });
+  const found = (text: string) => composerChips(text, withSkills).map((chip) => chip.command.name);
+  it("mengambil skill di mana saja, tanpa ganda, paling banyak 5", () => {
+    expect(found("/goal use /pdf and /pdf /notes ")).toEqual(["/goal", "/pdf", "/notes"]);
+    expect(found("/a /b /c /d /pdf /notes ")).toHaveLength(5);
+    expect(found("x/pdf /pdf,")).toEqual([]);
+  });
+  it("tetap teks bila perintahnya tidak menerima skill", () => {
+    expect(found("/compact /pdf ")).toEqual(["/compact"]);
+  });
+  it("mengirim nama tanpa garis miring", () => {
+    const text = "Use /pdf then\n/notes ";
+    expect(outgoingText(text, composerChips(text, withSkills))).toEqual({ text: "Use pdf then\nnotes", skills: ["pdf", "notes"] });
   });
 });
 

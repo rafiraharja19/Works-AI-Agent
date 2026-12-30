@@ -23,6 +23,7 @@ const path = (conversationId: string) => `/api/conversations/${encodeURIComponen
 
 export const goalApi = {
   get: async (conversationId: string) => (await apiJson<{ goal: Goal | null }>(path(conversationId))).goal,
-  set: (conversationId: string, text: string) => apiJson<{ goal: Goal }>(path(conversationId), { method: "PUT", json: { text } }),
+  set: (conversationId: string, text: string, skills?: string[]) =>
+    apiJson<{ goal: Goal }>(path(conversationId), { method: "PUT", json: { text, ...(skills?.length ? { skills } : {}) } }),
   clear: (conversationId: string) => apiJson<{ removed: boolean }>(path(conversationId), { method: "DELETE" }),
 };

@@ -34,8 +34,11 @@ export type BackgroundProcess = {
 export const backgroundApi = {
   list: async (limit = 30) => (await apiJson<{ runs: BackgroundRun[]; max_active: number }>(`/api/background?limit=${limit}`)).runs,
   cancel: (id: string) => apiJson<BackgroundRun>(`/api/background/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
-  start: (instruction: string, conversationId: string | null) =>
-    apiJson<BackgroundRun>("/api/background", { method: "POST", json: { instruction, ...(conversationId ? { conversation_id: conversationId } : {}) } }),
+  start: (instruction: string, conversationId: string | null, skills?: string[]) =>
+    apiJson<BackgroundRun>("/api/background", {
+      method: "POST",
+      json: { instruction, ...(conversationId ? { conversation_id: conversationId } : {}), ...(skills?.length ? { skills } : {}) },
+    }),
   /** Daftarkan giliran chat yang sedang berjalan sebagai tugas latar (409 `already_background` = sudah). */
   adopt: (taskId: string, conversationId: string) =>
     apiJson<BackgroundRun>("/api/background/adopt", { method: "POST", json: { task_id: taskId, conversation_id: conversationId } }),

@@ -13,11 +13,14 @@ describe("slash menu box", () => {
   it.each(["/goal fix tests", "/home/user/notes.txt"])("is not shown for %j", async (text) => {
     renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={vi.fn(async () => true)} onGoal={vi.fn(async () => undefined)} />);
     const editor = await screen.findByRole("textbox");
-    editor.textContent = "/";
-    fireEvent.input(editor);
+    const type = (value: string) => {
+      editor.textContent = value;
+      window.getSelection()!.collapse(editor.firstChild, value.length); // caret di ujung, seperti mengetik
+      fireEvent.input(editor);
+    };
+    type("/");
     expect(screen.getByRole("listbox")).toBeTruthy();
-    editor.textContent = text;
-    fireEvent.input(editor);
+    type(text);
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(editor.getAttribute("aria-expanded")).toBe("false");
   });

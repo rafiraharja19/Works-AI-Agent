@@ -56,8 +56,8 @@ export type ChatLandingStateProps = {
   onMode?: (mode: WorkMode) => Promise<void>;
   onModel?: (arg?: string) => Promise<void>;
   onLearn?: (source?: string) => Promise<void>;
-  onGoal?: (command: GoalCommand) => Promise<void>;
-  onBackground?: (instruction?: string) => Promise<void>;
+  onGoal?: (command: GoalCommand, skills?: string[]) => Promise<void | boolean>;
+  onBackground?: (instruction?: string, skills?: string[]) => Promise<void | boolean>;
   onCompact?: (focus?: string) => Promise<void>;
   onSideChat?: () => void;
   pluginCommands?: Array<{ command: string; description: string }>;
@@ -153,7 +153,7 @@ export function ChatLandingState({
   }, []);
 
   return (
-    <WorkspaceLandingFrame ref={rootRef} data-chat-landing="" className="pb-32 sm:pb-40">
+    <WorkspaceLandingFrame ref={rootRef} data-chat-landing="" className="group/landing pb-32 sm:pb-40">
       <h2 ref={greetingRef} data-landing-greeting="" className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
         Hi there! What can I help with?
       </h2>
@@ -186,7 +186,8 @@ export function ChatLandingState({
         />
         <ComposerOptionsStrip runtimeKey={runtimeKey} />
       </div>
-      <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2">
+      {/* Menu `/` yang membuka ke bawah menutupi pil ini; sembunyikan supaya tidak tersisa separuh di bawah kartu. */}
+      <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2 group-has-[[data-slash-menu][data-side=bottom]]/landing:invisible">
         {LANDING_CHIPS.map((chip) => (
           <Button key={chip.label} variant="secondary" size={24} className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt, { runtimeKey })}>
             {chip.label}
