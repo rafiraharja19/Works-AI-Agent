@@ -17,7 +17,28 @@ Server uvicorn sungguhan, database buatan (pesan acak + FTS), komputer sedang me
 | Database | Permintaan tertahan | `/health` terburuk | `GET /api/storage` terburuk |
 |---|---|---|---|
 | 52 MB | 4,7 dtk | 0,02 dtk | 0,03 dtk |
-| 500 MB | BELUM | BELUM | BELUM |
+| 503 MB | 395 dtk (6,6 menit) | 3,1 dtk | 3,1 dtk |
+
+Tidak ada permintaan yang gagal. Ukuran turun dari 527 MB ke 453 MB.
+
+Waktu per tahap pada database buatan 503 MB yang lain (dibuat dengan cara yang sama):
+
+| Tahap | Lama |
+|---|---|
+| `integrity_check` database asli | 230 dtk |
+| `VACUUM INTO` (backup) | 38 dtk |
+| Buang rahasia dari backup | 18 dtk |
+| `integrity_check` backup | 24 dtk |
+| `VACUUM` di tempat | 45 dtk |
+| `integrity_check` sesudahnya | 18 dtk |
+
+Pemeriksaan database asli memakan lebih dari separuh waktu, sedangkan pemeriksaan yang sama sesudah `VACUUM` hanya 18 dtk. Dugaan (tidak dibuktikan): halaman database asli tersebar, dan memori bebas komputer saat itu di bawah 500 MB.
+
+Pilihan bila 6,6 menit terlalu lama (keputusan pemilik; yang dipakai sekarang pilihan 1, paling aman):
+1. Tetap seperti sekarang: semua permintaan ditahan, database asli diperiksa penuh.
+2. Hapus pemeriksaan database asli: hemat sekitar 230 dtk. Backup dibuat dengan `VACUUM INTO`, bukan salinan persis, jadi data yang hilang karena database sudah rusak tidak tersimpan di mana pun. Tidak diambil.
+3. Ganti dengan `quick_check`: 196 dtk, hanya hemat 34 dtk dan tidak memeriksa indeks. Tidak diambil.
+4. Periksa database asli lewat koneksi baca terpisah sebelum menahan permintaan: waktu tertahan diperkirakan turun menjadi sekitar 2,5 menit dengan pemeriksaan yang sama. Pekerjaan yang mulai selama pemeriksaan akan membatalkan pemadatan. Mengubah arti status `running` dan `Gate`, belum dibuat.
 
 ## Batas yang diketahui
 - Permintaan yang tertahan tidak diberi batas waktu; layar 36.12d sebaiknya menampilkan "sedang memadatkan".
