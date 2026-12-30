@@ -16,7 +16,7 @@ import untrusted
 from providers.tools import FunctionDeclaration, Tool
 
 DEFAULT_LIMIT, MAX_LIMIT, MAX_SENTENCE = 8, 10, 160
-HINT = "Guides: open(name). Skills: use_skill(name). Tools: call by name, or use_tool(name, arguments) if it is not listed; tool_describe shows an MCP tool's arguments."
+HINT = "Guides: open(name). Skills: use_skill(name). Tools: call by name if listed, otherwise use_tool(name, arguments); wrong arguments return the tool's schema."
 _STOP = frozenset("a an and at be by for from in is it me my of on or the this that to with yang dan di ke ini itu untuk dengan saya tolong".split())
 
 # ``registry.build`` dan ``registry.reachable``, disuntikkan ``main``; tanpa itu ``find`` tidak menemukan dan ``use_tool`` tidak menjalankan apa pun.

@@ -8,6 +8,7 @@ import calc_tool
 import capabilities
 import plan_mode
 import tools_open
+import tool_registry
 import tools_plan
 from agent_context import assembler
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
@@ -99,6 +100,9 @@ async def resume_tools(st: ResumeState) -> list:
         render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
         if render_tool is not None:
             agentic_tools.append(render_tool)
+    if lean:  # daftar yang sama dengan saat dijeda (31e.8c2); yang izinnya sudah dicabut tetap tidak ikut
+        saved = resumable_state.get(tool_registry.SHOWN_KEY)
+        agentic_tools = tools_open.narrow(agentic_tools, {n for n in saved if isinstance(n, str)} if isinstance(saved, list) else None)
     if getattr(st, "telemetry", None) is not None:
         st.telemetry.record_tools(d.name for tool in agentic_tools for d in tool.function_declarations or [])
     return agentic_tools

@@ -1261,8 +1261,9 @@ def _run_agentic_loop(
         attempt_id = recovery.attempt_id
 
         # 31e.8c1: ``use_tool`` diurai sebelum telemetri, event, kartu, dan dispatch. ``model_parts`` tetap apa adanya (riwayat model).
+        allowed = [*run_context.current().offered, *(tools or [])]  # 31e.8c2: yang boleh dipakai, plus yang ditambahkan sesudah ``bind``
         if "use_tool" in declaration_names(tools):
-            function_calls = [lookup.unwrap(call, tools) for call in function_calls]
+            function_calls = [lookup.unwrap(call, allowed) for call in function_calls]
 
         if telemetry and attempt_id is not None:
             telemetry.finish_generation_attempt(
@@ -1434,6 +1435,8 @@ def _run_agentic_loop(
                         {
                             "error": "tool_unavailable",
                             "message": (
+                                "This tool is not listed for you. Run it with use_tool(name, arguments)."
+                                if "use_tool" in allowed_tool_names and name in lookup.reachable(allowed) else
                                 "This tool is not available for this request. "
                                 "DO NOT call it again. Use an available tool "
                                 "or answer directly as plain text."
