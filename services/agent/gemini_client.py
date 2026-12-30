@@ -1471,8 +1471,8 @@ def _run_agentic_loop(
                     "max_output_tokens": max_output_tokens,
                     "fallback_models": remaining_fallbacks,
                     "fallback_model": remaining_fallbacks[0] if remaining_fallbacks else None,
-                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts),
-                                 **({"call_name": function_call["call_name"]} if "call_name" in function_call else {})},
+                    # ``call_name``: nama yang dipanggil model; nama kartu (``mcp_call``, ``tool_gate``) tidak berpasangan dengan panggilannya.
+                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts), "call_name": result_name},
                 }
                 yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
