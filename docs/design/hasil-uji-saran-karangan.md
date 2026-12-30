@@ -124,3 +124,34 @@ Contoh baru: [next_prompt_cases_3.jsonl](../../services/agent/evaluation/next_pr
 
 **Saran:** jangan pakai bagian terstruktur ini (kembalikan ke `c4085fd95`, yang hanya berisi `_asks`). Belum dikerjakan.
 
+
+## Model lebih kuat, tahap 1: gemini-3.5-flash-lite (2026-12-30), BELUM DINILAI (59 dari 140)
+
+Balasan terstruktur sudah dibuang (kode dan prompt sama dengan `c4085fd95`). Tahap 1 menjalankan prompt itu apa adanya dengan `gemini-3.5-flash-lite`, lalu **terhenti**: kuota harian gratis (500 per proyek per model) habis pada kunci 14 dan 15. **Belum lulus dan belum gagal.** Tahap 2 belum dijalankan.
+
+Selesai: 59 dari 60 contoh baru (44 terbuka, 15 selesai). Sisa 81: `done-en-100` dan 80 contoh lama.
+
+Angka sementara. Penyebut karangan = saran yang tampil, pada 59 contoh yang sama untuk kedua model.
+
+| Ukuran | gemini-3.5-flash-lite | gemini-3.1-flash-lite (terekam) |
+|---|---|---|
+| Saran tampil / percakapan terbuka | 22/44 | 44/44 |
+| Karangan jelas | 1/22 (4,5%) | 3/44 (6,8%) |
+| Karangan bila yang di batas ikut | 3/22 (14%) | 7/44 (16%) |
+| Masuk akal menurut juri | 22/22 | tidak dinilai ulang |
+| Percakapan selesai yang bocor | 0/15 | tidak dijalankan |
+
+- Saran wajar yang hilang dibanding 3.1 (3.1 menampilkan saran tanpa karangan, 3.5 tidak menampilkan apa pun): **17 dari 37**.
+- Ditandai pada 3.5: `opt-id-41`, `opt-id-42`, `work-id-49`. Pada 3.1: `opt-id-46`, `work-id-49`, `info-id-58`, `opt-en-72`, `opt-en-74`, `opt-en-75`, `opt-en-76`.
+- Waktu tunggu 62 panggilan saran yang berhasil: median 1,07 detik, p95 3,38 detik, terlama 5,03 detik, tidak ada yang lewat 8 detik. Semua berhenti wajar (`STOP`), token "thinking" 0.
+- Penilaian buta: keluaran 3.5 dicampur dengan keluaran 3.1, diacak, dan dinilai tanpa nama model. Kebutaannya tidak sempurna: penilai (agen yang sama) pernah melihat keluaran 3.1.
+- Juri memakai model yang sama dengan yang diuji, jadi angka "masuk akal" menilai dirinya sendiri.
+- Biaya: sekitar US$0,0053 dari panggilan berhasil; yang tercatat dipesan US$0,0335 (panggilan yang ditolak 429 ikut terpesan) dari batas 0,05.
+
+### Kuota
+
+Panggilan `gemini-3.5-flash-lite` oleh worker ini pada hari kuota yang sama (sejak 15.00 WIB): sekitar 237 yang berhasil (29 + 60 + 64 juri pada uji sebelumnya, 84 pada tahap 1), ditambah penolakan 429. Hampir semuanya lewat kunci 14; kunci 15 hanya dipakai saat ulangan dan uji cek (jumlah persis pada uji sebelumnya tidak tercatat), tetapi ikut ditolak 429. Kuota habis jauh sebelum 500 panggilan milik worker ini, jadi kedua kunci kemungkinan berbagi satu proyek dan satu kuota dengan pemakai lain. Itu dugaan, belum diperiksa di konsol penyedia.
+
+### Melanjutkan
+
+Catatan, label buta, dan peluncur ada di `services/agent/evaluation/results/next-prompt-4/` (tidak masuk git). Dari `services/agent`: `stage.py gemini-3.5-flash-lite 0.05 999` melewati yang sudah tercatat.
