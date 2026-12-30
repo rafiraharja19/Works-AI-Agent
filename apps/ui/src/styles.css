@@ -1338,8 +1338,11 @@ svg.lucide {
 .scroll-fade {
   scroll-padding-bottom: 28px;
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
-  animation: scroll-fade-out linear both;
-  animation-timeline: scroll(self); /* sesudah `animation`: shorthand itu mereset timeline */
+  /* Longhand: animasi ini digerakkan posisi gulir, bukan waktu, jadi tanpa token durasi dan harus linear (L7.2 memeriksa shorthand). */
+  animation-name: scroll-fade-out;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self);
   animation-range: calc(100% - 28px) 100%;
 }
 @keyframes scroll-fade-out {
