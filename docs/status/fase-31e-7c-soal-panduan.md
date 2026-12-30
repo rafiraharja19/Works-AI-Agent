@@ -182,3 +182,19 @@ Di 3.5: `search_files` untuk document dan chart, `run_shell` untuk process, `ask
    Data: session_search 0/3 dan 1/3; "tool lain" plus "tool langsung" menyumbang 13 dan 6 kegagalan. Ukur pada soal baru, bukan `score` ini.
 3. Batasi kapan `open` pantas untuk permintaan biasa, terutama `reminder`, `quiz`, dan `delegate`. Data: hanya tiga itu plus satu chart yang
    dibuka tanpa perlu, dan pesan biasa melewati ambang 2% pada kedua model.
+
+## 31e.7d: perbaikan pemilihan panduan dan uji ulang (2026-12-30)
+
+### Rencana lintasan (dibekukan sebelum panggilan model pertama)
+
+Koordinator memilih batas tetap US$0,70 (380 panggilan), panggilan gagal ikut dihitung. Urutan:
+
+1. Sesudah perbaikan, `gemini-3.1-flash-lite`, 120 pesan `score2`.
+2. Sesudah perbaikan, `gemini-3.5-flash-lite`, 120 pesan `score2`.
+3. Sebelum perbaikan (kode `57230000c`), `gemini-3.1-flash-lite`, sejauh sisa uang, dibandingkan hanya pada pesan yang sama.
+
+Kelulusan (dimuat >= 88%, pesan biasa membuka <= 2%) dinilai dari lintasan 1 dan 2.
+
+Urutan lintasan 3: acak berlapis, seed `20261230`. Lapisan = panduan pertama yang dibutuhkan, atau `biasa-<bahasa>`. Id di tiap lapisan diurutkan lalu dikocok, diberi posisi `(i + acak) / jumlah`, lalu semua diurutkan menurut posisi. Hasilnya (`GD-` dibuang):
+
+`R098 R017 R066 R006 R087 R112 R039 R074 R022 R008 R088 R072 R042 R048 R063 R014 R067 R045 R032 R027 R049 R083 R094 R117 R086 R058 R116 R002 R101 R076 R054 R089 R021 R095 R029 R091 R034 R056 R110 R104 R015 R055 R073 R119 R052 R003 R030 R081 R031 R085 R007 R044 R099 R041 R115 R047 R069 R100 R062 R011 R038 R035 R025 R065 R077 R093 R018 R009 R051 R114 R080 R096 R118 R059 R111 R023 R019 R079 R071 R004 R016 R053 R106 R013 R057 R043 R061 R107 R028 R050 R082 R068 R102 R024 R060 R012 R064 R010 R078 R036 R040 R075 R120 R046 R113 R103 R033 R108 R084 R037 R020 R070 R005 R097 R026 R090 R109 R092 R001 R105`
