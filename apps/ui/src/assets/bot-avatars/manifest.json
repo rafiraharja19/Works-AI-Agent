@@ -1,172 +1,176 @@
 [
   {
-    "id": "bot-avatar-01-mochi",
-    "file512": "bot-avatar-01-mochi.webp",
-    "file128": "bot-avatar-01-mochi-128.webp",
+    "id": "bot-avatar-00-truffle",
+    "small": "bot-avatar-00-truffle-80.webp",
+    "large": "bot-avatar-00-truffle-128.webp",
+    "still": "bot-avatar-00-truffle-still.webp",
     "label": {
-      "id": "Mochi",
-      "en": "Mochi"
+      "id": "Truffle",
+      "en": "Truffle"
     },
     "tags": [
-      "assistant",
-      "general"
+      "chef",
+      "food"
     ],
-    "color": "#e7dacf"
+    "legacy": [],
+    "color": "#e39c8a"
   },
   {
-    "id": "bot-avatar-02-blue",
-    "file512": "bot-avatar-02-blue.webp",
-    "file128": "bot-avatar-02-blue-128.webp",
+    "id": "bot-avatar-01-luna",
+    "small": "bot-avatar-01-luna-80.webp",
+    "large": "bot-avatar-01-luna-128.webp",
+    "still": "bot-avatar-01-luna-still.webp",
     "label": {
-      "id": "Blue",
-      "en": "Blue"
+      "id": "Luna",
+      "en": "Luna"
+    },
+    "tags": [
+      "coach",
+      "wellness"
+    ],
+    "legacy": [],
+    "color": "#9da3d9"
+  },
+  {
+    "id": "bot-avatar-02-zest",
+    "small": "bot-avatar-02-zest-80.webp",
+    "large": "bot-avatar-02-zest-128.webp",
+    "still": "bot-avatar-02-zest-still.webp",
+    "label": {
+      "id": "Zest",
+      "en": "Zest"
+    },
+    "tags": [
+      "sales",
+      "growth"
+    ],
+    "legacy": [],
+    "color": "#c3d37c"
+  },
+  {
+    "id": "bot-avatar-03-hex",
+    "small": "bot-avatar-03-hex-80.webp",
+    "large": "bot-avatar-03-hex-128.webp",
+    "still": "bot-avatar-03-hex-still.webp",
+    "label": {
+      "id": "Hex",
+      "en": "Hex"
     },
     "tags": [
       "coder",
       "developer"
     ],
-    "color": "#cfe3f1"
-  },
-  {
-    "id": "bot-avatar-03-cloud",
-    "file512": "bot-avatar-03-cloud.webp",
-    "file128": "bot-avatar-03-cloud-128.webp",
-    "label": {
-      "id": "Cloud",
-      "en": "Cloud"
-    },
-    "tags": [
-      "planner"
+    "legacy": [
+      "bot-avatar-02-blue"
     ],
-    "color": "#dcd5ed"
+    "color": "#a0b3c1"
   },
   {
-    "id": "bot-avatar-04-bunny",
-    "file512": "bot-avatar-04-bunny.webp",
-    "file128": "bot-avatar-04-bunny-128.webp",
+    "id": "bot-avatar-04-biscuit",
+    "small": "bot-avatar-04-biscuit-80.webp",
+    "large": "bot-avatar-04-biscuit-128.webp",
+    "still": "bot-avatar-04-biscuit-still.webp",
     "label": {
-      "id": "Bunny",
-      "en": "Bunny"
-    },
-    "tags": [
-      "writer",
-      "narrator"
-    ],
-    "color": "#f3e6c4"
-  },
-  {
-    "id": "bot-avatar-05-bear",
-    "file512": "bot-avatar-05-bear.webp",
-    "file128": "bot-avatar-05-bear-128.webp",
-    "label": {
-      "id": "Bear",
-      "en": "Bear"
-    },
-    "tags": [
-      "reviewer",
-      "auditor"
-    ],
-    "color": "#f5ddcf"
-  },
-  {
-    "id": "bot-avatar-06-clover",
-    "file512": "bot-avatar-06-clover.webp",
-    "file128": "bot-avatar-06-clover-128.webp",
-    "label": {
-      "id": "Clover",
-      "en": "Clover"
-    },
-    "tags": [
-      "researcher"
-    ],
-    "color": "#ccd6ef"
-  },
-  {
-    "id": "bot-avatar-07-jelly",
-    "file512": "bot-avatar-07-jelly.webp",
-    "file128": "bot-avatar-07-jelly-128.webp",
-    "label": {
-      "id": "Jelly",
-      "en": "Jelly"
-    },
-    "tags": [
-      "designer"
-    ],
-    "color": "#f5cfd8"
-  },
-  {
-    "id": "bot-avatar-08-sprout",
-    "file512": "bot-avatar-08-sprout.webp",
-    "file128": "bot-avatar-08-sprout-128.webp",
-    "label": {
-      "id": "Sprout",
-      "en": "Sprout"
-    },
-    "tags": [
-      "analyst"
-    ],
-    "color": "#cee4ce"
-  },
-  {
-    "id": "bot-avatar-09-drop",
-    "file512": "bot-avatar-09-drop.webp",
-    "file128": "bot-avatar-09-drop-128.webp",
-    "label": {
-      "id": "Drop",
-      "en": "Drop"
-    },
-    "tags": [
-      "editor",
-      "video"
-    ],
-    "color": "#cbe5e9"
-  },
-  {
-    "id": "bot-avatar-10-cat",
-    "file512": "bot-avatar-10-cat.webp",
-    "file128": "bot-avatar-10-cat-128.webp",
-    "label": {
-      "id": "Cat",
-      "en": "Cat"
+      "id": "Biscuit",
+      "en": "Biscuit"
     },
     "tags": [
       "marketer",
       "social"
     ],
-    "color": "#cbe6dc"
+    "legacy": [
+      "bot-avatar-10-cat"
+    ],
+    "color": "#d5c2a3"
   },
   {
-    "id": "bot-avatar-11-star",
-    "file512": "bot-avatar-11-star.webp",
-    "file128": "bot-avatar-11-star-128.webp",
+    "id": "bot-avatar-05-acorn",
+    "small": "bot-avatar-05-acorn-80.webp",
+    "large": "bot-avatar-05-acorn-128.webp",
+    "still": "bot-avatar-05-acorn-still.webp",
     "label": {
-      "id": "Star",
-      "en": "Star"
+      "id": "Acorn",
+      "en": "Acorn"
+    },
+    "tags": [
+      "archivist",
+      "librarian"
+    ],
+    "legacy": [],
+    "color": "#e6b78e"
+  },
+  {
+    "id": "bot-avatar-06-wisp",
+    "small": "bot-avatar-06-wisp-80.webp",
+    "large": "bot-avatar-06-wisp-128.webp",
+    "still": "bot-avatar-06-wisp-still.webp",
+    "label": {
+      "id": "Wisp",
+      "en": "Wisp"
+    },
+    "tags": [
+      "designer"
+    ],
+    "legacy": [
+      "bot-avatar-07-jelly"
+    ],
+    "color": "#c09ebd"
+  },
+  {
+    "id": "bot-avatar-07-gourd",
+    "small": "bot-avatar-07-gourd-80.webp",
+    "large": "bot-avatar-07-gourd-128.webp",
+    "still": "bot-avatar-07-gourd-still.webp",
+    "label": {
+      "id": "Gourd",
+      "en": "Gourd"
+    },
+    "tags": [
+      "finance",
+      "budget"
+    ],
+    "legacy": [],
+    "color": "#aab884"
+  },
+  {
+    "id": "bot-avatar-08-pebble",
+    "small": "bot-avatar-08-pebble-80.webp",
+    "large": "bot-avatar-08-pebble-128.webp",
+    "still": "bot-avatar-08-pebble-still.webp",
+    "label": {
+      "id": "Pebble",
+      "en": "Pebble"
     },
     "tags": [
       "assistant",
       "general"
     ],
-    "color": "#f8e6b4"
+    "legacy": [
+      "bot-avatar-01-mochi"
+    ],
+    "color": "#8dccd2"
   },
   {
-    "id": "bot-avatar-12-moon",
-    "file512": "bot-avatar-12-moon.webp",
-    "file128": "bot-avatar-12-moon-128.webp",
+    "id": "bot-avatar-09-shell",
+    "small": "bot-avatar-09-shell-80.webp",
+    "large": "bot-avatar-09-shell-128.webp",
+    "still": "bot-avatar-09-shell-still.webp",
     "label": {
-      "id": "Moon",
-      "en": "Moon"
+      "id": "Shell",
+      "en": "Shell"
     },
     "tags": [
-      "scheduler",
-      "night"
+      "support",
+      "helpdesk"
     ],
-    "color": "#dfe3f8"
+    "legacy": [],
+    "color": "#d799b0"
   },
   {
     "id": "bot-avatar-13-shroom",
-    "file512": "bot-avatar-13-shroom.webp",
-    "file128": "bot-avatar-13-shroom-128.webp",
+    "small": "bot-avatar-13-shroom-80.webp",
+    "large": "bot-avatar-13-shroom-128.webp",
+    "still": "bot-avatar-13-shroom-still.webp",
     "label": {
       "id": "Shroom",
       "en": "Shroom"
@@ -175,26 +179,16 @@
       "storyteller",
       "content"
     ],
-    "color": "#f6dcd8"
-  },
-  {
-    "id": "bot-avatar-14-ghost",
-    "file512": "bot-avatar-14-ghost.webp",
-    "file128": "bot-avatar-14-ghost-128.webp",
-    "label": {
-      "id": "Ghost",
-      "en": "Ghost"
-    },
-    "tags": [
-      "tester",
-      "qa"
+    "legacy": [
+      "bot-avatar-13-shroom"
     ],
-    "color": "#eceef8"
+    "color": "#e19084"
   },
   {
-    "id": "bot-avatar-15-cactus",
-    "file512": "bot-avatar-15-cactus.webp",
-    "file128": "bot-avatar-15-cactus-128.webp",
+    "id": "bot-avatar-14-cactus",
+    "small": "bot-avatar-14-cactus-80.webp",
+    "large": "bot-avatar-14-cactus-128.webp",
+    "still": "bot-avatar-14-cactus-still.webp",
     "label": {
       "id": "Cactus",
       "en": "Cactus"
@@ -203,54 +197,51 @@
       "security",
       "guard"
     ],
-    "color": "#dcefdc"
+    "legacy": [
+      "bot-avatar-15-cactus"
+    ],
+    "color": "#89b98d"
   },
   {
-    "id": "bot-avatar-16-penguin",
-    "file512": "bot-avatar-16-penguin.webp",
-    "file128": "bot-avatar-16-penguin-128.webp",
+    "id": "bot-avatar-15-penguin",
+    "small": "bot-avatar-15-penguin-80.webp",
+    "large": "bot-avatar-15-penguin-128.webp",
+    "still": "bot-avatar-15-penguin-still.webp",
     "label": {
       "id": "Penguin",
       "en": "Penguin"
     },
     "tags": [
-      "ops",
-      "operations"
+      "operations",
+      "devops"
     ],
-    "color": "#d9e3ef"
+    "legacy": [
+      "bot-avatar-16-penguin"
+    ],
+    "color": "#8da2b5"
   },
   {
-    "id": "bot-avatar-17-fox",
-    "file512": "bot-avatar-17-fox.webp",
-    "file128": "bot-avatar-17-fox-128.webp",
+    "id": "bot-avatar-16-fox",
+    "small": "bot-avatar-16-fox-80.webp",
+    "large": "bot-avatar-16-fox-128.webp",
+    "still": "bot-avatar-16-fox-still.webp",
     "label": {
       "id": "Fox",
       "en": "Fox"
     },
     "tags": [
-      "strategist",
-      "sales"
+      "strategist"
     ],
-    "color": "#fae3d1"
+    "legacy": [
+      "bot-avatar-17-fox"
+    ],
+    "color": "#e4a179"
   },
   {
-    "id": "bot-avatar-18-frog",
-    "file512": "bot-avatar-18-frog.webp",
-    "file128": "bot-avatar-18-frog-128.webp",
-    "label": {
-      "id": "Frog",
-      "en": "Frog"
-    },
-    "tags": [
-      "support",
-      "helpdesk"
-    ],
-    "color": "#e6f2d3"
-  },
-  {
-    "id": "bot-avatar-19-owl",
-    "file512": "bot-avatar-19-owl.webp",
-    "file128": "bot-avatar-19-owl-128.webp",
+    "id": "bot-avatar-17-owl",
+    "small": "bot-avatar-17-owl-80.webp",
+    "large": "bot-avatar-17-owl-128.webp",
+    "still": "bot-avatar-17-owl-still.webp",
     "label": {
       "id": "Owl",
       "en": "Owl"
@@ -259,26 +250,16 @@
       "teacher",
       "tutor"
     ],
-    "color": "#ebe2ef"
-  },
-  {
-    "id": "bot-avatar-20-octo",
-    "file512": "bot-avatar-20-octo.webp",
-    "file128": "bot-avatar-20-octo-128.webp",
-    "label": {
-      "id": "Octo",
-      "en": "Octo"
-    },
-    "tags": [
-      "manager",
-      "coordinator"
+    "legacy": [
+      "bot-avatar-19-owl"
     ],
-    "color": "#f9dedc"
+    "color": "#a695c9"
   },
   {
-    "id": "bot-avatar-21-robo",
-    "file512": "bot-avatar-21-robo.webp",
-    "file128": "bot-avatar-21-robo-128.webp",
+    "id": "bot-avatar-18-robo",
+    "small": "bot-avatar-18-robo-80.webp",
+    "large": "bot-avatar-18-robo-128.webp",
+    "still": "bot-avatar-18-robo-still.webp",
     "label": {
       "id": "Robo",
       "en": "Robo"
@@ -287,132 +268,423 @@
       "automation",
       "engineer"
     ],
-    "color": "#e0e8ef"
+    "legacy": [
+      "bot-avatar-21-robo"
+    ],
+    "color": "#8ea7bd"
   },
   {
-    "id": "bot-avatar-22-ember",
-    "file512": "bot-avatar-22-ember.webp",
-    "file128": "bot-avatar-22-ember-128.webp",
+    "id": "bot-avatar-19-ember",
+    "small": "bot-avatar-19-ember-80.webp",
+    "large": "bot-avatar-19-ember-128.webp",
+    "still": "bot-avatar-19-ember-still.webp",
     "label": {
       "id": "Ember",
       "en": "Ember"
     },
     "tags": [
-      "growth",
-      "launch"
+      "tester",
+      "qa"
     ],
-    "color": "#fbdfcc"
+    "legacy": [
+      "bot-avatar-22-ember"
+    ],
+    "color": "#e89e70"
   },
   {
-    "id": "bot-avatar-23-planet",
-    "file512": "bot-avatar-23-planet.webp",
-    "file128": "bot-avatar-23-planet-128.webp",
+    "id": "bot-avatar-20-planet",
+    "small": "bot-avatar-20-planet-80.webp",
+    "large": "bot-avatar-20-planet-128.webp",
+    "still": "bot-avatar-20-planet-still.webp",
     "label": {
       "id": "Planet",
       "en": "Planet"
     },
     "tags": [
+      "explorer",
+      "web"
+    ],
+    "legacy": [
+      "bot-avatar-23-planet"
+    ],
+    "color": "#a597ce"
+  },
+  {
+    "id": "bot-avatar-21-berry",
+    "small": "bot-avatar-21-berry-80.webp",
+    "large": "bot-avatar-21-berry-128.webp",
+    "still": "bot-avatar-21-berry-still.webp",
+    "label": {
+      "id": "Berry",
+      "en": "Berry"
+    },
+    "tags": [
+      "community"
+    ],
+    "legacy": [
+      "bot-avatar-28-berry"
+    ],
+    "color": "#e08a95"
+  },
+  {
+    "id": "bot-avatar-22-bee",
+    "small": "bot-avatar-22-bee-80.webp",
+    "large": "bot-avatar-22-bee-128.webp",
+    "still": "bot-avatar-22-bee-still.webp",
+    "label": {
+      "id": "Bee",
+      "en": "Bee"
+    },
+    "tags": [
       "data",
-      "scientist"
+      "builder"
     ],
-    "color": "#eae0f7"
+    "legacy": [
+      "bot-avatar-29-bee"
+    ],
+    "color": "#e3c879"
   },
   {
-    "id": "bot-avatar-24-sun",
-    "file512": "bot-avatar-24-sun.webp",
-    "file128": "bot-avatar-24-sun-128.webp",
+    "id": "bot-avatar-23-bear",
+    "small": "bot-avatar-23-bear-80.webp",
+    "large": "bot-avatar-23-bear-128.webp",
+    "still": "bot-avatar-23-bear-still.webp",
     "label": {
-      "id": "Sun",
-      "en": "Sun"
+      "id": "Bear",
+      "en": "Bear"
     },
     "tags": [
-      "health",
-      "coach"
+      "reviewer",
+      "auditor"
     ],
-    "color": "#fce8c9"
+    "legacy": [
+      "bot-avatar-05-bear",
+      "bot-avatar-25-panda"
+    ],
+    "color": "#899098"
   },
   {
-    "id": "bot-avatar-25-panda",
-    "file512": "bot-avatar-25-panda.webp",
-    "file128": "bot-avatar-25-panda-128.webp",
-    "label": {
-      "id": "Panda",
-      "en": "Panda"
-    },
-    "tags": [
-      "legal",
-      "compliance"
-    ],
-    "color": "#ecebe8"
-  },
-  {
-    "id": "bot-avatar-26-chick",
-    "file512": "bot-avatar-26-chick.webp",
-    "file128": "bot-avatar-26-chick-128.webp",
+    "id": "bot-avatar-24-chick",
+    "small": "bot-avatar-24-chick-80.webp",
+    "large": "bot-avatar-24-chick-128.webp",
+    "still": "bot-avatar-24-chick-still.webp",
     "label": {
       "id": "Chick",
       "en": "Chick"
     },
     "tags": [
-      "onboarding",
-      "hr"
+      "junior",
+      "intern"
     ],
-    "color": "#fcf4d2"
+    "legacy": [
+      "bot-avatar-26-chick"
+    ],
+    "color": "#e5cb73"
   },
   {
-    "id": "bot-avatar-27-whale",
-    "file512": "bot-avatar-27-whale.webp",
-    "file128": "bot-avatar-27-whale-128.webp",
+    "id": "bot-avatar-25-whale",
+    "small": "bot-avatar-25-whale-80.webp",
+    "large": "bot-avatar-25-whale-128.webp",
+    "still": "bot-avatar-25-whale-still.webp",
     "label": {
       "id": "Whale",
       "en": "Whale"
     },
     "tags": [
       "database",
-      "storage"
+      "infrastructure"
     ],
-    "color": "#d9ecf3"
+    "legacy": [
+      "bot-avatar-27-whale"
+    ],
+    "color": "#8abade"
   },
   {
-    "id": "bot-avatar-28-berry",
-    "file512": "bot-avatar-28-berry.webp",
-    "file128": "bot-avatar-28-berry-128.webp",
-    "label": {
-      "id": "Berry",
-      "en": "Berry"
-    },
-    "tags": [
-      "recipe",
-      "food"
-    ],
-    "color": "#f8dadd"
-  },
-  {
-    "id": "bot-avatar-29-bee",
-    "file512": "bot-avatar-29-bee.webp",
-    "file128": "bot-avatar-29-bee-128.webp",
-    "label": {
-      "id": "Bee",
-      "en": "Bee"
-    },
-    "tags": [
-      "tracker",
-      "project"
-    ],
-    "color": "#fbeec4"
-  },
-  {
-    "id": "bot-avatar-30-turtle",
-    "file512": "bot-avatar-30-turtle.webp",
-    "file128": "bot-avatar-30-turtle-128.webp",
+    "id": "bot-avatar-26-turtle",
+    "small": "bot-avatar-26-turtle-80.webp",
+    "large": "bot-avatar-26-turtle-128.webp",
+    "still": "bot-avatar-26-turtle-still.webp",
     "label": {
       "id": "Turtle",
       "en": "Turtle"
     },
     "tags": [
-      "finance",
-      "accountant"
+      "documentation"
     ],
-    "color": "#dcece3"
+    "legacy": [
+      "bot-avatar-30-turtle"
+    ],
+    "color": "#87b68b"
+  },
+  {
+    "id": "bot-avatar-27-sun",
+    "small": "bot-avatar-27-sun-80.webp",
+    "large": "bot-avatar-27-sun-128.webp",
+    "still": "bot-avatar-27-sun-still.webp",
+    "label": {
+      "id": "Sun",
+      "en": "Sun"
+    },
+    "tags": [
+      "morning",
+      "briefing"
+    ],
+    "legacy": [
+      "bot-avatar-24-sun"
+    ],
+    "color": "#eac26a"
+  },
+  {
+    "id": "bot-avatar-28-frog",
+    "small": "bot-avatar-28-frog-80.webp",
+    "large": "bot-avatar-28-frog-128.webp",
+    "still": "bot-avatar-28-frog-still.webp",
+    "label": {
+      "id": "Frog",
+      "en": "Frog"
+    },
+    "tags": [
+      "debugger"
+    ],
+    "legacy": [
+      "bot-avatar-18-frog"
+    ],
+    "color": "#95bf80"
+  },
+  {
+    "id": "bot-avatar-29-octo",
+    "small": "bot-avatar-29-octo-80.webp",
+    "large": "bot-avatar-29-octo-128.webp",
+    "still": "bot-avatar-29-octo-still.webp",
+    "label": {
+      "id": "Octo",
+      "en": "Octo"
+    },
+    "tags": [
+      "coordinator",
+      "manager"
+    ],
+    "legacy": [
+      "bot-avatar-20-octo"
+    ],
+    "color": "#e49593"
+  },
+  {
+    "id": "bot-avatar-30-ghost",
+    "small": "bot-avatar-30-ghost-80.webp",
+    "large": "bot-avatar-30-ghost-128.webp",
+    "still": "bot-avatar-30-ghost-still.webp",
+    "label": {
+      "id": "Ghost",
+      "en": "Ghost"
+    },
+    "tags": [
+      "privacy"
+    ],
+    "legacy": [
+      "bot-avatar-14-ghost"
+    ],
+    "color": "#b1badf"
+  },
+  {
+    "id": "bot-avatar-31-star",
+    "small": "bot-avatar-31-star-80.webp",
+    "large": "bot-avatar-31-star-128.webp",
+    "still": "bot-avatar-31-star-still.webp",
+    "label": {
+      "id": "Star",
+      "en": "Star"
+    },
+    "tags": [
+      "assistant",
+      "general"
+    ],
+    "legacy": [
+      "bot-avatar-11-star"
+    ],
+    "color": "#e8ce73"
+  },
+  {
+    "id": "bot-avatar-32-moon",
+    "small": "bot-avatar-32-moon-80.webp",
+    "large": "bot-avatar-32-moon-128.webp",
+    "still": "bot-avatar-32-moon-still.webp",
+    "label": {
+      "id": "Moon",
+      "en": "Moon"
+    },
+    "tags": [
+      "scheduler",
+      "night"
+    ],
+    "legacy": [
+      "bot-avatar-12-moon"
+    ],
+    "color": "#9fa6d9"
+  },
+  {
+    "id": "bot-avatar-33-cloud",
+    "small": "bot-avatar-33-cloud-80.webp",
+    "large": "bot-avatar-33-cloud-128.webp",
+    "still": "bot-avatar-33-cloud-still.webp",
+    "label": {
+      "id": "Cloud",
+      "en": "Cloud"
+    },
+    "tags": [
+      "planner"
+    ],
+    "legacy": [
+      "bot-avatar-03-cloud"
+    ],
+    "color": "#8abade"
+  },
+  {
+    "id": "bot-avatar-34-toadstool",
+    "small": "bot-avatar-34-toadstool-80.webp",
+    "large": "bot-avatar-34-toadstool-128.webp",
+    "still": "bot-avatar-34-toadstool-still.webp",
+    "label": {
+      "id": "Toadstool",
+      "en": "Toadstool"
+    },
+    "tags": [
+      "game",
+      "fun"
+    ],
+    "legacy": [],
+    "color": "#db887b"
+  },
+  {
+    "id": "bot-avatar-35-heart",
+    "small": "bot-avatar-35-heart-80.webp",
+    "large": "bot-avatar-35-heart-128.webp",
+    "still": "bot-avatar-35-heart-still.webp",
+    "label": {
+      "id": "Heart",
+      "en": "Heart"
+    },
+    "tags": [
+      "writer",
+      "narrator"
+    ],
+    "legacy": [
+      "bot-avatar-04-bunny"
+    ],
+    "color": "#e593a5"
+  },
+  {
+    "id": "bot-avatar-36-drop",
+    "small": "bot-avatar-36-drop-80.webp",
+    "large": "bot-avatar-36-drop-128.webp",
+    "still": "bot-avatar-36-drop-still.webp",
+    "label": {
+      "id": "Drop",
+      "en": "Drop"
+    },
+    "tags": [
+      "editor",
+      "video"
+    ],
+    "legacy": [
+      "bot-avatar-09-drop"
+    ],
+    "color": "#7fc0bc"
+  },
+  {
+    "id": "bot-avatar-37-leaf",
+    "small": "bot-avatar-37-leaf-80.webp",
+    "large": "bot-avatar-37-leaf-128.webp",
+    "still": "bot-avatar-37-leaf-still.webp",
+    "label": {
+      "id": "Leaf",
+      "en": "Leaf"
+    },
+    "tags": [
+      "analyst"
+    ],
+    "legacy": [
+      "bot-avatar-08-sprout"
+    ],
+    "color": "#8bbd94"
+  },
+  {
+    "id": "bot-avatar-38-prickle",
+    "small": "bot-avatar-38-prickle-80.webp",
+    "large": "bot-avatar-38-prickle-128.webp",
+    "still": "bot-avatar-38-prickle-still.webp",
+    "label": {
+      "id": "Prickle",
+      "en": "Prickle"
+    },
+    "tags": [
+      "legal",
+      "compliance"
+    ],
+    "legacy": [],
+    "color": "#85af83"
+  },
+  {
+    "id": "bot-avatar-39-mug",
+    "small": "bot-avatar-39-mug-80.webp",
+    "large": "bot-avatar-39-mug-128.webp",
+    "still": "bot-avatar-39-mug-still.webp",
+    "label": {
+      "id": "Mug",
+      "en": "Mug"
+    },
+    "tags": [
+      "meeting",
+      "secretary"
+    ],
+    "legacy": [],
+    "color": "#b5957e"
+  },
+  {
+    "id": "bot-avatar-40-flower",
+    "small": "bot-avatar-40-flower-80.webp",
+    "large": "bot-avatar-40-flower-128.webp",
+    "still": "bot-avatar-40-flower-still.webp",
+    "label": {
+      "id": "Flower",
+      "en": "Flower"
+    },
+    "tags": [
+      "researcher"
+    ],
+    "legacy": [
+      "bot-avatar-06-clover"
+    ],
+    "color": "#b49fda"
+  },
+  {
+    "id": "bot-avatar-41-cupcake",
+    "small": "bot-avatar-41-cupcake-80.webp",
+    "large": "bot-avatar-41-cupcake-128.webp",
+    "still": "bot-avatar-41-cupcake-still.webp",
+    "label": {
+      "id": "Cupcake",
+      "en": "Cupcake"
+    },
+    "tags": [
+      "events"
+    ],
+    "legacy": [],
+    "color": "#e8a582"
+  },
+  {
+    "id": "bot-avatar-42-waddle",
+    "small": "bot-avatar-42-waddle-80.webp",
+    "large": "bot-avatar-42-waddle-128.webp",
+    "still": "bot-avatar-42-waddle-still.webp",
+    "label": {
+      "id": "Waddle",
+      "en": "Waddle"
+    },
+    "tags": [
+      "translator"
+    ],
+    "legacy": [],
+    "color": "#7e8d9d"
   }
 ]

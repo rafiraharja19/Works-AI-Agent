@@ -143,6 +143,13 @@ class TeamDraftTests(unittest.TestCase):
         policy = bot_policy.resolve(team["id"], writer["id"], channel="desktop", global_tools=CAPS["tools"], global_skills=CAPS["skills"], global_mcp=CAPS["mcp"])
         self.assertEqual((sorted(policy.allowed_tools), policy.work_mode, len(policy.folder_grants)), (["web_search"], "auto", 1))
 
+    def test_save_accepts_old_and_new_avatar_ids(self) -> None:
+        draft = self._draft(self._bot(avatar_ref="bot-avatar-25-panda"), self._bot(name="Writer", avatar_ref="bot-avatar-34-toadstool"))
+        res = self._save(draft)
+        self.assertEqual(res.status_code, 201, res.text)
+        refs = {b["avatar_ref"] for b in bots.list_bots(team_id=res.json()["team"]["id"])}
+        self.assertLessEqual({"bot-avatar-25-panda", "bot-avatar-34-toadstool"}, refs)
+
     def test_tampered_draft_is_rejected_at_save(self) -> None:
         before = self._counts()
         for bad in (

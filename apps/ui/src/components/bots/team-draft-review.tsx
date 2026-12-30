@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { Info, Plus, TriangleAlert, X } from "lucide-react";
-import { AVATAR_TEMPLATES, BotAvatar } from "@/components/bots/bot-avatar";
+import { AVATAR_TEMPLATES, BotAvatar, findTemplate } from "@/components/bots/bot-avatar";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -231,7 +231,7 @@ export function TeamDraftReview({ initial, onBack, onDraftAgain, onSaved, onBusy
                     </div>
                     <Field label="Answer style">{(id) => <Select id={id} aria-label="Answer style" value={bot.style} options={STYLE_OPTIONS} onValueChange={(style) => patch(key, { style })} />}</Field>
                     <Field label="Permission mode">{(id) => <Select id={id} aria-label="Permission mode" value={bot.work_mode} options={MODE_OPTIONS} onValueChange={(work_mode) => patch(key, { work_mode })} />}</Field>
-                    <Field label="Photo">{(id) => <Select id={id} aria-label="Photo" value={bot.avatar_ref ?? ""} options={PHOTO_OPTIONS} onValueChange={(value) => patch(key, { avatar_ref: value || null })} />}</Field>
+                    <Field label="Photo">{(id) => <Select id={id} aria-label="Photo" value={findTemplate(bot.avatar_ref)?.id ?? ""} options={PHOTO_OPTIONS} onValueChange={(value) => patch(key, { avatar_ref: value || null })} />}</Field>
                     <Field label="Color">
                       {(id) => (
                         <Select
