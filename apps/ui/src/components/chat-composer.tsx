@@ -31,7 +31,7 @@ import {
   subscribeArtifactDraft,
   type ArtifactDraft,
 } from "@/lib/chat-foundation/artifact-draft";
-import { availableCommands, commandLabel, filterCommands } from "@/lib/composer-commands";
+import { availableCommands, commandLabel, composerChip, filterCommands } from "@/lib/composer-commands";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
 import { ModelPicker } from "@/components/model-picker";
@@ -475,6 +475,8 @@ export function ChatComposer({
     { plugins: pluginCommands, remote: isRemoteBrowser() },
   );
   const filtered = filterCommands(commands, input);
+  // Saat menjawab kartu, teks terkirim apa adanya: tidak ada perintah, tidak ada chip.
+  const chip = answerTarget ? null : composerChip(input, commands);
   // Tanpa hasil tidak ada kotak menu (38.1).
   const menuOpen = showSlashMenu && filtered.length > 0;
   useShortcut("escape", () => onStop?.(), {
@@ -1092,6 +1094,8 @@ export function ChatComposer({
                   placeholder={ghostText ? "" : placeholderText}
                   aria-describedby={ghostText ? suggestionId : undefined}
                   linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
+                  chip={chip}
+                  chipIcon={chip ? <chip.command.icon aria-hidden /> : null}
                   aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
                   aria-controls={menuOpen ? slashMenuId : undefined}
                   aria-expanded={menuOpen}
