@@ -55,7 +55,7 @@ Not done: the `bot`, `boss`, `worker`, and `external-agent` role files exist and
 
 **Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
 
-31e.16a moved three of them into the table: the secret-path skip (mark `secret_elsewhere`), the refusals for a non-owner origin (mark `owner_only`), and the untrusted source kinds (column `source`). `delete_skill` and `delete_tool` are `owner_only` too, because the supervisor applies a deletion without owner approval.
+31e.16a moved three of them into the table: the secret-path skip (mark `secret_elsewhere`), the refusals for a non-owner origin (mark `owner_only`), and the untrusted source kinds (column `source`). `delete_skill` and `delete_tool` are `owner_only` too, because the supervisor applies a deletion without owner approval. 31e.16b1 added mark `no_inbound` (`create_tool`, `update_tool`): refused for webhook and email runs, still open to the owner's schedules.
 
 These lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`, or a dispatch branch. `test_tool_table.py` fails when a kept list and the table no longer agree.
 

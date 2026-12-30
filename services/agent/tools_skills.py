@@ -28,6 +28,7 @@ import skill_sandbox
 import skills_store
 import tool_authoring
 import tool_runtime
+import work_mode
 from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -154,6 +155,7 @@ FIND_SKILL = FunctionDeclaration(
 SKILL_TOOL = Tool(function_declarations=[USE_SKILL, FIND_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, RUN_SKILL_SCRIPT, *tool_authoring.DECLARATIONS, *tool_runtime.DECLARATIONS])
 SKILL_TOOL_NAMES = {"use_skill", "find_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script"} | tool_authoring.NAMES | tool_runtime.NAMES
 OWNER_ONLY_TOOLS = frozenset(tool_registry.marked("owner_only"))  # AB-07-01
+NO_INBOUND_TOOLS = frozenset(tool_registry.marked("no_inbound"))  # 31e.16b1: ditolak dari webhook/email; jadwal pemilik tetap boleh
 SIMILARITY_THRESHOLD = 0.5
 
 
@@ -248,6 +250,9 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         if name in OWNER_ONLY_TOOLS and run_context.current_origin() != run_context.ORIGIN_OWNER:
             _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan atau menghapus skill/tool
             return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose or delete skills or tools."), None
+        if name in NO_INBOUND_TOOLS and run_context.current().channel in work_mode.OTHERS_CHANNELS:
+            _audit(name, "write", "blocked", "origin channel is not trusted")
+            return _error("untrusted_origin", "This run was started by a webhook or email, so it cannot write tools."), None
         if name == "propose_skill":
             return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
         if name in ("create_skill", "update_skill"):
