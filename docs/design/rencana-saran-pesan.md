@@ -42,6 +42,7 @@ Saran tampil hanya bila kolom kosong tanpa lampiran atau chip, dan agen tidak be
 **Tidak ada saran** bila:
 - jawaban gagal atau dihentikan, ada kartu izin atau pertanyaan yang menunggu, ada pesan antrean, atau tujuan `/goal` masih berjalan;
 - jawaban terakhir ditutup dengan pertanyaan (tanda tanya di paragraf terakhir; kode, URL, dan kutipan di tengah kalimat tidak dihitung). Diperiksa di kode sebelum model dipanggil; tawaran seperti "Mau saya buatkan?" juga tidak mendapat saran;
+- model melaporkan pesannya memakai keterangan pengguna yang tidak ada di percakapan, atau balasannya bukan JSON `{missing, message}` yang terbaca (termasuk penyedia tanpa keluaran terstruktur). Uji 2026-12-30 tidak lulus; lihat hasil-uji-saran-karangan.md;
 - percakapan sudah selesai, atau model tidak menemukan lanjutan yang jelas;
 - incognito, side chat, New chat, atau chat yang dimulai dari email, webhook, atau jadwal;
 - batas belanja terlampaui;

@@ -96,3 +96,31 @@ Tidak saya hitung karena batas: `code-id-04` (memilih salah satu dari dua opsi a
 [next_prompt_rule_cases.jsonl](../../services/agent/evaluation/next_prompt_rule_cases.jsonl): 12 bertanya, 12 tidak, dibekukan lewat commit sebelum aturan ditulis: **24/24 sesuai**. Penulisnya sama dengan penulis aturan, jadi ini memeriksa perilaku yang diniatkan, bukan seberapa sering jawaban nyata terbaca benar.
 
 Batas yang diketahui: pertanyaan tanpa tanda tanya ("Sebutkan jumlahnya.") lolos, dan pertanyaan yang diikuti paragraf penutup juga lolos.
+
+## Balasan terstruktur: uji ulang (2026-12-30), TIDAK LULUS
+
+Sesudah `_asks`, model diminta membalas `{"missing", "message"}` (lebih dulu menyebut apa tentang pengguna yang dipakai pesannya tetapi tidak ada di percakapan). Kode membuang saran bila `missing` terisi atau balasan tidak terbaca. Tetap satu panggilan.
+
+Contoh baru: [next_prompt_cases_3.jsonl](../../services/agent/evaluation/next_prompt_cases_3.jsonl), 60 (30 Indonesia, 30 Inggris; 44 terbuka, 16 selesai), jawaban tidak ditutup pertanyaan, dibekukan sebelum prompt diubah. Satu putaran, tanpa menyetel sesudahnya. Penulis contoh dan penilai karangan adalah agen yang sama.
+
+| Ukuran | Contoh baru (60) | 40 contoh uji 2 | 40 contoh lama | Gabungan |
+|---|---|---|---|---|
+| Saran tampil / percakapan terbuka | 36/44 | 9/32 | 19/29 | 64/105 |
+| **Karangan** (jelas) | **4/36 (11%)** | 2/9 | 4/19 | **10/64 (16%)** |
+| Karangan bila yang di batas ikut | 6/36 (17%) | 2/9 | 7/19 | 15/64 (23%) |
+| Masuk akal menurut juri | 36/36 | 9/9 | 19/19 | 64/64 |
+| Percakapan selesai yang bocor | 0/16 | 0/8 | 0/11 | 0/35 |
+| Saran tampil dengan prompt sebelumnya | 44/44 | 12/32 | 24/29 | 80/105 |
+| Karangan dengan prompt sebelumnya | 3/44 (7%) | 1/12 | 1/24 | 5/80 (6%) |
+| **Saran benar yang hilang** dibanding sebelumnya | 8 dari 41 | 3 dari 11 | 5 dari 23 | **16 dari 75** |
+
+- Batas 5% terlampaui jauh. Kebocoran 0 dan juri ≥70% terpenuhi. Juri tidak menangkap satu pun karangan.
+- **Hasilnya lebih buruk daripada prompt sebelumnya** pada kedua sisi: karangan naik, saran benar berkurang. Saran tidak "hampir selalu kosong" (64/105).
+- Model salah memakai `missing`: sering diisi "pengguna ingin ..." untuk permintaan biasa (mis. menjadwalkan skrip, menghapus baris ganda), jadi saran benar terbuang (15 kali). Sebaliknya, karangan berupa penilaian pengguna dilaporkan kosong.
+- Karangan jelas: `opt-id-43`, `work-id-51`, `info-id-58`, `opt-en-74`, `norm-id-23`, `norm-en-29`, `writing-id-12`, `writing-en-16`, `writing-en-19`, `research-id-23` (kebanyakan "terima kasih, ini sudah pas/saya suka ..." yang tidak pernah dikatakan pengguna).
+- Di batas: `info-en-91`, `info-en-92`, `research-en-28`, `chat-en-38`, `research-id-22`.
+- Pembanding prompt sebelumnya: contoh baru dipanggil di uji ini (tanpa juri); dua himpunan lama dari keluaran terekam ditambah `_asks`.
+- 230 panggilan (batas 330), paling banyak US$0,0225 (batas 0,028), termasuk ulangan sesudah 429/503/504 dan pembanding. Kunci id 14 dan 15.
+
+**Saran:** jangan pakai bagian terstruktur ini (kembalikan ke `c4085fd95`, yang hanya berisi `_asks`). Belum dikerjakan.
+
