@@ -1,0 +1,1356 @@
+{
+  "checks": {
+    "15 bots created": {
+      "ok": true,
+      "detail": 15
+    },
+    "satu-team-15-bot light 190 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot dark 190 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot light 245 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot dark 245 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot light 360 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot dark 360 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "textSize 10 applied": {
+      "ok": true,
+      "detail": "10px"
+    },
+    "satu-team-15-bot text 10 light sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot text 10 dark sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "textSize 28 applied": {
+      "ok": true,
+      "detail": "28px"
+    },
+    "satu-team-15-bot text 28 light sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot text 28 dark sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot quiet light sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          40
+        ],
+        "botH": [
+          36
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            null
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            null
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": 0.5
+          },
+          {
+            "inList": true,
+            "belowRow": 3.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 4,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "satu-team-15-bot quiet dark sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          40
+        ],
+        "botH": [
+          36
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            null
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            null
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": 0.5
+          },
+          {
+            "inList": true,
+            "belowRow": 3.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 4,
+        "listH": 203.2,
+        "crowns": 1
+      }
+    },
+    "theme really changes": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(245, 245, 245) | rgb(255, 255, 255) | light",
+        "dark": "rgb(42, 42, 42) | rgb(10, 10, 10) | dark"
+      }
+    },
+    "light partly scrolled, no fading mask": {
+      "ok": true,
+      "detail": {
+        "top": 292.79998779296875,
+        "max": 552,
+        "masks": 0
+      }
+    },
+    "light scrolls to the last item": {
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "under": 8.199996948242188
+      }
+    },
+    "dark partly scrolled, no fading mask": {
+      "ok": true,
+      "detail": {
+        "top": 292.79998779296875,
+        "max": 552,
+        "masks": 0
+      }
+    },
+    "dark scrolls to the last item": {
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "under": 8.199996948242188
+      }
+    },
+    "keyboard focus reaches the row and animates it": {
+      "ok": true,
+      "detail": {
+        "row": true,
+        "ring": true,
+        "moving": true
+      }
+    },
+    "team Video created": {
+      "ok": true,
+      "detail": 201
+    },
+    "team Research created": {
+      "ok": true,
+      "detail": 201
+    },
+    "tiga-team light 190 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team dark 190 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team light 245 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team dark 245 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team light 360 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team dark 360 sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team text 10 light sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team text 10 dark sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team text 28 light sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team text 28 dark sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team quiet light sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          40
+        ],
+        "botH": [
+          36
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            null
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            null
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": 0.5
+          },
+          {
+            "inList": true,
+            "belowRow": 3.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "tiga-team quiet dark sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          40
+        ],
+        "botH": [
+          36
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            null
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            null
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": 0.5
+          },
+          {
+            "inList": true,
+            "belowRow": 3.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 3,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "pin appears on team hover": {
+      "ok": true,
+      "detail": {
+        "w": 24,
+        "at": "<span class=\"min-w-0 flex-1 truncate font-medium text-foreground text-headline\">General</span>",
+        "spot": {
+          "x": 70,
+          "y": 324.5
+        }
+      }
+    },
+    "tiga-team hover pin sizes": {
+      "ok": true,
+      "detail": {
+        "teamH": [
+          45
+        ],
+        "botH": [
+          40
+        ],
+        "avatar": [
+          35
+        ],
+        "gap": [
+          2
+        ],
+        "avatarText": [
+          8
+        ],
+        "botRightOfTeam": [
+          7
+        ],
+        "teamFont": [
+          [
+            "15px",
+            "13px"
+          ]
+        ],
+        "botFont": [
+          [
+            "14px",
+            "13px"
+          ]
+        ],
+        "border": "0px",
+        "dots": [
+          {
+            "inList": true,
+            "belowRow": -2
+          },
+          {
+            "inList": true,
+            "belowRow": 1.5
+          }
+        ],
+        "overflowX": false,
+        "visibleBots": 2,
+        "listH": 203.2,
+        "crowns": 2
+      }
+    },
+    "settings preview avatars 35px": {
+      "ok": true,
+      "detail": [
+        35,
+        35,
+        35,
+        35,
+        35,
+        35
+      ]
+    },
+    "rail shows": {
+      "ok": true
+    },
+    "rail avatars unchanged": {
+      "ok": true,
+      "detail": [
+        36,
+        24
+      ]
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
