@@ -40,10 +40,11 @@ describe("Team and bot size page (38.2t)", () => {
 
   it("applies a starting point and undoes it without touching the rest", async () => {
     const undo = undoSpy();
-    save({ size: { botA: 30 }, teamSort: "name" });
+    save({ size: { botA: 30 }, teamSort: "name", teamsShare: 0.6 });
     render();
     fireEvent.click(await screen.findByRole("button", { name: /^Large/ }));
     expect(readSidebarLayout().size).toMatchObject({ teamA: 35, botA: 35, indent: 0 });
+    expect(readSidebarLayout().teamsShare).toBe(0.6);
     expect(screen.getByRole("button", { name: /^Large/ }).getAttribute("aria-pressed")).toBe("true");
     undo.mock.calls.at(-1)![1].onClick();
     expect(readSidebarLayout()).toMatchObject({ size: { botA: 30 }, teamSort: "name" });
