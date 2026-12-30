@@ -1873,6 +1873,8 @@ button:not(:disabled):active {
     margin: 0;
     padding: var(--bubble-gap) 1rem 0;
     background-color: var(--bg-elev-2);
+    /* Latar antarpotongan ditumpuk 1 px: tepi di piksel pecahan menyisakan garis samar. */
+    box-shadow: 0 -1px 0 var(--bg-elev-2);
     --code-inline-bg: color-mix(in srgb, var(--fg) 9%, transparent);
   }
   & > :where(h1, h2, h3, h4, [data-chat-section]) {
@@ -1892,7 +1894,7 @@ button:not(:disabled):active {
     &::before {
       content: "";
       position: absolute;
-      inset: var(--bubble-gap) auto 0 1rem;
+      inset: var(--bubble-gap) auto var(--bubble-end, 0px) 1rem;
       width: 2px;
       background: var(--border);
     }
@@ -1906,16 +1908,23 @@ button:not(:disabled):active {
   & > :where(:not(div:not([data-chat-section]), figure, [data-media])):first-child,
   & > :where(div:not([data-chat-section]), figure, [data-media]) + :where(:not(div:not([data-chat-section]), figure, [data-media])) {
     padding-top: 0.75rem;
+    box-shadow: none;
     border-top-left-radius: var(--radius-2xl);
     border-top-right-radius: var(--radius-2xl);
   }
   & > :where(div:not([data-chat-section]), figure, [data-media]) + :where(:not(div:not([data-chat-section]), figure, [data-media])) {
     margin-top: var(--chat-block-gap);
   }
+  /* Garis pemisah yang membuka bubble: garisnya 1rem dari tepi atas, sama dengan jarak samping. */
+  & > hr:first-child,
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + hr {
+    height: 2rem;
+  }
   /* Akhir deretan teks. */
   & > :where(:not(div:not([data-chat-section]), figure, [data-media])):last-child,
   & > :where(:not(div:not([data-chat-section]), figure, [data-media])):has(+ :is(div:not([data-chat-section]), figure, [data-media])) {
     padding-bottom: 0.75rem;
+    --bubble-end: 0.75rem;
     border-bottom-left-radius: var(--radius-2xl);
     border-bottom-right-radius: var(--radius-2xl);
   }

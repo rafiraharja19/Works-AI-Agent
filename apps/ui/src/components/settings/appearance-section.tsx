@@ -95,7 +95,7 @@ const ANSWER_OPTIONS = [
 /** Contoh langsung untuk Settings › Appearance › Answers: komponen chat asli, jadi mengikuti setelan lewat CSS yang sama. */
 function AnswersExample() {
   return (
-    <div data-answers-example="" role="group" aria-label="Answers example" className="space-y-3 border-t border-border py-4">
+    <div data-answers-example="" role="group" aria-label="Answers example" className="mx-5 space-y-3 border-t border-border py-4">
       <ChatBubble role="user">What time is tomorrow's meeting?</ChatBubble>
       <ChatBubble role="bot">
         <ChatMarkdown text="10:00, in the Melati room." />

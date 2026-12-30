@@ -2,7 +2,8 @@
  * Uji Electron nyata 38.2x (mode jawaban dalam bubble): data SEMENTARA + model palsu lokal. Semua kondisi mockup (Plain/Bubble, terang/gelap),
  * lebar 1280/720, side chat, Settings, aliran dengan tabel (bingkai untuk GIF), bukti mode Plain tidak berubah, dan waktu gambar chat 200 pesan.
  *
- *   node apps/desktop/test/38-2x-jawaban-bubble-interaksi.mjs <frameDir>     (butuh `npm run build` di apps/ui; PARTS=static,settings,side,live,extra,perf)
+ *   node apps/desktop/test/38-2x-jawaban-bubble-interaksi.mjs <frameDir>     (butuh `npm run build` di apps/ui; PARTS=static,settings,side,live,extra,perf,seam,fitur,diagram)
+ *   SCALE=1.25 memaksa skala layar (bagian seam); DESKTOP_DIR=<checkout lain>/apps/desktop menjalankan build checkout itu (bagian diagram di main).
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -14,7 +15,8 @@ import { fileURLToPath } from "node:url";
 import { connectPage, freePort } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const desktopDir = join(here, "..");
+const desktopDir = process.env.DESKTOP_DIR ?? join(here, "..");
+const SCALE = Number(process.env.SCALE ?? 0); // 0 = skala layar asli, tanpa paksaan
 const repoRoot = join(desktopDir, "..", "..");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
@@ -22,7 +24,7 @@ const outDir = join(repoRoot, "docs", "design", "screenshots", "jawaban-bubble")
 const frameDir = process.argv[2] ?? mkdtempSync(join(tmpdir(), "works-38-2x-frames-"));
 mkdirSync(outDir, { recursive: true });
 mkdirSync(frameDir, { recursive: true });
-const PARTS = (process.env.PARTS ?? "static,settings,side,live,extra,perf").split(",");
+const PARTS = (process.env.PARTS ?? "static,settings,side,live,extra,perf,seam,fitur,diagram").split(",");
 
 // --- model palsu: kata kunci di pesan pengguna terakhir memilih perilaku -------------------------------------------------------------------------
 const TABLE = "| Plan | Price | Seats |\n|---|---|---|\n| Starter | 5 | 1 |\n| Team | 20 | 10 |";
@@ -81,7 +83,7 @@ const seed = JSON.parse(execFileSync(python, ["-I", join(here, "38-2x-seed.py"),
 const port = await freePort();
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, NO_PROXY: "127.0.0.1,localhost" };
 delete env.ELECTRON_RUN_AS_NODE;
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir, ...(SCALE ? [`--force-device-scale-factor=${SCALE}`] : [])], { env, stdio: "ignore" });
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -103,7 +105,7 @@ async function waitFor(fn, timeout = 20_000, step = 150) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const size = (width, height) => page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+const size = (width, height) => page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SCALE ? 0 : 1, mobile: false });
 const png = async (clip) => Buffer.from((await page.send("Page.captureScreenshot", { format: "png", ...(clip ? { clip: { ...clip, scale: 1 } } : {}) })).data, "base64");
 /** Kolom chat saja (tanpa sidebar), supaya gambar kecil dan terbaca. */
 const chatClip = () => ev("(() => { const r = (document.querySelector('[data-chat-column]') ?? document.querySelector('main') ?? document.body).getBoundingClientRect(); return { x: r.left, y: 0, width: r.width, height: innerHeight }; })()");
@@ -268,6 +270,8 @@ async function settingsPart() {
     await sleep(500);
     const geo = await geometry();
     check(`[${theme}] contoh di Settings ikut menjadi bubble`, geo.pieces >= 2 && geo.bad.length === 0, JSON.stringify(geo));
+    const inset = await ev(`(() => { const ex = document.querySelector('[data-answers-example]'); const card = ex.closest('.pane-card') ?? ex.parentElement; const c = card.getBoundingClientRect(); const e = ex.getBoundingClientRect(); const row = card.querySelector('.card-row').getBoundingClientRect(); return { contoh: [Math.round(e.left - c.left), Math.round(c.right - e.right)], baris: [Math.round(row.left - c.left), Math.round(c.right - row.right)] }; })()`);
+    check(`[${theme}] contoh bubble menjorok sama dengan baris kartu`, inset.contoh.join() === inset.baris.join() && inset.contoh[0] > 0, JSON.stringify(inset));
     await shot(`settings-bubble-${theme}`);
   }
   const search = "document.querySelector('input[type=search], input[placeholder*=Search i]')";
@@ -421,6 +425,157 @@ async function extraPart() {
   }
 }
 
+/** Piksel nyata: kolom di ruang samping tiap deretan potongan harus satu warna (tanpa garis celah di sambungan). Selisih 1/255 = pembulatan komposit, tidak terlihat. */
+async function seams() {
+  const data = (await png()).toString("base64");
+  return ev(`(async () => {
+    const image = new Image(); image.src = "data:image/png;base64,${data}"; await image.decode();
+    const ratio = image.width / innerWidth;
+    const ctx = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const out = { runs: 0, pixels: 0, seams: [] };
+    const free = 'div:not([data-chat-section]), figure, [data-media]';
+    for (const prose of document.querySelectorAll('[data-bot-bubble] > .chat-prose')) {
+      const view = prose.closest('[data-chat-column]')?.querySelector('[class*=overflow-y]');
+      const runs = [[]];
+      for (const kid of prose.children) { if (kid.matches(free)) runs.push([]); else if (kid.getBoundingClientRect().height) runs.at(-1).push(kid.getBoundingClientRect()); }
+      for (const run of runs.filter((r) => r.length > 1)) {
+        out.runs += 1;
+        const top = Math.max(run[0].top + 20, 150), bottom = Math.min(run.at(-1).bottom - 20, innerHeight - 200);
+        if (bottom <= top + 2) continue;
+        for (const cssX of [run[0].left + 6, run[0].right - 6]) {
+          const x = Math.round(cssX * ratio), y = Math.ceil(top * ratio), h = Math.floor(bottom * ratio) - y;
+          const px = ctx.getImageData(x, y, 1, h).data;
+          const want = String([px[0], px[1], px[2]]);
+          for (let i = 0; i < h; i++) { out.pixels += 1; const got = String([px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]); if (got.split(',').some((v, c) => Math.abs(v - want.split(',')[c]) > 1)) out.seams.push({ y: y + i, got, want }); }
+        }
+      }
+    }
+    out.count = out.seams.length; out.seams = out.seams.slice(0, 4); out.dpr = devicePixelRatio;
+    return out;
+  })()`);
+}
+async function seamPart() {
+  for (const theme of ["light", "dark"]) {
+    await size(1280, 800);
+    await setup(theme, "bubble");
+    for (const [name, height] of [["mixed", 2400], ["long", 2000], ["mixed", 800], ["long", 800]]) {
+      await size(1280, height);
+      await openChat(seed[name]);
+      const offsets = height === 800 ? [0, 101.3, 233.7, 402.5] : [0];
+      const found = [];
+      for (const offset of offsets) {
+        await ev(`[...document.querySelectorAll('*')].filter((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.querySelector('[id^=msg-]')).forEach((n) => { n.scrollTop = ${offset}; })`);
+        await sleep(500);
+        found.push(await seams());
+      }
+      const total = found.reduce((sum, f) => sum + f.count, 0);
+      check(`[skala ${SCALE || "asli"} ${theme}] ${name} ${height}px${height === 800 ? " digulir" : ""}: tanpa garis celah`, total === 0 && found.some((f) => f.pixels > 100), JSON.stringify(found));
+      if (name === "mixed" && height === 2400) {
+        await shot(`seam-${theme}`, frameDir);
+        // Kontrol: tanpa tumpukan, pemeriksa yang sama harus melihat garisnya (hanya dicatat, tidak semua skala memunculkannya).
+        await ev(`document.head.insertAdjacentHTML('beforeend', '<style id="tanpa-tumpuk">[data-bot-bubble] > .chat-prose > * { box-shadow: none !important }</style>')`);
+        await sleep(400);
+        console.log("    kontrol tanpa box-shadow: " + JSON.stringify(await seams()));
+        await ev("document.getElementById('tanpa-tumpuk').remove()");
+      }
+    }
+  }
+}
+
+const label = (name) => `document.querySelector('[data-chat-column] button[aria-label="${name}"]')`;
+const byLabel = (re) => `[...document.querySelectorAll('button, [role=menuitem]')].filter((b) => ${re}.test((b.getAttribute('aria-label') || b.textContent || '').trim())).pop()`;
+/** Butir 4: fitur yang menumpang pada pesan, mode Bubble, tema gelap (bubble pengguna #d4d4d4) dan terang. */
+async function fiturPart() {
+  const exported = {};
+  for (const [theme, answers] of [["dark", "bubble"], ["light", "bubble"], ["dark", "plain"]]) {
+    await size(1280, 800);
+    await setup(theme, answers, `Object.keys(localStorage).filter((k) => k.startsWith("works.workspaceLayout")).forEach((k) => localStorage.removeItem(k)),`);
+    const tag = `[${theme} ${answers}]`;
+    await openChat(seed.long);
+
+    // Cari: chat desktop tanpa UI Ctrl+F; window.find memakai mesin cari teks Chromium yang sama.
+    const find = await ev(`(() => { getSelection().removeAllRanges(); const out = {}; for (const [name, q] of [["pengguna", "how does step 5 work"], ["jawaban", "reads the input and checks it"]]) { getSelection().removeAllRanges(); out[name] = window.find(q, false, true, true) && getSelection().toString(); } return out; })()`);
+    check(`${tag} cari teks menemukan isi bubble pengguna dan jawaban`, !!find.pengguna && !!find.jawaban, JSON.stringify(find));
+    await ev("(getSelection().removeAllRanges(), window.find('how does step 5 work', false, true, true))");
+    await sleep(300);
+    const mark = await ev(`(() => { const b = getSelection().anchorNode?.parentElement?.closest('[data-user-bubble]'); if (!b) return null; const s = getComputedStyle(b, '::selection'); return { bg: s.backgroundColor, fg: s.color }; })()`);
+    if (theme === "dark") check(`${tag} sorotan pada bubble #d4d4d4 terbaca (putih di atas gelap)`, mark?.bg === "rgb(23, 23, 23)" && mark?.fg === "rgb(255, 255, 255)", JSON.stringify(mark));
+    await shot(`cari-${answers}-${theme}`, outDir, await chatClip());
+    await ev("getSelection().removeAllRanges()");
+
+    // Penanda pesan 38.2h.
+    const lines = await ev("document.querySelectorAll('[aria-label^=\"Message \"][aria-label*=\" of \"]').length");
+    check(`${tag} penanda pesan tampil`, lines >= 5, String(lines));
+    await click("document.querySelector('[aria-label^=\"Message 1 of\"]')");
+    const jumped = await waitFor(() => ev("(() => { const n = [...document.querySelectorAll('[data-user-bubble]')].find((b) => b.textContent.includes('Question 1:')); if (!n) return false; const r = n.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"), 8_000);
+    check(`${tag} klik penanda melompat ke pesannya`, !!jumped);
+    await sleep(150);
+    await shot(`penanda-${answers}-${theme}`, outDir, await chatClip());
+    const rows = await userContrast();
+    check(`${tag} kontras bubble pengguna saat disorot lompatan`, rows.every((r) => r.ok), JSON.stringify(rows.filter((r) => !r.ok)));
+
+    // Pin as chapter.
+    await openChat(seed.table);
+    const before = await geometry();
+    await click(label("Pin as chapter"));
+    const pinned = await waitFor(() => ev("!!(" + label("Unpin chapter") + ")"), 8_000);
+    await sleep(700);
+    const after = await geometry();
+    check(`${tag} Pin as chapter terpasang, bubble tidak berubah`, !!pinned && after.bad.length === before.bad.length && after.pieces === before.pieces, JSON.stringify({ before, after }));
+    await shot(`pin-${answers}-${theme}`, outDir, await chatClip());
+
+    // Ekspor (Markdown): isi berkas dibandingkan antar mode.
+    await ev("(window.__blobs = [], window.Blob = class extends (window.__Blob ??= window.Blob) { constructor(p, o) { super(p, o); window.__blobs.push(p.join('')); } }, 0)");
+    await click(byLabel("/^Chat actions$/"));
+    let dbg = "";
+    const item = await waitFor(() => ev("!!(" + byLabel("/^Export/") + ")"), 4_000);
+    if (item) {
+      await ev(byLabel("/^Export/") + ".click()");
+      dbg = JSON.stringify({ open: !!(await waitFor(() => ev("!!document.querySelector('[role=dialog] [role=radio]')"), 5_000)), menu: await ev("[...document.querySelectorAll('[role=menuitem]')].map((x) => x.textContent)") });
+      // Klik DOM, bukan koordinat: dialog masih beranimasi, klik mouse kadang meleset.
+      const md = "document.querySelector('[role=dialog] [role=radio][aria-label=Markdown]')";
+      await ev(md + ".click()");
+      await waitFor(() => ev(md + "?.getAttribute('aria-checked') === 'true'"), 5_000);
+      await ev("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Download').click()");
+      await waitFor(() => ev("(window.__blobs ?? []).length > 0"), 15_000);
+      dbg += await ev("JSON.stringify({ n: window.__blobs.map((t) => t.slice(0, 200)), dlg: document.querySelector('[role=dialog]')?.textContent.slice(0, 200) ?? null, toast: [...document.querySelectorAll('[data-sonner-toast]')].map((x) => x.textContent) })");
+    }
+    const file = await ev("(window.__blobs ?? []).find((t) => t.includes('Here are the three plans.')) ?? null");
+    // Waktu ekspor di kepala berkas boleh berbeda antar putaran.
+    exported[`${theme} ${answers}`] = file?.replace(/\d{4}-\d\d-\d\d[^\n]*|\d{1,2}:\d\d[^\n]*/g, "") ?? null;
+    check(`${tag} ekspor Markdown berisi jawaban utuh`, !!file && file.includes("The team plan fits best.") && file.includes("| Starter |"), JSON.stringify({ item: !!item, file: file?.slice(0, 120), dbg }));
+    await key("Escape", { vk: 27 });
+    await sleep(400);
+    await click(label("Unpin chapter"));
+    await waitFor(() => ev("!!(" + label("Pin as chapter") + ")"), 8_000);
+
+    // Baca nyaring.
+    await ev("(window.__tts = [], window.__fetch ??= window.fetch, window.fetch = async (u, o) => { const r = await window.__fetch(u, o); if (String(u).includes('tts')) window.__tts.push({ u: String(u), body: o?.body, status: r.status }); return r; }, 0)");
+    await click(label("Read answer aloud"));
+    const tts = await waitFor(() => ev("window.__tts[0] ?? null"), 20_000);
+    await sleep(1200);
+    const state = await ev(`({ pause: !!document.querySelector('button[aria-label="Pause audio"]'), toast: document.querySelector('[data-sonner-toast]')?.textContent ?? '' })`);
+    check(`${tag} baca nyaring mengirim teks jawaban`, !!tts && String(tts.body).includes("three plans"), JSON.stringify({ status: tts?.status, ...state }));
+    if (state.pause) await click(label("Pause audio"));
+  }
+  const values = Object.values(exported);
+  check("ekspor sama persis di mode Bubble dan Plain", values.every(Boolean) && new Set(values).size === 1, JSON.stringify(values.map((v) => v?.length)));
+}
+
+/** Diagram mermaid di percakapan "mixed": ukuran SVG terhadap bingkainya, mode Plain dan Bubble. */
+async function diagramPart() {
+  for (const answers of ["plain", "bubble"]) {
+    await size(1280, 2200);
+    await setup("dark", answers);
+    await openChat(seed.mixed);
+    await sleep(4000);
+    const probe = await ev(`(() => { const svg = [...document.querySelectorAll('[data-chat-column] svg')].find((n) => /flowchart|mermaid/.test((n.id || '') + (n.getAttribute('aria-roledescription') || '') + n.getAttribute('class'))); if (!svg) { const f = document.querySelector('[data-chat-column] iframe'); return { svg: null, iframe: !!f, teks: document.querySelector('[data-chat-column]').innerText.match(/Diagram[\s\S]{0,120}/)?.[0] }; } const r = svg.getBoundingClientRect(); let box = svg.parentElement; while (box && !/(auto|scroll|hidden)/.test(getComputedStyle(box).overflow)) box = box.parentElement; const b = box?.getBoundingClientRect(); return { svg: [r.left, r.top, r.width, r.height].map(Math.round), bingkai: b && [b.left, b.top, b.width, b.height].map(Math.round), scroll: box && [box.scrollWidth, box.scrollHeight, box.scrollLeft, box.scrollTop], simpul: svg.querySelectorAll('g.node').length, gambar: [...svg.querySelectorAll('g.node')].slice(0, 2).map((g) => { const b = g.getBoundingClientRect(); const s = getComputedStyle(g); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), s.opacity, s.visibility]; }) }; })()`);
+    console.log(`    diagram ${answers}: ${JSON.stringify(probe)}`);
+    await shot(`diagram-${answers}`, frameDir, await chatClip());
+  }
+}
+
 async function perfPart() {
   await size(1280, 800);
   for (const answers of ["plain", "bubble", "plain", "bubble"]) {
@@ -446,7 +601,7 @@ try {
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }).catch(() => {});
   await waitFor(() => ev("typeof window.works === 'object' && !!window.works.apiBase"), 60_000);
-  const parts = { static: staticPart, settings: settingsPart, side: sidePart, live: livePart, extra: extraPart, perf: perfPart };
+  const parts = { static: staticPart, settings: settingsPart, side: sidePart, live: livePart, extra: extraPart, perf: perfPart, seam: seamPart, fitur: fiturPart, diagram: diagramPart };
   for (const part of PARTS) {
     console.log("\n== " + part + " ==");
     try {

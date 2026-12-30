@@ -90,4 +90,19 @@ describe("Answers: Bubble (38.2x)", () => {
       expect((lum(bg) + 0.05) / (lum(value(name)) + 0.05), name).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it("sambungan antarpotongan ditumpuk 1 px, kecuali awal bubble (tanpa garis celah)", () => {
+    expect(css).toMatch(/box-shadow: 0 -1px 0 var\(--bg-elev-2\);/);
+    expect(css).toMatch(/:first-child,[^{}]*\{[^}]*box-shadow: none;/);
+  });
+
+  it("akhir bubble memberi jarak garis kutipan; hr di awal bubble tidak menempel tepi atas", () => {
+    expect(css).toMatch(/inset: var\(--bubble-gap\) auto var\(--bubble-end, 0px\) 1rem;/);
+    expect(css).toMatch(/:last-child,[^{}]*\{[^}]*--bubble-end: 0\.75rem;/);
+    expect(css).toMatch(/& > hr:first-child,[^{}]*\+ hr \{\s*height: 2rem;/);
+  });
+
+  it("contoh Answers di Settings menjorok sama dengan baris kartu", () => {
+    expect(read("./settings/appearance-section.tsx")).toMatch(/aria-label="Answers example" className="mx-5 /);
+  });
 });
