@@ -311,7 +311,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
         data-team-list="rail"
         data-sidebar-item="teams"
         draggable
-        className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto py-2"
+        className="scroll-fade flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto py-2 [scrollbar-width:none]"
       >
         {arranged.map((team) => {
           const name = teamDisplayName(team);
@@ -586,7 +586,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   };
 
   return (
-    <div data-team-list="expanded" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto px-0.5 pb-1">
+    <div data-team-list="expanded" className="sidebar-scroll scroll-fade flex min-h-0 flex-col gap-0.5 overflow-y-auto pl-0.5 pb-1">
       {pinnedTeams.map(renderTeamItem)}
       {showUnpinnedHeader ? (
         <p className="px-2 pb-0.5 pt-2 text-caption text-muted-foreground">Unpinned</p>

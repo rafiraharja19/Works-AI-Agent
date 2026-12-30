@@ -395,7 +395,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     if (rail) return null;
     return (
       <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow={!single} action={foldFor("recents")}>
-        <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents inline={single} /></div>
+        <div className="-ml-2 -mr-0.5 flex min-h-0 flex-1 flex-col"><SidebarRecents inline={single} /></div>
       </SidebarSection>
     );
   };
@@ -412,7 +412,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
           {shown.includes("teams") ? null : <div className="flex-1" />}
         </>
       ) : (
-        <div data-sidebar-scroll={single ? "" : undefined} className={cn("-mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-2", single && "[&>*]:shrink-0")}>
+        <div data-sidebar-scroll={single ? "" : undefined} className={cn("sidebar-scroll scroll-fade -mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto pl-2 pr-0.5", single && "[&>*]:shrink-0")}>
           {blocks.map(renderBlock)}
           {sections.recents ? null : <div className="flex-1" />}
         </div>

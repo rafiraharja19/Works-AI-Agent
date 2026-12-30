@@ -1319,6 +1319,55 @@ svg.lucide {
     scrollbar-color: var(--border-strong) transparent;
   }
 }
+/* Area gulir side panel (38.2l): thumb tampak 2 px (jalur 6 px tetap bisa ditarik), jalurnya selalu dicadangkan supaya isi tidak bergeser. */
+.sidebar-scroll {
+  scrollbar-gutter: stable;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  border-width: 2px;
+}
+/* Di tema light `border-strong` (#e5e5e5) nyaris sewarna sidebar (#f5f5f5): garis 2 px tidak terlihat. */
+:root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+/* Chromium tidak mencocokkan `:not(:hover)` setelah pseudo-element scrollbar, jadi hover ditulis ulang. */
+:root[data-theme="light"] .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
+}
+/* Garis Recents (OverlayScroll, tidak bisa diseret) sewarna dengan thumb daftar Team. */
+.sidebar-overlay-thumb {
+  background-color: var(--border-strong);
+}
+:root[data-theme="light"] .sidebar-overlay-thumb {
+  background-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+/* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0. */
+@property --scroll-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.scroll-fade {
+  scroll-padding-bottom: 28px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+  /* Longhand: animasi ini digerakkan posisi gulir, bukan waktu, jadi tanpa token durasi dan harus linear (L7.2 memeriksa shorthand). */
+  animation-name: scroll-fade-out;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self);
+  animation-range: calc(100% - 28px) 100%;
+}
+@keyframes scroll-fade-out {
+  from {
+    --scroll-fade: 28px;
+  }
+  to {
+    --scroll-fade: 0px;
+  }
+}
 /* 25c.2 / KC-1 (keputusan pemilik 2026-11-27, T7 pilihan B): tanpa cincin/outline fokus di semua elemen (penyimpangan WCAG 2.4.7 disengaja, tercatat di works-design.md §14 & Lampiran A §11); tekan = scale .98. */
 :focus,
 :focus-visible {
