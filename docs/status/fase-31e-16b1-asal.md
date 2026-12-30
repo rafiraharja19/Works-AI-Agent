@@ -55,3 +55,45 @@ Tidak ada temuan baru dari perubahan ini. Satu temuan lama, ditelusuri di kode, 
 `email` atau `webhook` yang berhenti di kartu lalu dijawab dari desktop dilanjutkan dengan kanal desktop (`channels.start_resume`), sehingga
 penolakan `owner_only` (termasuk `delete_skill`, `delete_tool`) tidak berlaku lagi untuk sisa giliran itu. Penolakan slice ini tidak terkena
 karena membaca asal percakapan.
+
+## Serah terima (2026-12-30, batas 3 compact tercapai)
+
+**Belum dikerjakan. Jangan merge PR #1236 sebelum bagian ini diputuskan.** Kode di `71ea1a610` tidak berubah (`ci-ok` hijau);
+hanya catatan ini yang ditambahkan.
+
+Perintah koordinator (msg_326ec14b6308), bagian dari keputusan pemilik, di PR yang sama:
+
+- Tes merah dulu: giliran `email` dan `webhook` dijeda di kartu, dijawab dari desktop, lalu mencoba `delete_skill`, `delete_tool`,
+  `memory_save`, dan tool atau skrip yang memakai internet atau menulis.
+- Asal giliran disimpan di state kartu dan dipakai lagi saat dilanjutkan, seperti `context_profile` (`pending_tool_calls`, `resume_guard`).
+- Jawaban kartu menyetujui satu tindakan itu saja; tindakan yang disetujui tetap jalan.
+- Kartu lama tanpa catatan asal: pilih yang aman bila asal bisa diketahui dari percakapan atau kanalnya.
+- **Pesan baru pemilik di percakapan yang sama dianggap dari pemilik.**
+- Periksa juga lanjutan `ask_user_question`, Retry, dan pekerjaan yang dilanjutkan setelah aplikasi dibuka ulang.
+- Bila melebar lebih dari sekitar 5 berkas produksi, berhenti dan tanya.
+
+Bentrok dengan kode sekarang: `work_mode.opened_by_others` menolak berdasarkan asal percakapan, jadi pesan baru pemilik di percakapan
+email ikut ditolak. Harus diganti dengan asal giliran.
+
+Rancangan (belum diuji):
+
+- `run_context.ORIGIN_KEY` di `outcome` dan state kartu, `turn_channel()` = asal yang dipulihkan atau kanal; `current_origin()` memakainya.
+  `RunContext.channel` tidak diubah, supaya izin dan tindakan yang disetujui tetap jalan.
+- Penolakan `code_refusal` dan `no_inbound` memakai `turn_channel()`; `opened_by_others` dibuang, `_from_others` kembali seperti semula.
+
+Jalur yang terkena, sekitar 12 berkas produksi (lebih dari batas 5):
+
+| Berkas | Alasan |
+|---|---|
+| `run_context.py` | kunci dan `turn_channel()` |
+| `work_mode.py`, `tools_local.py`, `tools_skills.py` | penolakan per giliran |
+| `pending_tool_calls.py`, `resume_guard.py` | simpan dan validasi di state kartu |
+| `chat_pipeline/turn/resume_card.py` | pulihkan saat kartu dan pertanyaan dijawab; kartu lama memakai `origin_channel` |
+| `chat_pipeline/turn/resume_loop.py`, `chat_pipeline/stream_response.py`, `scheduler.py` | lanjutan otomatis (selamat dari restart) berjalan sebagai kanal `scheduler` |
+| `subagents.py` | teruskan kunci ke subagen |
+| `chat_pipeline/finalize.py` | Retry langkah tool memakai kanal tercatat (`channel="desktop"` sesudah kartu) |
+
+Belum diperiksa: apakah `code_refusal` memblokir tindakan yang baru disetujui di kartu; Regenerate (kirim ulang pesan asal email sebagai
+giliran desktop baru); `conversations.py` yang memakai `current_origin_channel()`. Tes lanjutan di `test_origin_tools_31e16b1.py` masih
+menirukan lanjutan dengan `dataclasses.replace`; ganti dengan jeda dan lanjutan sungguhan. Contoh: `test_resume_parity.py`,
+`test_auto_continue.py`, `test_tool_retry.py`.
