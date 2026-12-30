@@ -9,6 +9,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from agent_context import loader
 from evaluation import context_compare as cc
 from providers.anthropic import AnthropicAdapter
 from providers.base import Delta, GenerateResult
@@ -270,6 +271,22 @@ class RealPipelineTests(unittest.TestCase):
         self.assertIn("MEMO-TIRUAN-77", systems[0])
         self.assertNotEqual(systems[0], systems[-1])
         self.assertLess(len(systems[-1]), len(systems[0]))
+
+    def test_guide_mode_counts_open_via_use_tool_and_its_schemas(self):
+        def stream(self, request):
+            yield Delta(parts=[tool_call_part("use_tool", {"name": "open", "arguments": {"name": "reminder"}}, "c1")])
+
+        case = {"id": "g2", "group": "guide", "split": "score", "lang": "id", "guides": ["reminder"], "turns": ["halo"]}
+        self.addCleanup(db.close)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"GEMINI_API_KEY": "kunci-tiruan"}), \
+             mock.patch.object(GeminiAdapter, "stream", stream):
+            budget = cc.Budget(Path(tmp) / "records.jsonl", 20, 5.0)
+            with cc.pipeline(budget):
+                record = cc.pipeline_guide(SMALL, case, budget)
+        self.assertIsNone(record["error"], record)
+        self.assertEqual((record["prepared"], record["opened"]), ([], ["reminder"]))
+        # Balasan `open` memuat skema tool (31e.8c2): jauh lebih besar daripada teks panduannya saja.
+        self.assertGreater(record["tokens"] * 4, len(loader.text("guides/reminder")) + 1000)
 
     def test_guide_mode_makes_one_call_and_records_open(self):
         requests = []
