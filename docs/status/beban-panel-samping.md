@@ -1,10 +1,10 @@
 # Panel samping memakai prosesor saat diam
 
-- Status: menunggu pemilik (PR ke `main`, jangan merge sendiri)
+- Status: menunggu pemilik (PR #1264 ke `main`, jangan merge sendiri)
 - Diperbarui: 2026-12-30 (Orca task_cc2e88de947f, Claude Sonnet 5.6)
 - Branch / worktree: `beban-panel-samping` di `D:/Works-AI-Agent/avatar-tanpa-bingkai`
 - Langkah terakhir selesai: ukur ulang pada `main` yang sudah memuat 38.2s, perbaikan ikon status, gerbang lokal
-- Langkah berikutnya: CI dan persetujuan pemilik
+- Langkah berikutnya: persetujuan pemilik
 - Bahan: `apps/desktop/test/beban-panel-samping.mjs`, `docs/design/screenshots/beban-panel-samping/`
 
 ## Catatan
@@ -52,12 +52,13 @@ Sisa beban: animasi yang sudah dikomposisi masih menggambar tiap frame pada laya
 `status-light.gif` dan `status-dark.gif` (sebelum di kiri, sesudah di kanan, 24 fase dari satu periode 2,4 detik). GIF dibuat ulang pada `main` yang memuat 38.2s; bingkai dengan beda terbesar diperiksa lewat perbesaran. Piksel yang beda di atas ambang 8: jam di baris Team, tepi antialias sampai 9 piksel per ikon "?", dan frame avatar animasi Bot Working. Persetujuan dan gagal disimulasikan dengan mengganti kelas gerak di DOM. Tidak ada GIF tepi memudar: branch ini tidak mengubah scroll-fade, dan 38.2s sudah menghapusnya.
 
 ### Gerbang lokal
-- Vitest terfokus: 53/53 (`status-icon`, `app-sidebar-scroll`, `motion`, `app-sidebar`). Tes baru gagal dulu sebelum perbaikan. Typecheck lulus; lint 0 error, 100 warning; build lulus.
+- Vitest terfokus: 53/53 (`status-icon`, `app-sidebar-scroll`, `motion`, `app-sidebar`). Tes baru gagal dulu sebelum perbaikan. Typecheck lulus; lint 0 error, 100 warning; build lulus. Lint terakhir dijalankan sebelum merge #1258; CI memeriksanya lagi.
+- Electron di bawah diulang pada build yang memuat #1258 dan #1263.
 - `test_repo_hygiene`: 10/10.
 - Electron `35-6h-avatar`: 38/38.
 - Electron `36-0h-ikon-status`: run pertama 5 gagal (data belum termuat), dua ulangan lulus.
 - Electron `l7-2-motion`: 8/8 setelah probe membaca pembungkus (sebelumnya 6/8 karena membaca `<svg>`).
-- Electron `p2-5-scroll-sidebar`: 26/30; 4 kegagalan yang sama (lebar sidebar 245, bukan 280) juga terjadi pada build `origin/main`. Dijalankan sebelum merge 38.2s, tidak diulang.
+- Electron `p2-5-scroll-sidebar`: 26/30; 4 kegagalan yang sama (lebar sidebar 245, bukan 280) juga terjadi pada build `origin/main`. Diulang pada build akhir dengan hasil sama.
 
 ## Angka mentah
 
