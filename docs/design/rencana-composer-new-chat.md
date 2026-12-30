@@ -1,6 +1,6 @@
 # Rencana: composer New chat dengan project, plugin, dan skill (38.2m–38.2p)
 
-Status: draf, menunggu persetujuan pemilik. Mockup: [mockup-composer-new-chat.html](mockup-composer-new-chat.html).
+Status: **disetujui pemilik 2026-12-30** (mockup dan semua usulan §4); kode belum dikerjakan. Mockup: [mockup-composer-new-chat.html](mockup-composer-new-chat.html).
 
 ## 1. Permintaan pemilik (2026-12-30)
 
@@ -66,12 +66,13 @@ Ubah bentuk composer di New chat sesuai gambar acuan, lalu tambahkan pemilih pro
 
 | # | Usulan | Status |
 |---|---|---|
-| NC-1 | Project = folder kerja. Tidak ada tabel atau halaman project baru | menunggu |
-| NC-2 | Skill dan plugin berlaku untuk **pesan itu saja**, sama seperti chip skill di 38.1b | menunggu |
-| NC-3 | Memilih plugin membuat skill dan connector-nya siap dipakai sejak awal. Plugin lain tidak dimatikan | menunggu |
-| NC-4 | Choose folder… menambahkan folder ke daftar izin (Settings › Access) dengan satu dialog Windows, jadi bisa dipilih lagi di chat lain | menunggu |
+| NC-1 | Project = folder kerja. Tidak ada tabel atau halaman project baru | disetujui 2026-12-30 |
+| NC-2 | Skill dan plugin berlaku untuk **pesan itu saja**, sama seperti chip skill di 38.1b | disetujui 2026-12-30 |
+| NC-3 | Memilih plugin membuat skill dan connector-nya siap dipakai sejak awal. Plugin lain tidak dimatikan | disetujui 2026-12-30 |
+| NC-4 | Choose folder… menambahkan folder ke daftar izin (Settings › Access) dengan satu dialog Windows, jadi bisa dipilih lagi di chat lain. Semua chat bisa mengubah isi folder itu sampai izinnya dicabut | disetujui 2026-12-30 |
 | NC-6 | Agen eksternal memakai skill dan plugin Works yang sama, di samping bawaan agen itu. Pemilih hanya menampilkan milik Works | arahan pemilik 2026-12-30 |
-| NC-5 | Memilih apa pun **tidak menambah izin tindakan**: mode, kartu izin, dan persetujuan connector tetap berlaku | menunggu |
+| NC-7 | "This computer" ditampilkan sebagai keterangan | disetujui 2026-12-30 |
+| NC-5 | Memilih apa pun **tidak menambah izin tindakan**: mode, kartu izin, dan persetujuan connector tetap berlaku | disetujui 2026-12-30 |
 
 ## 5. Backend yang berubah
 
@@ -96,7 +97,7 @@ Project bisa dikerjakan sekarang: `38.2n 🔒 → 38.2m`. Plugin dan skill menun
 
 38.2m mengubah berkas yang sama dengan 38.2 dan 37.11, jadi tidak dikerjakan bersamaan. Pemilih folder yang tadinya bagian dari 37.11 dipenuhi oleh 38.2m.
 
-`works-design.md` perlu mencatat radius composer 28 px (sekarang 16 dan 20 px di dua tempat), New chat yang selalu terbuka, dan baris pilihan.
+`works-design.md` sudah mencatat di log keputusan: radius composer 28 px (sekarang 16 dan 20 px di dua tempat), New chat yang selalu terbuka, dan baris pilihan.
 
 ## 7. Batas pemeriksaan
 
