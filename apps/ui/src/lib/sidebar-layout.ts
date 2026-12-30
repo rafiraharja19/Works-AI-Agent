@@ -44,6 +44,8 @@ export type SidebarLayout = {
   chatLimit?: 5 | 20;
   starred?: false;
   channelFilter?: false;
+  /** 38.2y: bagian tinggi Teams dari Teams + Recents (0–1). Kosong = otomatis. */
+  teamsShare?: number;
 };
 
 const DEFAULT_ORDER: SidebarItemId[] = SIDEBAR_ITEMS.map((item) => item.id);
@@ -85,6 +87,7 @@ export function parseSidebarLayout(raw: string | null): SidebarLayout {
   if (saved.chatLimit === 5 || saved.chatLimit === 20) layout.chatLimit = saved.chatLimit;
   if (saved.starred === false) layout.starred = false;
   if (saved.channelFilter === false) layout.channelFilter = false;
+  if (typeof saved.teamsShare === "number" && saved.teamsShare > 0 && saved.teamsShare < 1) layout.teamsShare = saved.teamsShare;
   return layout;
 }
 

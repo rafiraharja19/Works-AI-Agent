@@ -1,0 +1,332 @@
+{
+  "checks": {
+    "bot 0 created": {
+      "ok": true
+    },
+    "bot 1 created": {
+      "ok": true
+    },
+    "bot 2 created": {
+      "ok": true
+    },
+    "bot 3 created": {
+      "ok": true
+    },
+    "bot 4 created": {
+      "ok": true
+    },
+    "bot 5 created": {
+      "ok": true
+    },
+    "bot 6 created": {
+      "ok": true
+    },
+    "bot 7 created": {
+      "ok": true
+    },
+    "bot 8 created": {
+      "ok": true
+    },
+    "bot 9 created": {
+      "ok": true
+    },
+    "bot 10 created": {
+      "ok": true
+    },
+    "bot 11 created": {
+      "ok": true
+    },
+    "bot 12 created": {
+      "ok": true
+    },
+    "bot 13 created": {
+      "ok": true
+    },
+    "bot 14 created": {
+      "ok": true
+    },
+    "separator present, automatic": {
+      "ok": true,
+      "detail": {
+        "teams": 241,
+        "recents": 240,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 3,
+        "teamRows": 1,
+        "chats": 5,
+        "y": 505,
+        "x": 122,
+        "now": "50",
+        "text": "Automatic: Teams 50%, Recents 50%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": null
+      }
+    },
+    "drag down grows Teams live and saves a share": {
+      "ok": true,
+      "detail": [
+        241,
+        321,
+        321,
+        0.667
+      ]
+    },
+    "drag selects no text, nothing overflows": {
+      "ok": true,
+      "detail": {
+        "teams": 321,
+        "recents": 160,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 5,
+        "teamRows": 1,
+        "chats": 3,
+        "y": 585,
+        "x": 122,
+        "now": "67",
+        "text": "Teams 67%, Recents 33%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": 0.667
+      }
+    },
+    "drag up shrinks Teams": {
+      "ok": true,
+      "detail": [
+        321,
+        131
+      ]
+    },
+    "lower limit: one Team and one Bot stay whole": {
+      "ok": true,
+      "detail": {
+        "teams": 128,
+        "recents": 353,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 1,
+        "teamRows": 1,
+        "chats": 9,
+        "y": 392,
+        "x": 122,
+        "now": "27",
+        "text": "Teams 27%, Recents 73%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": 0.266
+      }
+    },
+    "upper limit: Recents keeps its title and two chats": {
+      "ok": true,
+      "detail": {
+        "teams": 353,
+        "recents": 128,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 6,
+        "teamRows": 1,
+        "chats": 2,
+        "y": 617,
+        "x": 122,
+        "now": "73",
+        "text": "Teams 73%, Recents 27%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": 0.734
+      }
+    },
+    "window height 1080: no overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 477,
+        "recents": 285,
+        "area": 761,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 9,
+        "teamRows": 1,
+        "chats": 7,
+        "y": 741,
+        "x": 122,
+        "now": "63",
+        "text": "Teams 63%, Recents 37%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": 0.626
+      }
+    },
+    "window height 1080: stored share untouched": {
+      "ok": true
+    },
+    "taller window keeps the ratio": {
+      "ok": true,
+      "detail": [
+        0.6259842519685039,
+        0.626
+      ]
+    },
+    "window height 600: no overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 153,
+        "recents": 128,
+        "area": 281,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 1,
+        "teamRows": 1,
+        "chats": 2,
+        "y": 417,
+        "x": 122,
+        "now": "63",
+        "text": "Teams 63%, Recents 37%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": 0.626
+      }
+    },
+    "window height 600: stored share untouched": {
+      "ok": true
+    },
+    "window height 500: no overflow": {
+      "ok": true,
+      "detail": {
+        "teams": 91,
+        "recents": 91,
+        "area": 181,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 0,
+        "teamRows": 1,
+        "chats": 1,
+        "y": 355,
+        "x": 122,
+        "now": "63",
+        "text": "Teams 63%, Recents 37%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": 0.626
+      }
+    },
+    "window height 500: stored share untouched": {
+      "ok": true
+    },
+    "720x600 overlay has no separator": {
+      "ok": true
+    },
+    "app closes gracefully": {
+      "ok": true
+    },
+    "app restart keeps the share": {
+      "ok": true,
+      "detail": [
+        301,
+        301,
+        0.626
+      ]
+    },
+    "double-click returns to automatic": {
+      "ok": true,
+      "detail": [
+        241,
+        241,
+        null
+      ]
+    },
+    "light ArrowDown": {
+      "ok": true,
+      "detail": [
+        241,
+        257,
+        "Teams 53%, Recents 47%"
+      ]
+    },
+    "light ArrowUp": {
+      "ok": true
+    },
+    "light Home": {
+      "ok": true
+    },
+    "light End": {
+      "ok": true
+    },
+    "light Enter returns to automatic": {
+      "ok": true,
+      "detail": {
+        "teams": 241,
+        "recents": 240,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 3,
+        "teamRows": 1,
+        "chats": 5,
+        "y": 505,
+        "x": 122,
+        "now": "50",
+        "text": "Automatic: Teams 50%, Recents 50%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": null
+      }
+    },
+    "dark ArrowDown": {
+      "ok": true,
+      "detail": [
+        241,
+        257,
+        "Teams 53%, Recents 47%"
+      ]
+    },
+    "dark ArrowUp": {
+      "ok": true
+    },
+    "dark Home": {
+      "ok": true
+    },
+    "dark End": {
+      "ok": true
+    },
+    "dark Enter returns to automatic": {
+      "ok": true,
+      "detail": {
+        "teams": 241,
+        "recents": 240,
+        "area": 481,
+        "areaOverflow": 0,
+        "xOverflow": 0,
+        "bots": 3,
+        "teamRows": 1,
+        "chats": 5,
+        "y": 505,
+        "x": 122,
+        "now": "50",
+        "text": "Automatic: Teams 50%, Recents 50%",
+        "cursor": "ns-resize",
+        "selected": "",
+        "share": null
+      }
+    },
+    "chosen space is kept although Teams content is short": {
+      "ok": true,
+      "detail": [
+        87,
+        187
+      ]
+    },
+    "broken stored share falls back to automatic": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
