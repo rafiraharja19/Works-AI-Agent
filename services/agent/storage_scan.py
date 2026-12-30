@@ -27,7 +27,6 @@ import local_models
 import process_manager
 import worktrees
 from store import agent_runs, audit, db, retention
-from supervisor import registry as tool_registry_store
 
 logger = logging.getLogger(__name__)
 
@@ -319,7 +318,8 @@ class Scanner:
         for tool in self.listing(root, children):
             if _linked(tool) or not tool.is_dir():
                 continue
-            known = {int(row["version"]): row["status"] for row in tool_registry_store.versions(tool.name)}
+            # dibaca langsung: hanya routers/supervisor.py yang boleh mengimpor supervisor
+            known = {int(row["version"]): row["status"] for row in db.rows("SELECT version, status FROM registry_versions WHERE name = ?", (tool.name,))}
             stored = sorted((int(p.name[1:]) for p in self.listing(tool, children) if p.name[1:].isdigit() and p.is_dir() and not _linked(p)), reverse=True)
             for number in [n for n in stored if n in known and known[n] != "aktif"][max(keep, 0):]:
                 old.append(tool / f"v{number}")

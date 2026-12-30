@@ -141,15 +141,16 @@ class DataRuleTests(ScanCase):
     def test_only_tool_versions_that_cleanup_would_drop_are_safe(self):
         for number in (1, 2, 3, 4):
             put(self.data / "tools" / "weather" / f"v{number}" / "a.py")
-        rows = [{"version": n, "status": "aktif" if n == 4 else "ditarik"} for n in (1, 2, 3, 4)]
-        with mock.patch.object(storage_scan.tool_registry_store, "versions", return_value=rows):
-            node = find(self.section("Works data"), "tools")
+        db.execute("INSERT INTO registry_items (name, kind) VALUES ('weather', 'tool')")
+        for number in (1, 2, 3, 4):
+            db.execute("INSERT INTO registry_versions (name, version, content_hash, status) VALUES ('weather', ?, 'h', ?)", (number, "aktif" if number == 4 else "ditarik"))
+        node = find(self.section("Works data"), "tools")
         self.assertEqual({c["name"]: c["status"] for c in node["children"]}, {"weather v1": "safe", "Tools in use": "keep"})
 
     def test_item_that_cannot_be_checked_is_kept_and_the_rest_is_still_listed(self):
         put(self.data / "tools" / "weather" / "v1" / "a.py")
         put(self.data / "browser-profile" / "component_crx_cache" / "a")
-        with mock.patch.object(storage_scan.tool_registry_store, "versions", side_effect=RuntimeError):
+        with mock.patch.object(storage_scan.retention, "get_settings", side_effect=RuntimeError):
             works = self.section("Works data")
         self.assertEqual((find(works, "tools")["status"], find(works, "tools")["reason"]), ("keep", storage_scan.FAILED))
         self.assertEqual(find(works, "browser-profile", "component_crx_cache")["status"], "safe")
