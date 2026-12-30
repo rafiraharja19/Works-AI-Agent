@@ -356,7 +356,8 @@ def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str
     """
     import provider_router
     import tools_open
-    from agent_context import loader, selector
+    from agent_context import selector
+    from chat_pipeline import helpers
     from providers.base import Delta
     from providers.messages import text_part
 
@@ -366,6 +367,14 @@ def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str
     offered: dict[str, tuple[str, ...]] = {}
     asked: list[str] = []
     sent: list[str] = []  # satu isian per pesan: "" = panggilan berhasil, selain itu galatnya
+    replies: dict[str, str] = {}  # fitur -> balasan `open` yang benar-benar diterima model (panduan + skema tool, 31e.8c2)
+    real_dispatch = helpers._dispatch_any_tool_call
+
+    def dispatch(name: str, args: dict) -> Any:
+        found = real_dispatch(name, args)
+        if name == "open" and "guide" in found[0]:  # `use_tool("open", ...)` sudah diurai jadi `open` di sini
+            replies[found[0]["feature"]] = json.dumps(found[0], ensure_ascii=False)
+        return found
 
     def stream(adapter: Any, request: Any) -> Iterator[Any]:
         if sent:
@@ -376,7 +385,14 @@ def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str
         sent.append("")
         try:
             for delta in real_stream(adapter, request):
-                asked.extend(str(part["args"].get("name")) for part in delta.parts if part.get("type") == "tool_call" and part.get("name") == "open")
+                for part in delta.parts:
+                    if part.get("type") != "tool_call":
+                        continue
+                    name, args = part.get("name"), part.get("args") or {}
+                    if name == "use_tool" and args.get("name") == "open":
+                        name, args = "open", args.get("arguments") or {}
+                    if name == "open" and isinstance(args, dict):
+                        asked.append(str(args.get("name")))
                 yield delta
         except Exception as exc:
             sent[0] = f"{type(exc).__name__}: {exc}"
@@ -395,14 +411,14 @@ def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str
         raise RuntimeError("mode panduan: satu panggilan model per pesan")
 
     with mock.patch.object(guarded, "stream", stream), mock.patch.multiple(guarded, generate=blocked, decide=blocked, embed=blocked), \
-         mock.patch.object(selector, "select", select), mock.patch.object(tools_open, "available", available):
+         mock.patch.object(selector, "select", select), mock.patch.object(tools_open, "available", available), \
+         mock.patch.object(helpers, "_dispatch_any_tool_call", dispatch):
         record = pipeline_answer(model, "lean", case, budget)
     if record["error"] or not sent or sent[0]:
         return {"error": record["error"] or _redact(sent[0] if sent else "model tidak dipanggil")[:400]}
     opened = [name for name in dict.fromkeys(asked) if name in offered]  # nama lain dijawab unknown_feature: tidak memuat apa pun
     chars = len(tools_open.prepared_block(prepared, offered))
-    for name in opened:  # teks yang dikembalikan `open`
-        chars += len(loader.text(f"guides/{name}")) + (len(loader.text("guides/artifact")) if name in tools_open.ARTIFACT_GUIDES else 0)
+    chars += sum(len(replies.get(name, "")) for name in opened)  # tanpa balasan = model tidak menerima teks apa pun
     return {"prepared": list(prepared), "opened": opened, "offered": list(offered), "tokens": round(chars / 4), "error": None}
 
 
