@@ -637,10 +637,10 @@ export function ChatComposer({
         setSlash(null);
         return;
       }
-      // Tanpa pilihan, Enter dan Tab bekerja seperti biasa.
-      if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && activeIndex >= 0) {
+      // Tanpa hasil, Enter dan Tab bekerja seperti biasa; bila semua baris redup, tidak terjadi apa-apa.
+      if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && items.length > 0) {
         event.preventDefault();
-        selectItem(items[activeIndex]!);
+        if (activeIndex >= 0) selectItem(items[activeIndex]!);
         return;
       }
     }

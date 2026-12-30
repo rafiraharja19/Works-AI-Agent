@@ -13,6 +13,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   remote.value = false;
 });
 
@@ -114,6 +115,42 @@ describe("menu `/` berikon dan berkelompok", () => {
   });
 });
 
+describe("posisi menu", () => {
+  /** Kotak komposer setinggi 120 px dengan atas di `top`, pada jendela setinggi 768 px. */
+  const openAt = async (top: number) => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top, bottom: top + 120 }) as DOMRect);
+    const { editor } = await setup();
+    insert(editor, "/");
+    const list = screen.getByRole("listbox");
+    return { list, panel: list.parentElement! };
+  };
+
+  it("di atas komposer bila muat, tinggi daftar paling banyak 300 px", async () => {
+    const { list, panel } = await openAt(600);
+    expect(panel.dataset.side).toBe("top");
+    expect(list.style.maxHeight).toBe("300px");
+  });
+
+  it("ke bawah bila ruang di bawah lebih besar", async () => {
+    const { list, panel } = await openAt(150);
+    expect(panel.dataset.side).toBe("bottom");
+    expect(list.style.maxHeight).toBe("300px");
+  });
+
+  it("tinggi daftar dibatasi ruang yang ada", async () => {
+    const { list, panel } = await openAt(400);
+    expect(panel.dataset.side).toBe("top");
+    expect(list.style.maxHeight).toBe("300px");
+    cleanup();
+    vi.restoreAllMocks();
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 420 });
+    const short = await openAt(200);
+    expect(short.panel.dataset.side).toBe("top");
+    expect(short.list.style.maxHeight).toBe("192px");
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
+  });
+});
+
 describe("skill sebagai chip", () => {
   it("boleh beberapa, tidak ganda, panah melewati yang redup", async () => {
     const { editor, value } = await setup();
@@ -148,6 +185,18 @@ describe("skill sebagai chip", () => {
     expect(option("pdf").textContent).toContain("Not available with /compact");
     fireEvent.click(option("pdf"));
     expect(chips(editor)).toEqual(["/compact "]);
+  });
+
+  it("Enter dan Tab saat semua baris redup tidak melakukan apa-apa; menu tetap terbuka", async () => {
+    const { editor, onSend, value } = await setup();
+    insert(editor, "/learn ");
+    insert(editor, "/");
+    await skillsLoaded();
+    for (const name of ["Enter", "Tab"]) expect(fireEvent.keyDown(editor, { key: name })).toBe(false);
+    expect(menu()).toBeTruthy();
+    expect(onSend).not.toHaveBeenCalled();
+    expect(handlers.onLearn).not.toHaveBeenCalled();
+    expect(value()).toBe("/learn /");
   });
 
   it("perintah redup bila skill sudah dipilih", async () => {

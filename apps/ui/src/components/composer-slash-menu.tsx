@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { MENU_GROUPS, type MenuItem } from "@/lib/composer-commands";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,32 @@ export function ComposerSlashMenu({
   onHover: (index: number) => void;
   onSelect: (item: MenuItem) => void;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Menu harus muat di layar: di atas komposer bila cukup, kalau tidak di sisi yang ruangnya lebih besar. Diukur tiap render.
+  useLayoutEffect(() => {
+    const place = () => {
+      const panel = panelRef.current!;
+      const list = panel.firstElementChild as HTMLElement;
+      const anchor = panel.parentElement!.getBoundingClientRect();
+      let top = 0;
+      let bottom = window.innerHeight;
+      for (let e = panel.parentElement!.parentElement; e; e = e.parentElement) {
+        if (!/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowY)) continue;
+        const clip = e.getBoundingClientRect();
+        top = Math.max(top, clip.top);
+        bottom = Math.min(bottom, clip.bottom);
+      }
+      const chrome = panel.offsetHeight - list.offsetHeight; // kaki menu dan garis tepi
+      const above = anchor.top - top - 8; // 8 = jarak ke komposer (mb-2/mt-2)
+      const below = bottom - anchor.bottom - 8;
+      const side = above >= 300 + chrome || above >= below ? "top" : "bottom";
+      panel.dataset.side = side;
+      list.style.maxHeight = `${Math.max(0, Math.min(300, (side === "top" ? above : below) - chrome))}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  });
   useEffect(() => {
     document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({ block: "nearest" });
   }, [id, active]);
@@ -52,8 +78,8 @@ export function ComposerSlashMenu({
   };
 
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-full overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
-      <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex max-h-75 flex-col overflow-y-auto p-1.5">
+    <div ref={panelRef} className="absolute left-0 w-full data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
+      <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex flex-col overflow-y-auto p-1.5">
         {grouped
           ? MENU_GROUPS.map(([group, label]) => {
               const rows = items.flatMap((item, index) => (item.command.group === group ? [row(item, index)] : []));

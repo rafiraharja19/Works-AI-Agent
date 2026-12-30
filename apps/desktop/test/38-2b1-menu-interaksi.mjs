@@ -170,6 +170,7 @@ const DOWN = () => key("ArrowDown", 40);
 const UP = () => key("ArrowUp", 38);
 const LEFT = () => key("ArrowLeft", 37);
 const BACKSPACE = () => key("Backspace", 8);
+const DELETE = () => key("Delete", 46);
 const UNDO = () => key("z", 90, 2);
 
 async function clearComposer() {
@@ -222,7 +223,8 @@ async function openMenuShots(tag, where) {
   await typeKeys("/");
   let s = await state();
   check(`${tag} ${where}: menu terbuka berkelompok`, s.menu && s.groups.includes("Commands") && s.groups.includes("Works") && s.groups.includes("Skills") && s.groups.includes("Plugins"), JSON.stringify(s.groups));
-  check(`${tag} ${where}: baris 34 px berikon, daftar paling tinggi 300 px dan bergulir`, s.rowHeight === 34 && s.icons === s.names.length && s.listHeight <= 300 && s.scrollable, JSON.stringify([s.rowHeight, s.icons, s.names.length, s.listHeight, s.scrollable]));
+  const row = s.inner.w < 768 ? 40 : 34; // layar sempit: target sentuh 40 px (styles.css)
+  check(`${tag} ${where}: baris ${row} px berikon, daftar paling tinggi 300 px dan bergulir`, s.rowHeight === row && s.icons === s.names.length && s.listHeight <= 300 && s.scrollable, JSON.stringify([s.rowHeight, s.icons, s.names.length, s.listHeight, s.scrollable]));
   check(`${tag} ${where}: menu utuh di layar`, menuFits(s), JSON.stringify({ panel: s.panel, inner: s.inner, overflow: s.overflow }));
   await shot(`${tag}-${where}-1-menu`);
 
@@ -266,7 +268,7 @@ async function dimmed(tag, where) {
   await shot(`${tag}-${where}-5-redup`);
   await ENTER();
   s = await state();
-  check(`${tag} ${where}: Enter tidak memilih yang redup`, s.chips.length === 1, JSON.stringify([s.value, s.chips]));
+  check(`${tag} ${where}: Enter pada baris redup tidak melakukan apa-apa`, s.chips.length === 1 && s.menu && s.value === "/learn /", JSON.stringify([s.value, s.chips, s.menu]));
   await clearComposer();
 }
 
@@ -298,11 +300,11 @@ async function keyboard(tag) {
   await ENTER();
   s = await state();
   check(`${tag} skill setelah chip perintah`, s.chips.length === 2 && s.value === "/goal ship it /release-checklist ", JSON.stringify([s.value, s.chips]));
+  // Caret sesudah chip (spasinya bagian chip): satu panah melompati chip, satu Delete menghapusnya.
   await LEFT();
-  await LEFT();
-  await BACKSPACE();
+  await DELETE();
   s = await state();
-  check(`${tag} satu Backspace menghapus chip skill`, s.chips.length === 1, JSON.stringify([s.value, s.chips]));
+  check(`${tag} satu panah melompati chip, satu Delete menghapusnya`, s.chips.length === 1, JSON.stringify([s.value, s.chips]));
   await UNDO();
   s = await state();
   check(`${tag} urungkan mengembalikannya`, s.chips.length === 2, JSON.stringify([s.value, s.chips]));
