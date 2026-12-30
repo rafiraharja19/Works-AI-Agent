@@ -61,13 +61,14 @@ Kode: `origin/main` @ `7a2af131`. Ukuran: PC pemilik, 2026-12-25; `works.db` tid
 
 ## 5. Irisan
 
-Urutan: `36.12a 🔒 → 36.12b → 36.12c 🔒 → 36.12d → 36.12e → 36.12f`. Boleh kapan saja.
+Urutan: `36.12a 🔒 → 36.12b → 36.12c 🔒 (bagian 1, lalu bagian 2) → 36.12d → 36.12e → 36.12f`. Boleh kapan saja.
 
 | Irisan | Isi | Selesai bila |
 |---|---|---|
 | 36.12a 🔒 | **Perbaikan bug.** Catatan tugas tidak dihapus selama salinannya ada; salinan yatim bisa dihapus; semua awalan folder sementara milik aplikasi disapu | Tugas baru tidak lagi tertolak karena salinan yatim |
 | 36.12b | **Pemindai dan status**, hanya membaca, berjalan di latar | Setiap aturan di bagian 3 punya tes; yang tidak dikenal = Keep |
-| 36.12c 🔒 | **Pembersih**: pemeriksaan ulang, Recycle Bin, pemadatan basis data, audit | Junction ke luar folder tidak pernah ikut terhapus |
+| 36.12c 🔒 bagian 1 | **Pembersih**: pemeriksaan ulang, Recycle Bin, audit ([status](../status/fase-36-12c-pembersih.md)) | Junction ke luar folder tidak pernah ikut terhapus |
+| 36.12c 🔒 bagian 2 | **Pemadatan basis data** | Isi basis data utuh setelah dipadatkan |
 | 36.12d | **UI** sesuai mockup | Gelap, terang, 1280 dan 720 px; bisa dipakai penuh dengan keyboard |
 | 36.12e | **Pembersihan otomatis** | Tidak pernah menyentuh "Check first" |
 | 36.12f | **Audit** | Temuan tinggi ditutup |
