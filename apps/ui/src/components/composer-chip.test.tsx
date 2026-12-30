@@ -35,8 +35,9 @@ describe("composerChip: hanya posisi yang dijalankan parser", () => {
     expect(at("/learn\nfolder")).toEqual(["/learn", 0, 6]);
     expect(at("/notes:weekly x")).toEqual(["/notes:weekly", 0, 14]);
     expect(at("/plan ")).toEqual(["/plan", 0, 6]);
+    expect(at("/plan now")).toEqual(["/plan", 0, 6]); // 38.2b2: mode boleh diikuti teks
   });
-  it.each(["/goal", "/goals x", "/nothing x", "say /goal x", "/goal/file x", "https://x.com/goal x", "/plan now", "/btw hi", "Remind me ", ""])("teks biasa: %j", (text) => {
+  it.each(["/goal", "/goals x", "/nothing x", "say /goal x", "/goal/file x", "https://x.com/goal x", "/btw hi", "Remind me ", ""])("teks biasa: %j", (text) => {
     expect(at(text)).toBeNull();
   });
 });
@@ -141,14 +142,15 @@ describe("chip perintah di editor", () => {
     expect(editor.querySelector("[data-composer-link]")?.textContent).toBe("https://example.com");
   });
 
-  it("perintah mode dari menu menjadi chip dan berubah teks bila diberi argumen", async () => {
+  it("perintah mode dari menu menjadi chip dan tetap chip bila diikuti teks", async () => {
     const { editor, value } = await setup();
     type(editor, "/aut");
     fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(chipOf(editor)).toBeTruthy());
     expect(value()).toBe("/auto ");
     type(editor, "/auto now");
-    expect(chipOf(editor)).toBeNull();
+    expect(chipOf(editor)).toBeTruthy(); // 38.2b2: teks sesudah mode adalah pesannya
+    expect(value()).toBe("/auto now");
   });
 
   it("Backspace di belakang chip dan Delete di depannya menghapus sekali; urungkan dan ulangi", async () => {

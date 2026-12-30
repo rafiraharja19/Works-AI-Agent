@@ -1964,6 +1964,9 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
   uploadErrorMessages = messages;
 }
 
+const isRejected = (error: unknown): error is ChatUploadError | ChatBusyError | ChatWorkFolderError | ChatSkillError =>
+  error instanceof ChatUploadError || error instanceof ChatBusyError || error instanceof ChatWorkFolderError || error instanceof ChatSkillError;
+
 /**
  * Backend menolak unggahan: batalkan pesan yang baru ditambahkan dan pulihkan composer seperti
  * sebelum kirim (teks + lampiran tetap; file yang melanggar disorot) supaya pengguna bisa memperbaikinya.
@@ -1971,7 +1974,8 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
 function rollbackRejectedUpload(
   run: ChatRun,
   params: { botMessageId: string; text: string; draft?: string; attachments: ChatAttachment[] },
-  error: ChatUploadError | ChatBusyError | ChatWorkFolderError | ChatSkillError,
+  error: unknown,
+  applied?: string,
 ) {
   const current = sliceOf(run);
   const request = current.lastRequest;
@@ -2000,7 +2004,8 @@ function rollbackRejectedUpload(
     ...(error instanceof ChatBusyError ? { busyError: error.message } : {}),
     ...(error instanceof ChatWorkFolderError ? { workFolderError: error.message } : {}),
   });
-  notify.error(error instanceof ChatUploadError ? uploadErrorMessages[error.code] : error.message);
+  const reason = error instanceof ChatUploadError ? uploadErrorMessages[error.code] : isRejected(error) ? error.message : "Your message was not sent.";
+  notify.error(applied ? `${reason.replace(/\.?$/, ".")} Already applied: ${applied}.` : reason);
 }
 
 export function clearConversationBusyError(runtimeKey?: string | null) {
@@ -2109,6 +2114,8 @@ async function runStream(params: {
   skills?: string[];
   /** Isi kolom sebelum chip skill diubah; dipakai saat server menolak kiriman. */
   draft?: string;
+  /** Setelan yang sudah diterapkan sebelum pesan ini (38.2b2). */
+  applied?: string;
   userName: string;
   botMessageId: string;
   errorText: string;
@@ -2138,6 +2145,7 @@ async function runStream(params: {
   runs.set(run.id, run);
   syncLiveConversationIds();
   let takenModel: string | null = null; // untuk dikembalikan bila folder ditolak
+  let gotFrame = false;
   try {
     let finalText = "";
     let finalCleanText = "";
@@ -2218,6 +2226,7 @@ async function runStream(params: {
       onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
       if (run.revoked) break;
+      gotFrame = true;
       if (workFolder && !folderAccepted) {
         folderAccepted = true; // server menerima folder: pilihan sudah terpakai
         patchRuntime(run.runtimeKey, { pendingWorkFolder: null });
@@ -2469,13 +2478,16 @@ async function runStream(params: {
       return true;
     }
     // Sama dengan unggahan ditolak: pesan ditarik dan teks kembali ke composer (juga untuk "Stop lalu langsung kirim").
-    if (err instanceof ChatUploadError || err instanceof ChatBusyError || err instanceof ChatWorkFolderError || err instanceof ChatSkillError) {
-      rollbackRejectedUpload(run, params, err);
-      // Model pilihan sudah diambil sebelum kirim: kembalikan supaya percobaan berikutnya sama.
-      if (err instanceof ChatWorkFolderError && takenModel) patchRuntime(run.runtimeKey, { pendingModel: takenModel });
+    const wasAborted = err instanceof DOMException && err.name === "AbortError";
+    // 38.2b2: setelan sudah diterapkan dan server belum menjawab apa pun = tarik pesan, pulihkan isi kolom.
+    const unsent = Boolean(params.applied) && !gotFrame && !wasAborted;
+    if (isRejected(err) || unsent) {
+      rollbackRejectedUpload(run, params, err, params.applied);
+      // Pilihan sudah diambil sebelum kirim: kembalikan supaya percobaan berikutnya sama.
+      if (unsent && wasNewConversation) patchRuntime(run.runtimeKey, { pendingModel: takenModel, pendingMode: initialRec.pendingMode });
+      else if (err instanceof ChatWorkFolderError && takenModel) patchRuntime(run.runtimeKey, { pendingModel: takenModel });
       return false;
     }
-    const wasAborted = err instanceof DOMException && err.name === "AbortError";
     if (wasAborted) {
       const running = sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.toolActivity;
       patchRunMessage(run, params.botMessageId, {
@@ -2625,6 +2637,8 @@ export async function sendChatMessage(options: {
   text: string;
   skills?: string[];
   draft?: string;
+  /** Mode/model yang sudah diterapkan composer; disebut bila pesannya gagal (38.2b2). */
+  applied?: string;
   userName: string;
   localAnswer?: () => { text: string } | null;
   errorText: string;
@@ -2636,6 +2650,14 @@ export async function sendChatMessage(options: {
   let k = resolveRuntimeKey(options.runtimeKey);
   const rec = ensureRecord(k);
   const text = options.text.trim();
+  // Composer sudah mengosongkan kolom: bila pesan ditolak setelah setelan diterapkan, isinya harus kembali.
+  const refuse = () => {
+    if (options.applied) {
+      patchRuntime(k, { prefill: options.draft ?? text, prefillAppend: false });
+      notify.error(`Your message was not sent. Already applied: ${options.applied}.`);
+    }
+    return false;
+  };
   if (
     (!text && rec.attachments.length === 0) ||
     rec.pending ||
@@ -2643,19 +2665,19 @@ export async function sendChatMessage(options: {
     rec.treeStale ||
     (k === activeRuntimeKey && editOperation && isCurrent(editOperation))
   )
-    return false;
+    return refuse();
   // File yang bermasalah (mis. terlalu besar) memblokir pengiriman; composer tetap utuh.
   if (rec.attachments.some((attachment) => attachment.issue || attachment.compressing) || chatAttachmentBytes(k) > MAX_UPLOAD_REQUEST_BYTES)
-    return false;
+    return refuse();
   abortFinalizedRuns(k);
   if (liveStreamCount() >= MAX_CONCURRENT_STREAMS) {
     notify.error(`Up to ${MAX_CONCURRENT_STREAMS} answers can run at once. Wait for one to finish.`);
-    return false;
+    return refuse();
   }
   let epoch = bumpRuntimeEpoch(k); // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   if (rec.activeQuestion?.pinned) {
     await closeActiveQuestion(k);
-    if (getRuntimeEpoch(k) !== epoch) return false;
+    if (getRuntimeEpoch(k) !== epoch) return refuse();
   }
   if (options.ensureConversation && !ensureRecord(k).conversationId && !ensureRecord(k).incognito) {
     const before = ensureRecord(k);
@@ -2664,9 +2686,9 @@ export async function sendChatMessage(options: {
     // Mode dipasang sebelum percakapan dibuat: server mewarisinya saat pembuatan.
     if (before.pendingMode !== null) await workModeApi.setLastMode(before.pendingMode).catch(() => undefined);
     const created = await options.ensureConversation(model);
-    if (getRuntimeEpoch(k) !== epoch) return false;
+    if (getRuntimeEpoch(k) !== epoch) return refuse();
     patchRuntime(k, created ? { pending: false, pendingModel: null, pendingMode: null } : { pending: false });
-    if (!created) return false;
+    if (!created) return refuse();
     promoteDraftRuntime(k, created);
     k = created;
     epoch = getRuntimeEpoch(k);
@@ -2746,6 +2768,7 @@ export async function sendChatMessage(options: {
     text,
     skills: options.skills,
     draft: options.draft,
+    applied: options.applied,
     userName: options.userName,
     botMessageId,
     errorText: options.errorText,

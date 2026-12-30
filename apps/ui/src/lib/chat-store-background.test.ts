@@ -268,3 +268,17 @@ describe("pesan gagal setelah mode/model diterapkan (38.2b2)", () => {
     expect(view.result.current.messages.map((m) => m.id)).toEqual(["u1"]);
   });
 });
+
+describe("percakapan Bot gagal dibuat setelah setelan diterapkan (38.2b2)", () => {
+  it("draf kembali dan yang sudah diterapkan disebut", async () => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const store = await import("@/lib/chat-store");
+    const view = renderHook(() => store.useChatStore());
+    await act(async () => {
+      await store.sendChatMessage({ text: "look around", draft: "/plan look around", applied: "Plan mode", userName: "U", errorText: "gagal", ensureConversation: async () => null });
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith("Your message was not sent. Already applied: Plan mode.");
+    expect(view.result.current.prefill).toBe("/plan look around");
+    expect(mocks.streamChat).not.toHaveBeenCalled();
+  });
+});

@@ -192,13 +192,13 @@ describe("skill sebagai chip", () => {
   it("Enter dan Tab saat semua baris redup tidak melakukan apa-apa; menu tetap terbuka", async () => {
     const { editor, onSend, value } = await setup();
     insert(editor, "/learn ");
-    insert(editor, "/");
+    insert(editor, "/pd"); // 38.2b2: mode dan model tetap aktif, jadi saring ke skill yang redup
     await skillsLoaded();
     for (const name of ["Enter", "Tab"]) expect(fireEvent.keyDown(editor, { key: name })).toBe(false);
     expect(menu()).toBeTruthy();
     expect(onSend).not.toHaveBeenCalled();
     expect(handlers.onLearn).not.toHaveBeenCalled();
-    expect(value()).toBe("/learn /");
+    expect(value()).toBe("/learn /pd");
   });
 
   it("perintah redup bila skill sudah dipilih", async () => {
