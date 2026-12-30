@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const src = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (file: string) => readFileSync(join(src, file), "utf8");
+
+// 38.2l: jsdom tidak menghitung layout; yang dijaga adalah kait tiap area gulir ke aturan CSS-nya.
+describe("sidebar scroll areas (38.2l)", () => {
+  const css = read("styles.css");
+
+  it("fades the bottom edge only while a scroll timeline is active", () => {
+    expect(css).toMatch(/\.scroll-fade \{[^}]*scroll-padding-bottom:[^}]*mask-image:[^}]*animation-timeline: scroll\(self\);/s);
+    expect(css).toMatch(/@property --scroll-fade \{[^}]*initial-value: 0px;/s);
+  });
+
+  it("draws a 2 px thumb without shifting content", () => {
+    expect(css).toMatch(/\.sidebar-scroll \{\s*scrollbar-gutter: stable;/);
+    expect(css).toMatch(/\.sidebar-scroll::-webkit-scrollbar \{\s*width: 6px;/);
+    expect(css).toMatch(/\.sidebar-scroll::-webkit-scrollbar-thumb \{\s*border-width: 2px;/);
+  });
+
+  it("marks every sidebar scroll area", () => {
+    expect(read("components/app-sidebar.tsx")).toMatch(/data-sidebar-scroll=.*sidebar-scroll scroll-fade/);
+    const teams = read("components/bots/team-list.tsx");
+    expect(teams).toMatch(/scroll-fade flex min-h-0 flex-1 flex-col items-center[^"]*\[scrollbar-width:none\]/);
+    expect(teams).toMatch(/data-team-list="expanded" className="sidebar-scroll scroll-fade /);
+    expect(read("components/sidebar-recents.tsx")).toMatch(/<OverlayScroll className="scroll-fade /);
+  });
+});
