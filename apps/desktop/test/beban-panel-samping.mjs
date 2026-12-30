@@ -92,8 +92,13 @@ async function launch(uiDir) {
 const quit = async () => {
   page?.close();
   browser?.close();
-  if (electron) killProcessTree(electron);
-  await sleep(2000);
+  if (electron) {
+    const exited = electron.exitCode ?? electron.signalCode;
+    const done = exited === null ? new Promise((r) => electron.once("exit", r)) : null;
+    killProcessTree(electron);
+    await done;
+  }
+  await sleep(3000);
 };
 const makeBots = async () => {
   const n = await ev(`(async () => { let n = 0; for (let i = 0; i < 25; i++) { const r = await fetch(window.works.apiBase + "/api/bots", { method: "POST", headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: JSON.stringify({ team_id: "umum", slug: "bot" + i, name: "Bot " + i, avatar_kind: "preset", avatar_ref: "bot-avatar-01-luna" }) }); if (r.status === 201) n++; } return n; })()`);
@@ -183,6 +188,8 @@ const OFF = {
   "tanpa-mask": ".scroll-fade { mask-image: none !important }",
   "semua-mati": "*, *::before, *::after { animation: none !important }",
 };
+// Keadaan akhir setelah 38.2s menghapus efek memudar; dipakai memisahkan hasil penghapusan itu dari perbaikan ikon.
+const TANPA_FADE = ".scroll-fade { animation-name: none !important; mask-image: none !important }";
 const inject2 = (css) => ev(`(() => { let s = document.getElementById("beban-ulang"); if (!s) { s = document.createElement("style"); s.id = "beban-ulang"; document.head.append(s); } s.textContent = ${JSON.stringify(css)}; document.body.offsetWidth; })()`);
 const inject = (css) => ev(`(() => { let s = document.getElementById("beban"); if (!s) { s = document.createElement("style"); s.id = "beban"; document.head.append(s); } s.textContent = ${JSON.stringify(css)}; })()`);
 
@@ -196,15 +203,14 @@ const setTheme = async (theme) => {
 };
 
 /**
- * Sebelum vs sesudah: animasi status dibekukan pada waktu yang sama (tiap 100 ms dari satu periode 2,4 dtk),
- * tepi memudar pada tiga posisi gulir. Keluaran: GIF dan PNG berdampingan, serta jumlah piksel berbeda.
+ * Sebelum vs sesudah: animasi status dibekukan pada waktu yang sama (tiap 100 ms dari satu periode 2,4 dtk).
+ * Keluaran: GIF berdampingan dan jumlah piksel berbeda.
  */
 async function record_visual() {
   if (dists.length !== 2) throw new Error("rekam butuh <uiDistSebelum> <uiDistSesudah>");
   const rec = join(dataDir, "rec");
   mkdirSync(rec, { recursive: true });
   let made = false;
-  const masks = {};
   for (const [i, label] of ["sebelum", "sesudah"].entries()) {
     await launch(resolve(dists[i]));
     if (!made) await makeBots();
@@ -217,28 +223,16 @@ async function record_visual() {
     await ev(`(() => { const rows = [...document.querySelectorAll('[data-team-bots="umum"] [data-bot-row]')]; for (const [name, state] of [["Bot 10", "approval"], ["Bot 11", "failed"]]) { const el = rows.find((r) => r.textContent.includes(name)).querySelector(".status-icon"); el.classList.replace("status-icon--question", "status-icon--" + state); } })()`);
     const listSel = '[data-team-list="expanded"]';
     const box = await ev(`(() => { const r = document.querySelector('${listSel}').getBoundingClientRect(); return { x: 0, y: Math.floor(r.top), width: Math.ceil(r.right) + 8, height: Math.ceil(r.height) }; })()`);
-    const scrollTo = async (fromEnd) => {
-      await ev(`(() => { const el = document.querySelector('${listSel}'); el.scrollTop = ${fromEnd === null ? 0 : `el.scrollHeight - el.clientHeight - ${fromEnd}`}; })()`);
-      await sleep(1500);
-    };
     const freezeAt = (t) => ev(`(async () => { for (const a of document.getAnimations()) if (a.animationName?.startsWith("status")) { a.pause(); a.currentTime = ${t}; } await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); })()`);
     for (const theme of ["light", "dark"]) {
       await setTheme(theme);
-      await scrollTo(null);
       for (let f = 0; f < 24; f += 1) {
         await freezeAt(f * 100);
         await shot(join(rec, `${label}-${theme}-anim-${String(f).padStart(2, "0")}.png`), box);
       }
-      await freezeAt(0);
-      for (const [name, fromEnd] of [["atas", null], ["hampir-bawah", 14], ["bawah", 0]]) {
-        await scrollTo(fromEnd);
-        await shot(join(rec, `${label}-${theme}-fade-${name}.png`), box);
-      }
-      masks[`${label} ${theme}`] = await ev(`[...document.querySelectorAll(".scroll-fade")].map((e) => e.clientHeight + "/" + e.scrollHeight + " " + (getComputedStyle(e).maskImage === "none" ? "tanpa mask" : "mask " + getComputedStyle(e).getPropertyValue("--scroll-fade")))`);
     }
     await quit();
   }
-  console.log(JSON.stringify(masks, null, 1));
   console.log(execFileSync(python, ["-I", "-c", `
 import sys
 from PIL import Image, ImageChops, ImageDraw
@@ -259,15 +253,6 @@ for theme in ("light", "dark"):
         frames.append(c)
         print(theme, "anim", f * 100, "ms: piksel beda", n, "maks", m, box)
     frames[0].save(f"{out}/status-{theme}.gif", save_all=True, append_images=frames[1:], duration=100, loop=0)
-    fades = []
-    for name in ("atas", "hampir-bawah", "bawah"):
-        c, n, m, box = pair(theme, "fade-" + name)
-        fades.append(c)
-        print(theme, "fade", name, ": piksel beda", n, "maks", m, box)
-    w, h = fades[0].size
-    sheet = Image.new("RGB", (w, h * 3 + 16), (255, 0, 255))
-    for i, c in enumerate(fades): sheet.paste(c, (0, i * (h + 8)))
-    sheet.save(f"{out}/fade-{theme}.png")
 `, rec, outDir], { encoding: "utf8" }));
 }
 
@@ -303,8 +288,11 @@ try {
           seed(icons, working);
           await reload();
           if (round === 1 && name === "ikon-3") await environment();
-          await record(`${label} ${name}`, round);
-          if (round === 1) report.trace[`${label} ${name}`] = await trace();
+          for (const [fade, css] of [["", ""], [" tanpa-fade", TANPA_FADE]]) {
+            await inject(css);
+            await record(`${label}${fade} ${name}`, round);
+            if (round === 1) report.trace[`${label}${fade} ${name}`] = await trace();
+          }
         }
         await quit();
       }

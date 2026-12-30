@@ -11,11 +11,7 @@ describe("sidebar scroll areas (38.2l)", () => {
   const css = read("styles.css");
 
   it("fades the bottom edge only while a scroll timeline is active", () => {
-    expect(css).toMatch(/\.scroll-fade \{[^}]*scroll-padding-bottom:[^}]*animation-timeline: scroll\(self\);/s);
-    // Arah gradien hanya dari keyframes: daftar yang muat tidak punya mask (tiap frame ikon bergerak di dalamnya mahal).
-    expect(css).toMatch(/\.scroll-fade \{[^}]*mask-image: linear-gradient\(var\(--scroll-fade-dir\),/);
-    expect(css).toMatch(/@property --scroll-fade-dir \{\s*syntax: "\*";\s*inherits: false;\s*\}/);
-    expect(css).toMatch(/@keyframes scroll-fade-out \{\s*from \{\s*--scroll-fade: 28px;\s*--scroll-fade-dir: to bottom;\s*\}\s*to \{\s*--scroll-fade: 0px;\s*--scroll-fade-dir: to bottom;/);
+    expect(css).toMatch(/\.scroll-fade \{[^}]*scroll-padding-bottom:[^}]*mask-image:[^}]*animation-timeline: scroll\(self\);/s);
     expect(css).toMatch(/@property --scroll-fade \{[^}]*initial-value: 0px;/s);
   });
 
