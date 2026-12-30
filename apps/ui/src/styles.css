@@ -895,13 +895,14 @@ svg.lucide {
   top: 71%;
   animation-delay: calc(var(--duration-status-working) / -4);
 }
-.status-icon--approval svg {
+/* Yang digerakkan pembungkus HTML: transform pada <svg> tidak di-composite (main thread tiap frame). */
+.status-icon--approval .status-icon__glyph {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
 }
-.status-icon--question svg {
+.status-icon--question .status-icon__glyph {
   animation: status-tilt var(--duration-status-attention) ease-in-out infinite;
 }
-.status-icon--failed svg {
+.status-icon--failed .status-icon__glyph {
   animation: status-shake var(--duration-status-attention) ease-in-out infinite;
 }
 .status-icon--unread .status-icon__dot {
@@ -1418,15 +1419,20 @@ svg.lucide {
 :root[data-theme="light"] .sidebar-overlay-thumb {
   background-color: color-mix(in srgb, var(--muted) 50%, transparent);
 }
-/* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0. */
+/* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0.
+   Arah gradien hanya diisi keyframes: daftar yang muat membuat mask-image tidak sah (= none), karena ikon bergerak di dalam mask memaksa GPU menggambar ulang mask tiap frame. */
 @property --scroll-fade {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
 }
+@property --scroll-fade-dir {
+  syntax: "*";
+  inherits: false;
+}
 .scroll-fade {
   scroll-padding-bottom: 28px;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(var(--scroll-fade-dir), #000 calc(100% - var(--scroll-fade)), transparent);
   /* Longhand: animasi ini digerakkan posisi gulir, bukan waktu, jadi tanpa token durasi dan harus linear (L7.2 memeriksa shorthand). */
   animation-name: scroll-fade-out;
   animation-timing-function: linear;
@@ -1437,9 +1443,11 @@ svg.lucide {
 @keyframes scroll-fade-out {
   from {
     --scroll-fade: 28px;
+    --scroll-fade-dir: to bottom;
   }
   to {
     --scroll-fade: 0px;
+    --scroll-fade-dir: to bottom;
   }
 }
 /* 25c.2 / KC-1 (keputusan pemilik 2026-11-27, T7 pilihan B): tanpa cincin/outline fokus di semua elemen (penyimpangan WCAG 2.4.7 disengaja, tercatat di works-design.md §14 & Lampiran A §11); tekan = scale .98. */
