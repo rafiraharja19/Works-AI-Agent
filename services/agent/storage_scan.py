@@ -63,6 +63,14 @@ class Cancelled(Exception):
     pass
 
 
+class Busy(Exception):
+    """Pembersih sedang berjalan."""
+
+
+cleaning: Callable[[], bool] = lambda: False  # dipasang ``storage_clean``
+STEPS = {"Works data": "works_data", "Coding task copies": "task_copies", "Temporary files": "temporary", "Local models": "models"}
+
+
 @dataclass
 class Measure:
     size: int = 0
@@ -87,6 +95,7 @@ class Scanner:
         self.clock = time.monotonic()
         self.entries = 0
         self.notes: list[str] = []
+        self.only: Optional[set[str]] = None  # pemeriksaan ulang pembersih: hanya path ini yang diukur dan dinilai
         self.running_cwds = [_norm(item["cwd"]) for item in process_manager.list_processes() if item.get("status") == "running" and item.get("cwd")]
 
     # --- mengukur -------------------------------------------------------------------------------------------------
@@ -166,19 +175,26 @@ class Scanner:
         total.changed |= total.newest >= self.started
         return total
 
+    def remainder(self, root: Path, listed: Iterable[Path]) -> Measure:
+        return self.measure(root, listed) if self.only is None else Measure()
+
     def item(self, name: str, paths: list[Path], status: str, reason: str, loses: Optional[str] = None, *,
              location: Optional[Path] = None, measured: Optional[Measure] = None, skip: Iterable[Path] = ()) -> dict[str, Any]:
+        stamps: dict[str, list[Any]] = {}  # [ukuran, mtime terbaru] per path: pembersih melewati yang isinya berubah
         if measured is None:
             measured = Measure()
-            for path in paths:
-                measured.add(self.measure(path, skip))
+            if self.only is None or any(str(path) in self.only for path in paths):
+                for path in paths:
+                    one = self.measure(path, skip)
+                    stamps[str(path)] = [one.size, one.newest]
+                    measured.add(one)
         # Berkas yang hilang/berubah atau gagal dibaca tidak boleh tetap "Safe"/"Check".
         if status != KEEP and (measured.link or measured.failed or measured.changed):
             status, reason, loses = KEEP, LINK if measured.link else FAILED if measured.failed else CHANGED, None
         elif measured.link:
             reason = LINK
         return {"id": secrets.token_hex(8), "name": name, "size": measured.size, "status": status, "reason": reason, "loses": loses,
-                "location": str(location or (paths[0] if paths else "")) or None, "_paths": [str(path) for path in paths]}
+                "location": str(location or (paths[0] if paths else "")) or None, "_paths": [str(path) for path in paths], "_stamps": stamps, "_loss": loses}
 
     # --- folder data Works ----------------------------------------------------------------------------------------
 
@@ -238,7 +254,7 @@ class Scanner:
         status, reason = (KEEP, "The agent browser is open.") if in_use else (SAFE, "The browser makes or downloads this again when it needs it.")
         children, found = self.caches(root, BROWSER_CACHES, status, reason)
         children.append(self.item("Sign-ins and settings", [], KEEP, "Your sign-ins in the agent browser. Deleting them signs you out.",
-                                  location=root, measured=self.measure(root, found)))
+                                  location=root, measured=self.remainder(root, found)))
         return _folder("browser-profile", children, root)
 
     def desktop(self, root: Path) -> dict[str, Any]:
@@ -248,7 +264,7 @@ class Scanner:
             names += [f"Partitions/{entry.name}/{cache}" for entry in self.listing(partitions, []) if not _linked(entry) for cache in WINDOW_CACHES]
         children, found = self.caches(root, names, SAFE, "Works makes this again when it needs it.")
         children.append(self.item("Settings and history", [], KEEP, "Window settings, browser history, bookmarks, and logs.",
-                                  location=root, measured=self.measure(root, found)))
+                                  location=root, measured=self.remainder(root, found)))
         return _folder("desktop", children, root)
 
     def backups(self, root: Path) -> dict[str, Any]:
@@ -304,10 +320,12 @@ class Scanner:
         loses = "The chat stays, but this file disappears from it."
         for _, path, title in media[:MAX_LISTED_FILES]:
             children.append(self.item(path.name, [path], CHECK, f"Made in the chat “{title}”.", loses))
+            children[-1]["_loss"] = "media"
         rest = [path for _, path, _ in media[MAX_LISTED_FILES:]]
         if rest:
             children.append(self.item(f"{len(rest)} smaller files", rest, CHECK, "Made in your chats.",
                                       "The chats stay, but these files disappear from them.", location=root))
+            children[-1]["_loss"] = "media"
         return _folder("ai-generated", children, root)
 
     def tool_versions(self, root: Path) -> dict[str, Any]:
@@ -324,7 +342,7 @@ class Scanner:
             for number in [n for n in stored if n in known and known[n] != "aktif"][max(keep, 0):]:
                 old.append(tool / f"v{number}")
                 children.append(self.item(f"{tool.name} v{number}", [tool / f"v{number}"], SAFE, "An old tool version that Works no longer uses."))
-        children.append(self.item("Tools in use", [], KEEP, "Your tools and the versions you can go back to.", location=root, measured=self.measure(root, old)))
+        children.append(self.item("Tools in use", [], KEEP, "Your tools and the versions you can go back to.", location=root, measured=self.remainder(root, old)))
         return _folder(root.name, children, root)
 
     # --- salinan tugas koding -------------------------------------------------------------------------------------
@@ -349,9 +367,13 @@ class Scanner:
                 listed = FAILED
             copies: list[dict[str, Any]] = []
             for path in self.listing(container, copies):
+                if self.only is not None and str(path) not in self.only:
+                    continue
                 record = runs.get(path.name)
                 status, reason, loses = self.judge_copy(Path(repo_text), path, listed, record)
                 copies.append(self.item((record or {}).get("title") or path.name, [path], status, reason, loses))
+                if isinstance(listed, dict) and path.name in listed and str(path) in copies[-1]["_stamps"]:
+                    copies[-1]["_stamps"][str(path)].append(listed[path.name]["head"])  # commit baru berjumlah sama tetap terlihat
             if copies:
                 projects.append(_folder(Path(repo_text).name, copies, container))
         return _folder("Coding task copies", projects, None) if projects else None
@@ -416,11 +438,14 @@ class Scanner:
         groups: dict[tuple[str, str, str], tuple[list[Path], Measure]] = {}
         failed: list[dict[str, Any]] = []
         self.progress["current"] = "Temporary files"
-        for entry in self.listing(base, failed):
+        entries = self.listing(base, failed) if self.only is None else [Path(p) for p in self.only if Path(p).parent == base and os.path.lexists(p)]
+        stamps: dict[str, list[Any]] = {}
+        for entry in entries:
             if not entry.name.startswith("works-"):
                 continue
             self.tick()
             measured = self.measure(entry)
+            stamps[str(entry)] = [measured.size, measured.newest]
             prefix = next((p for p in retention.TEMP_PREFIXES if entry.name.startswith(p)), None)
             if prefix is None:
                 label, status, reason = "Other works-* items", KEEP, UNKNOWN
@@ -444,6 +469,7 @@ class Scanner:
             # Status sudah diputuskan per entri; tanda gagal/berubah tidak dihitung lagi untuk kelompoknya.
             node = self.item(label, paths, status, reason, location=base, measured=Measure(size=total.size))
             node["count"] = len(paths)
+            node["_stamps"] = {str(path): stamps[str(path)] for path in paths}
             children.append(node)
         return _folder("Temporary files", children, base) if children else None
 
@@ -472,6 +498,7 @@ class Scanner:
                 status, reason, loses = CHECK, f"Works has not used it for {UNUSED_MODEL_DAYS} days.", "You need to download it again to use it."
             node = self.item(name, [], status, reason, loses, measured=Measure(size=model["size_bytes"] or 0))
             node["_model"] = name
+            node["_stamps"] = {name: [model["size_bytes"] or 0, model.get("modified_at")]}
             children.append(node)
         return _folder("Local models", children, None) if children else None
 
@@ -479,6 +506,14 @@ class Scanner:
 def _folder(name: str, children: list[dict[str, Any]], location: Optional[Path]) -> dict[str, Any]:
     return {"id": secrets.token_hex(8), "name": name, "size": sum(child["size"] for child in children), "status": None, "reason": None, "loses": None,
             "location": str(location) if location else None, "children": sorted(children, key=lambda child: child["size"], reverse=True)}
+
+
+def leaves(node: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    if "children" not in node:
+        yield node
+        return
+    for child in node["children"]:
+        yield from leaves(child)
 
 
 def _norm(path: Path | str) -> str:
@@ -524,10 +559,10 @@ def scan(cancel: threading.Event, progress: Optional[dict[str, Any]] = None) -> 
     """Satu pemindaian penuh. ``Cancelled`` bila ``cancel`` diset. Bagian yang gagal dicatat di ``notes``; bagian lain tetap jalan."""
     scanner = Scanner(cancel, progress)
     tree = []
-    for label, step in (("Works data", scanner.works_data), ("Coding task copies", scanner.task_copies), ("Temporary files", scanner.temporary), ("Local models", scanner.models)):
+    for label, method in STEPS.items():
         scanner.check_cancel()
         try:
-            node = step()
+            node = getattr(scanner, method)()
         except Cancelled:
             raise
         except Exception as exc:  # noqa: BLE001 - satu bagian gagal = bagian itu tidak ditawarkan untuk dibersihkan
@@ -535,6 +570,8 @@ def scan(cancel: threading.Event, progress: Optional[dict[str, Any]] = None) -> 
             scanner.notes.append(f"{label} could not be checked.")
             continue
         if node:
+            for leaf in leaves(node):
+                leaf["_section"] = label
             tree.append(node)
     try:
         disk_free: Optional[int] = shutil.disk_usage(db.data_dir()).free
@@ -567,6 +604,8 @@ def view() -> dict[str, Any]:
 def start() -> dict[str, Any]:
     global _cancel, _thread
     with _lock:
+        if cleaning():
+            raise Busy
         if _thread is None or not _thread.is_alive():
             _cancel = threading.Event()
             _state.update(state="running", started_at=db.now_iso(), progress={"entries": 0, "current": None})

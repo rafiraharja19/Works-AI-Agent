@@ -46,7 +46,7 @@ afterEach(() => {
 describe("team draft from a description (35.6d)", () => {
   it("picks photos by role tag and never repeats one", () => {
     const looks = assignLooks([bot("Narrator", "writer"), bot("Other", "writer"), bot("Cutter", "editor")]);
-    expect(looks.map((item) => item.avatar_ref)).toEqual(["bot-avatar-04-bunny", "bot-avatar-01-mochi", "bot-avatar-09-drop"]);
+    expect(looks.map((item) => item.avatar_ref)).toEqual(["bot-avatar-35-heart", "bot-avatar-00-truffle", "bot-avatar-36-drop"]);
   });
 
   it("reviews the draft with warnings, edits it, and saves once", async () => {

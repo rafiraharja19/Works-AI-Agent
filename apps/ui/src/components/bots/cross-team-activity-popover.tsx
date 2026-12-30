@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { consumeActivityWindowRequest } from "@/lib/activity-window";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Activity, BellOff, ChevronDown, ChevronRight, Square, X } from "lucide-react";
@@ -121,6 +122,10 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  // 36.5: "Open Activity" dari Settings.
+  useEffect(() => {
+    if (consumeActivityWindowRequest()) setOpen(true);
+  }, []);
   const [filter, setFilter] = useState("all");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [staleOpen, setStaleOpen] = useState(false);

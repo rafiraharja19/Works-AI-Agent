@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FocusEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Crown, Pin, PinOff, Plus, Zap } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
@@ -116,6 +116,7 @@ export function TeamAvatar({
   budgetCount,
   still,
   avatar,
+  play,
 }: {
   name: string;
   colorFrom: string;
@@ -128,6 +129,7 @@ export function TeamAvatar({
   budgetCount?: number;
   still?: boolean;
   avatar?: AvatarFields;
+  play?: boolean;
 }) {
   const initials = getTeamInitials(name);
   const [box, shape] =
@@ -140,6 +142,7 @@ export function TeamAvatar({
     <span className="relative flex shrink-0">
       <BotAvatar
         avatar={avatar}
+        play={play}
         fallback={initials}
         colorFrom={colorFrom}
         colorTo={colorTo}
@@ -183,6 +186,18 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpenTeams);
   const layout = useSidebarLayout();
   const showPreview = layout.teamPreview !== false;
+  // Avatar panel samping diam; bergerak saat Working, ditunjuk, atau difokuskan lewat keyboard (35.6h).
+  const [pointed, setPointed] = useState<string>();
+  const [focused, setFocused] = useState<string>();
+  const moves = (key: string, signal: TeamSignal) => signal === "working" || pointed === key || focused === key;
+  const rowHandlers = (key: string) => ({
+    onPointerEnter: () => setPointed(key),
+    onPointerLeave: () => setPointed((current) => (current === key ? undefined : current)),
+    onFocus: (event: FocusEvent) => {
+      if (event.target.matches(":focus-visible")) setFocused(key);
+    },
+    onBlur: () => setFocused((current) => (current === key ? undefined : current)),
+  });
 
   useEffect(() => {
     const sync = () => setOpenMap(readOpenTeams());
@@ -327,6 +342,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               <UnstyledButton
                 type="button"
                 data-team-rail-item={team.id}
+                {...rowHandlers(team.id)}
                 data-team-signal={signal !== "idle" ? signal : undefined}
                 aria-label={ariaLabel}
                 aria-current={isActive ? "true" : undefined}
@@ -348,6 +364,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   budgetCount={snap?.budgetCount}
                   still={expanded}
                   avatar={team}
+                  play={moves(team.id, signal)}
                 />
               </UnstyledButton>
               <IconButton
@@ -367,6 +384,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       key={bot.id}
                       type="button"
                       data-bot-row={bot.id}
+                      {...rowHandlers(`${team.id}:${bot.id}`)}
                       data-bot-boss={bot.is_boss ? "true" : undefined}
                       aria-label={bot.is_boss ? undefined : bot.name}
                       title={bot.name}
@@ -382,6 +400,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         counts={snap?.byBotCounts.get(bot.id)}
                         signalTarget="bot"
                         avatar={bot}
+                        play={moves(`${team.id}:${bot.id}`, snap?.byBot.get(bot.id) ?? "idle")}
                       />
                       {bot.is_boss ? (
                         <>
@@ -429,6 +448,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
       <div key={team.id} data-team-item={team.id} data-team-pinned={team.pinned ? "true" : "false"} className="flex flex-col">
         <div
           data-team-row={team.id}
+          {...rowHandlers(team.id)}
           data-team-active={isActive ? "true" : undefined}
           data-team-signal={teamSignal !== "idle" ? teamSignal : undefined}
           className={cn(
@@ -455,6 +475,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               budgetCount={snap?.budgetCount}
               still={expanded}
               avatar={team}
+              play={moves(team.id, teamSignal)}
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
@@ -535,6 +556,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                     key={bot.id}
                     type="button"
                     data-bot-row={bot.id}
+                    {...rowHandlers(`${team.id}:${bot.id}`)}
                     data-bot-boss={bot.is_boss ? "true" : undefined}
                     data-bot-signal={botSignal !== "idle" ? botSignal : undefined}
                     onClick={() => handleSelectBot(team, bot)}
@@ -549,6 +571,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       counts={snap?.byBotCounts.get(bot.id)}
                       signalTarget="bot"
                       avatar={bot}
+                      play={moves(`${team.id}:${bot.id}`, botSignal)}
                     />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-1 text-footnote font-medium text-foreground">

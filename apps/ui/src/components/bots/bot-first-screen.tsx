@@ -388,6 +388,7 @@ export function BotFirstScreen({
                 colorFrom={resolvedBot?.color_from}
                 colorTo={resolvedBot?.color_to}
                 size="size-16"
+                large
                 shape="rounded-full text-title"
                 plain="border-[0.5px] border-border-strong bg-surface-2 text-foreground"
               />
