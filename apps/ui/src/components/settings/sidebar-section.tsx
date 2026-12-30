@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Ellipsis, Lock, RotateCcw } from "lucide-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { ChevronRight, Ellipsis, Lock, RotateCcw } from "lucide-react";
 import { SidebarPreview } from "@/components/app-sidebar";
 import { IconButton } from "@/components/icon-button";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
 import { PANE_SELECT, PaneSwitch } from "@/components/settings/pane-form";
+import { TeamSizePage } from "@/components/settings/team-size-page";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ReorderList } from "@/components/ui/reorder-list";
@@ -13,6 +15,7 @@ import { setSidebarWidth, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDT
 import { CONVERSATION_LIST_LIMIT } from "@/lib/conversations";
 import { notify } from "@/lib/notify";
 import { hiddenMessage, parseSidebarLayout, readSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
+import { teamSizePreset } from "@/lib/team-size";
 import { cn } from "@/lib/utils";
 
 /** Settings › Sidebar (36.11b dan 36.11c, mockup `docs/design/mockup-sidebar-kustom.html`). */
@@ -28,7 +31,7 @@ const PRESETS = [
   { id: "default", name: "Default", text: "Everything, in the usual order", state: preset() },
   { id: "focus", name: "Chat focus", text: "New chat, Search, and your chats", state: preset({ vis: { inbox: "count", memory: "hide", skills: "hide", tasks: "hide", teams: "hide" } }) },
   { id: "teams", name: "Teams first", text: "Teams at the top, pages below", state: preset({ order: ["new", "teams", "search", "inbox", "tasks", "memory", "skills", "recents"], vis: { memory: "count", skills: "count" }, teamSort: "needs" }) },
-  { id: "compact", name: "Compact", text: "Narrow, with shorter rows", state: preset({ row: 28, teamPreview: false }, 200) },
+  { id: "compact", name: "Compact", text: "Narrow, with shorter rows", state: preset({ row: 28, size: { sub: "none" } }, 200) },
 ];
 
 /** `live` dengan kunci yang berbeda antara `before` dan `after` dikembalikan ke `before`. */
@@ -45,6 +48,12 @@ const NOTES: Partial<Record<SidebarItemId, string>> = { new: "Always shown", inb
 const item = (id: SidebarItemId) => SIDEBAR_ITEMS.find((entry) => entry.id === id)!;
 
 export function SidebarSettingsSection() {
+  const { page } = useSearch({ strict: false }) as { page?: string };
+  return page === "size" ? <TeamSizePage /> : <SidebarPane />;
+}
+
+function SidebarPane() {
+  const navigate = useNavigate();
   const layout = useSidebarLayout();
   const [width] = useSidebarWidth();
   const { mode, setMode } = useAppShell();
@@ -196,6 +205,9 @@ export function SidebarSettingsSection() {
 
           <div className="flex flex-col pt-10">
             <PaneCard title="Teams">
+              <Row label="Team and bot size" description={`${teamSizePreset(layout.size) ?? "Custom"} · rows, photos, spacing, text`} onClick={() => void navigate({ to: "/settings", search: { section: "sidebar", page: "size" } })}>
+                <ChevronRight aria-hidden="true" className="icon-sm text-muted-foreground" />
+              </Row>
               <Row label="Sort by">
                 <Select
                   aria-label="Sort teams by"
@@ -205,7 +217,6 @@ export function SidebarSettingsSection() {
                   options={[{ value: "manual", label: "My order" }, { value: "needs", label: "Needs you first" }, { value: "recent", label: "Latest activity" }, { value: "name", label: "Name" }]}
                 />
               </Row>
-              <PaneSwitch label="Show last message" description="Under the name of each team and bot" checked={layout.teamPreview !== false} onCheckedChange={(on) => change({ teamPreview: on ? undefined : false })} />
               <PaneSwitch label="Hide quiet teams" description="Nothing running, unread, or waiting" checked={layout.teamHideQuiet === true} onCheckedChange={(on) => change({ teamHideQuiet: on ? true : undefined })} />
             </PaneCard>
           </div>

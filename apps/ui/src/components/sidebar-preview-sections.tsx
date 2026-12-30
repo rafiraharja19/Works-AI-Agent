@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronRight, Star } from "lucide-react";
+import { ChevronDown, ChevronRight, Crown, Star } from "lucide-react";
 import { subDays } from "date-fns";
 import { TeamAvatar } from "@/components/bots/team-list";
+import { teamSizeProps } from "@/lib/team-size";
 import { ChannelFilterBar, ChannelIcon } from "@/components/sidebar-recents";
 import { StatusIcon } from "@/components/ui/status-icon";
 import type { ConversationRow } from "@/lib/conversations";
@@ -36,9 +37,9 @@ const TEAMS: Team[] = [
 
 export function PreviewTeams({ layout, rail = false }: { layout: SidebarLayout; rail?: boolean }) {
   const teams = arrangeTeams(TEAMS, layout, (team) => ({ ...team, active: false, pinned: false }));
-  const lines = layout.teamPreview !== false;
+  const sub = layout.size?.sub ?? "below";
   return (
-    <div data-team-list={rail ? "rail" : "expanded"} className={cn("flex flex-col gap-0.5", rail ? "items-center py-2" : "px-0.5")}>
+    <div data-team-list={rail ? "rail" : "expanded"} {...(rail ? {} : teamSizeProps(layout.size, layout.row, true))} className={cn("flex flex-col gap-0.5", rail ? "items-center py-2" : "px-0.5")}>
       {teams.map((team) => {
         const Chevron = team.bots.length ? ChevronDown : ChevronRight;
         const avatar = (
@@ -49,29 +50,35 @@ export function PreviewTeams({ layout, rail = false }: { layout: SidebarLayout; 
             {rail ? (
               avatar
             ) : (
-              <div className={cn("flex items-center gap-2 rounded-control px-2 py-1", team.name === "Video" && "bg-shell-selected")}>
-                {avatar}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex items-baseline gap-1">
-                    <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">{team.name}</span>
-                    <span className="shrink-0 text-caption tabular-nums text-muted-foreground">{team.time}</span>
+              // Susunan sama dengan baris asli, supaya aturan ukuran di `styles.css` berlaku juga di sini.
+              <div data-team-row="" className={cn("flex items-center rounded-control px-1 py-1", team.name === "Video" && "bg-shell-selected")}>
+                <span data-team-select="" className="flex min-w-0 flex-1 items-center gap-2 px-1 py-0.5">
+                  {avatar}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex items-baseline gap-1">
+                      <span data-row-name="" className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">{team.name}</span>
+                      <span className="shrink-0 text-caption tabular-nums text-muted-foreground">{team.time}</span>
+                    </span>
+                    {sub === "below" ? <span data-row-sub="" className="truncate text-caption text-muted-foreground">{team.line}</span> : null}
                   </span>
-                  {lines ? <span className="truncate text-caption text-muted-foreground">{team.line}</span> : null}
                 </span>
                 <Chevron className="icon-sm mx-1 shrink-0 text-muted-foreground" strokeWidth={1.75} />
               </div>
             )}
             {team.bots.length === 0 ? null : (
-              <div className={cn("flex flex-col gap-0.5", rail ? "items-center" : "ml-4 mt-0.5 border-l border-border-strong pb-1 pl-2.5")}>
+              <div data-team-bots="" className={cn("flex flex-col gap-0.5", rail ? "items-center" : "ml-4 mt-0.5 border-l border-border-strong pb-1 pl-2.5")}>
                 {team.bots.map((bot) =>
                   rail ? (
                     <TeamAvatar key={bot.name} name={bot.name} colorFrom="" colorTo="" size="sm" />
                   ) : (
-                    <div key={bot.name} className="flex min-h-8 items-center gap-2 px-1.5 py-1">
+                    <div key={bot.name} data-bot-row="" className="flex min-h-8 items-center gap-2 px-1.5 py-1">
                       <TeamAvatar name={bot.name} colorFrom="" colorTo="" size="sm" />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-footnote font-medium text-foreground">{bot.name}</span>
-                        {lines ? <span className="truncate text-caption text-muted-foreground">{bot.line}</span> : null}
+                      <span data-row-text="" className="flex min-w-0 flex-1 flex-col">
+                        <span data-row-name="" className="flex items-center gap-1 text-footnote font-medium text-foreground">
+                          {bot.name.startsWith("Boss") ? <Crown className="icon-sm shrink-0 text-status-warning-text" strokeWidth={1.75} /> : null}
+                          <span className="min-w-0 truncate">{bot.name}</span>
+                        </span>
+                        {sub !== "none" ? <span data-row-sub="" className="truncate text-caption text-muted-foreground">{bot.line}</span> : null}
                       </span>
                       {bot.unread ? <StatusIcon state="unread" /> : null}
                     </div>

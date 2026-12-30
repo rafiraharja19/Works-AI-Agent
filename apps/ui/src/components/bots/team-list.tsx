@@ -18,6 +18,7 @@ import {
 import { countNeedsYou, useBotItems } from "@/components/bots/bot-items-board";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import { arrangeTeams, useSidebarLayout } from "@/lib/sidebar-layout";
+import { teamSizeProps } from "@/lib/team-size";
 import {
   
   useCrossTeamSignals,
@@ -185,7 +186,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   const { byTeam: signalsByTeam } = useCrossTeamSignals();
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpenTeams);
   const layout = useSidebarLayout();
-  const showPreview = layout.teamPreview !== false;
+  const sub = layout.size?.sub ?? "below";
   // Avatar panel samping diam; bergerak saat Working, ditunjuk, atau difokuskan lewat keyboard (35.6h).
   const [pointed, setPointed] = useState<string>();
   const [focused, setFocused] = useState<string>();
@@ -479,7 +480,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
-                <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">
+                <span data-row-name="" className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">
                   {name}
                 </span>
                 {team.default_work_mode === "full_access" ? (
@@ -495,8 +496,8 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   </span>
                 ) : null}
               </span>
-              {showPreview ? (
-                <span className="truncate text-caption text-muted-foreground">
+              {sub === "below" ? (
+                <span data-row-sub="" className="truncate text-caption text-muted-foreground">
                   {workingCount > 0 ? (
                     <span className="mr-1 font-medium text-muted-foreground">
                       {`${workingCount} working`}
@@ -573,8 +574,8 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       avatar={bot}
                       play={moves(`${team.id}:${bot.id}`, botSignal)}
                     />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex items-center gap-1 text-footnote font-medium text-foreground">
+                    <span data-row-text="" className="flex min-w-0 flex-1 flex-col">
+                      <span data-row-name="" className="flex items-center gap-1 text-footnote font-medium text-foreground">
                         {bot.is_boss ? (
                           <Crown
                             className="icon-sm shrink-0 text-status-warning-text"
@@ -584,7 +585,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         ) : null}
                         <span className="min-w-0 truncate">{bot.name}</span>
                       </span>
-                      {showPreview ? <span className="truncate text-caption text-muted-foreground">{botSub}</span> : null}
+                      {sub !== "none" ? <span data-row-sub="" className="truncate text-caption text-muted-foreground">{botSub}</span> : null}
                     </span>
                     {bot.is_boss ? <BossNeedsYou teamId={team.id} className="min-w-4 text-center" /> : null}
                   </UnstyledButton>
@@ -609,7 +610,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   };
 
   return (
-    <div data-team-list="expanded" className="sidebar-scroll flex min-h-0 flex-col gap-0.5 overflow-y-auto pl-0.5 pb-1">
+    <div data-team-list="expanded" className="sidebar-scroll flex min-h-0 flex-col gap-0.5 overflow-y-auto pl-0.5 pb-1" {...teamSizeProps(layout.size, layout.row)}>
       {pinnedTeams.map(renderTeamItem)}
       {showUnpinnedHeader ? (
         <p className="px-2 pb-0.5 pt-2 text-caption text-muted-foreground">Unpinned</p>

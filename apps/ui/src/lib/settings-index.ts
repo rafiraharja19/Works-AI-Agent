@@ -18,6 +18,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "appearance-section": "appearance",
   "code-theme-picker": "appearance",
   "sidebar-section": "sidebar",
+  "team-size-page": "sidebar",
   "notifications-section": "notifications",
   "personal-section": "personal",
   "learning-card": "personal",
@@ -90,6 +91,7 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
       for (const label of labels) {
         if (file === "providers-section" && PROVIDER_PAGE_ONLY.has(label)) continue;
         if (file === "activity-insights" && label !== "Activity insights") continue; // kartu halaman rincian, tidak tercapai dari pane
+        if (file === "team-size-page") continue; // sama: halaman rincian, dicari lewat baris "Team and bot size"
         const key = `${paneId}|${label.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -140,7 +142,7 @@ export const SettingsTargetContext = createContext<SettingsEntry | null>(null);
 export function findTarget(root: ParentNode, entry: SettingsEntry): HTMLElement | null {
   if (entry.kind === "pane") return null;
   const want = entry.label.trim().toLowerCase();
-  const selector = entry.kind === "card" ? "h2" : "label";
+  const selector = entry.kind === "card" ? "h2" : "label, [data-row-label]"; // `data-row-label`: baris yang seluruhnya tombol
   for (const el of root.querySelectorAll<HTMLElement>(selector)) {
     if (el.textContent?.trim().toLowerCase() !== want) continue;
     return (entry.kind === "card" ? el.closest("section") : el.parentElement?.parentElement) ?? el;
