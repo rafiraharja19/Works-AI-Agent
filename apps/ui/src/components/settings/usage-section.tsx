@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
+import { useSearch } from "@tanstack/react-router";
 import { ProviderLogo } from "@/components/provider-logo";
+import { ActivityInsightsPage, ActivityInsightsRow } from "@/components/settings/activity-insights";
 import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -296,6 +298,11 @@ function MonthCards() {
 }
 
 export function UsageSection() {
+  const { page } = useSearch({ strict: false }) as { page?: string };
+  return page === "activity" ? <ActivityInsightsPage /> : <UsagePane />;
+}
+
+function UsagePane() {
   const [days, setDays] = useState<"7" | "30" | "90">("7");
   const query = useQuery({ queryKey: ["usage", days], queryFn: () => usageApi.get(Number(days)) });
   const data = query.data;
@@ -383,6 +390,8 @@ export function UsageSection() {
       ) : null}
 
       {developer && data?.compression ? <CompressionCard snapshot={data.compression} days={days} /> : null}
+
+      <ActivityInsightsRow />
 
       {data ? (
         <PaneCard title="Background learning">
