@@ -174,7 +174,7 @@ function Page({ view, error, run, scan, compacting, setCompacting }: PageProps) 
 
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="min-w-0 flex-1 text-headline font-semibold">Files and folders</h2>
-        <Select value={filter} onValueChange={(value) => setFilter(value as Filter)} options={FILTERS} aria-label="Show" className={PANE_SELECT} />
+        <Select value={filter} onValueChange={(value) => setFilter(value as Filter)} options={FILTERS} aria-label="Show" className={`${PANE_SELECT} w-auto`} />
         <Button variant="secondary" disabled={locked || !leaves.some((leaf) => leaf.status === "safe")} onClick={() => select(new Set([...selected, ...leaves.filter((leaf) => leaf.status === "safe").map((leaf) => leaf.id)]))}>
           Select safe items
         </Button>
