@@ -9,15 +9,18 @@
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import logging
 import os
 import re
 import tempfile
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 import yaml
+from fastapi import HTTPException
 
 import artifacts
 import run_context
@@ -31,7 +34,8 @@ import tool_runtime
 import work_mode
 from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
-from store import audit
+from agent_context.loader import render
+from store import audit, db
 
 logger = logging.getLogger(__name__)
 
@@ -187,6 +191,16 @@ def _note_artifact_source(skill: str, row: Optional[dict[str, Any]]) -> None:
         logger.warning("penanda source artifact gagal untuk %s", skill)
 
 
+def load_result(skill: str, file: Optional[str] = None, *, count: bool = True) -> dict[str, Any]:
+    """Isi skill seperti yang diterima model; dipakai ``use_skill`` dan skill pilihan pemilik (``prepare_chosen``)."""
+    result = skills_store.load(skill, file, count=count)
+    if not file and result.get("skill_dir"):  # skrip yang bisa dijalankan sandbox lewat run_skill_script (15.9-d)
+        scripts = skill_sandbox.runnable_scripts(Path(result["skill_dir"]))
+        if scripts:
+            result = {**result, "sandbox_scripts": scripts}
+    return {**result, "approved_by_user": True}
+
+
 def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     import bot_policy
 
@@ -219,14 +233,10 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
                     _audit("use_skill", "read", "blocked", f"{skill}: requirements unmet")
                     names = ", ".join(item["name"] for item in needs["unmet"])
                     return {**_error("requirements_unmet", f"This skill cannot be used on this computer yet: missing {names}. Tell the user what to install or set; do not try to work around it."), "unmet": needs["unmet"]}, None
-            result = skills_store.load(skill, str(file) if file else None)
+            result = load_result(skill, str(file) if file else None)
             _note_artifact_source(skill, row)
             _audit("use_skill", "read", "allowed", f"{skill}" + (f"/{file}" if file else ""))
-            if not file and result.get("skill_dir"):  # skrip yang bisa dijalankan sandbox lewat run_skill_script (15.9-d)
-                scripts = skill_sandbox.runnable_scripts(Path(result["skill_dir"]))
-                if scripts:
-                    result = {**result, "sandbox_scripts": scripts}
-            return {**result, "approved_by_user": True}, None
+            return result, None
         if name == "find_skill":
             query = str(args.get("query") or "").strip()
             if not query:
@@ -376,3 +386,101 @@ def _requests() -> dict[str, Any]:
             for r in rows
         ]
     }
+
+
+# Skill pilihan pemilik di composer (38.1b): divalidasi dan dimuat server untuk SATU pesan. Pilihan ini permintaan pemilik,
+# jadi ``disable-model-invocation`` tidak menghalanginya. Ia tidak memberi izin apa pun: mode, kartu, batas Bot, dan izin
+# skrip skill sama seperti bila model memanggil ``use_skill``. Tinggal di sini supaya lingkaran impor tidak membesar (31e.2).
+MAX_CHOSEN = 5
+CHOSEN_CHANNELS = frozenset({"desktop", "web-remote"})
+
+
+def _refuse_chosen(code: str, status: int, message: str) -> HTTPException:
+    return HTTPException(status_code=status, detail={"code": code, "message": message})
+
+
+def _clean_chosen(values: Optional[Sequence[str]]) -> list[str]:
+    names = [str(value).strip() for value in values or []]
+    if len(names) > MAX_CHOSEN or len(set(names)) != len(names) or not all(names):
+        raise _refuse_chosen("skills_invalid", 422, f"Choose up to {MAX_CHOSEN} different skills.")
+    return names
+
+
+def is_owner_channel() -> bool:
+    return run_context.current().channel in CHOSEN_CHANNELS
+
+
+def _load_chosen(name: str, policy: Any, count: bool) -> dict[str, Any]:
+    row = skills_store.get(name)
+    if row is None or row.get("deleted_at"):
+        raise _refuse_chosen("skill_not_found", 404, f"Skill '{name}' was not found.")
+    if not row["enabled"]:
+        raise _refuse_chosen("skill_disabled", 409, f"Skill '{name}' is turned off.")
+    if policy is not None and not (policy.allows_skill(name) and policy.allows_tool("use_skill")):
+        raise _refuse_chosen("skill_not_allowed", 403, f"Skill '{name}' is not allowed for this Bot.")
+    needs = skills_store.requirements_status(row)
+    missing = skill_requirements.missing_connectors(needs) or ([] if needs["met"] else [item["name"] for item in needs["unmet"]])
+    if missing:
+        raise _refuse_chosen("skill_requirements_unmet", 409, f"Skill '{name}' cannot be used yet. Missing: {', '.join(missing)}.")
+    try:
+        return load_result(name, count=count)
+    except skills_store.SkillError:  # aktif dan ada, jadi yang tersisa hanya isi yang berubah di luar persetujuan
+        raise _refuse_chosen("skill_tampered", 409, f"Skill '{name}' changed outside of an approval. Approve it again or roll back.") from None
+
+
+def prepare_chosen(values: Optional[Sequence[str]], *, conversation: Mapping[str, Any], replay: bool = False, count: bool = True) -> list[dict[str, Any]]:
+    """Periksa semua pilihan lalu muat isinya; galat apa pun menolak seluruh pesan.
+
+    ``replay``: nama berasal dari catatan pesan pemilik (ulangi jawaban, coba lagi otomatis), jadi kanal tidak diperiksa lagi.
+    """
+    import bot_policy
+
+    names = _clean_chosen(values)
+    if not names:
+        return []
+    if not replay and not is_owner_channel():
+        raise _refuse_chosen("skills_owner_only", 403, "Only your own messages can choose skills.")
+    if work_mode.opened_by_others(dataclasses.replace(run_context.current(), conversation_id=conversation.get("id"))):
+        raise _refuse_chosen("skills_others_conversation", 403, "This conversation was started by an email or webhook, so skills cannot be chosen here. Start a new chat.")
+    if not skill_tools_enabled():
+        raise _refuse_chosen("skills_off", 409, "Skills are turned off.")
+    try:
+        policy = bot_policy.resolve_for_conversation(conversation, run_context.current().channel)
+    except bot_policy.BotPolicyError as exc:
+        raise _refuse_chosen(exc.code, exc.status_code, exc.message) from None
+    for name in names:  # semua diperiksa dulu, supaya use_count tidak naik untuk pesan yang ditolak
+        _load_chosen(name, policy, count=False)
+    return [_load_chosen(name, policy, count) for name in names]
+
+
+def recorded_chosen(message: Optional[Mapping[str, Any]]) -> list[str]:
+    """Nama skill yang tercatat pada pesan pengguna (``messages.context_log``)."""
+    log = (message or {}).get("context_log")
+    if isinstance(log, str):
+        try:
+            log = json.loads(log)
+        except ValueError:
+            return []
+    names = log.get("skills") if isinstance(log, dict) else None
+    return [name for name in names if isinstance(name, str)][:MAX_CHOSEN] if isinstance(names, list) else []
+
+
+def chosen_block(chosen: Sequence[Mapping[str, Any]]) -> str:
+    """Bagian prompt: hasil ``use_skill`` apa adanya, dalam bingkai ``rules/lean/chosen-skills.md`` (kedua profil)."""
+    if not chosen:
+        return ""
+    return render("lean/chosen-skills", content="\n\n".join(json.dumps(skill, ensure_ascii=False, default=str) for skill in chosen))
+
+
+def note_chosen(chosen: Sequence[Mapping[str, Any]]) -> None:
+    """Penanda sumber artefak dan audit, seperti ``use_skill``. Dipanggil di dalam konteks giliran."""
+    for skill in chosen:
+        name = skill["name"]
+        _note_artifact_source(name, skills_store.get(name))
+        audit.record("use_skill", "read", "approved", summary=f"{name}: chosen by the owner", actor="user")
+
+
+def check_chosen(values: Sequence[str], conversation_id: Optional[str]) -> list[str]:
+    """Tolak pilihan yang tidak bisa dipakai tanpa memuatnya (goal dan bg, sebelum apa pun dicatat); nama yang sudah dirapikan."""
+    conversation = db.row("SELECT id, team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,)) if conversation_id else None
+    return [skill["name"] for skill in prepare_chosen(values, conversation=conversation or {"id": conversation_id}, count=False)]

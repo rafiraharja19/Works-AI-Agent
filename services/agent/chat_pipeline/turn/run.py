@@ -10,6 +10,7 @@ import run_context
 import side_chat
 import steer_inbox
 import tools_open
+import tools_skills
 import work_mode
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import enabled as capability_repair_enabled, report as capability_repair_report, timeout_seconds as capability_repair_timeout
@@ -78,8 +79,11 @@ async def run(st: TurnState, deps: TurnDeps):
 
 async def _engine(st: TurnState, deps: TurnDeps):
     """Mesin CLI (37.2)."""
+    engine_message = st.message
+    if st.chosen_skills:  # 38.1b: mesin tidak punya use_skill, isinya ikut pesan giliran ini
+        engine_message = f"{tools_skills.chosen_block(st.chosen_skills)}\n\n{st.message}"
     async with aclosing(deps.engine_turn.stream(
-        st.engine_id, st.conversation.get("engine_model"), st.conversation["id"], st.message, st.finalizer, st.engine_usage,
+        st.engine_id, st.conversation.get("engine_model"), st.conversation["id"], engine_message, st.finalizer, st.engine_usage,
     )) as engine_frames:
         async for frame in engine_frames:
             yield _sse(frame)
