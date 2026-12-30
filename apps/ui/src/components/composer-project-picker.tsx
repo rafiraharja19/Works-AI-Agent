@@ -24,7 +24,7 @@ export function ComposerOptionsStrip({ runtimeKey }: { runtimeKey?: string | nul
   const selected = blocked ? null : runtime.pendingWorkFolder;
   return (
     <div data-composer-strip="" className="-mt-7 px-3.5">
-      <div role="group" aria-label="Project" className="flex items-center gap-1 rounded-b-composer border-hairline bg-surface px-2 pb-1.5 pt-8">
+      <div role="group" aria-label="Project" className="composer-tray flex items-center gap-1 rounded-b-composer border-hairline bg-surface px-2 pb-1.5 pt-8">
         <ProjectPicker runtimeKey={key} selected={selected} blocked={blocked} />
         <span className="flex-1" />
         <span className="inline-flex shrink-0 items-center gap-1.5 px-2.5 text-body text-muted-foreground" title="Works runs on this computer">
