@@ -1,6 +1,6 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245) dan 38.1b (#1249) sudah merge. 38.2a (chip di editor) di branch `chip-editor`, menunggu persetujuan gambar pemilik; berikutnya 38.2b lalu 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), dan 38.2a (#1254) sudah merge. 38.2b1 di branch `menu-berikon`: selesai, menunggu CI dan persetujuan gambar. Berikutnya 38.2b2 lalu 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
@@ -46,3 +46,45 @@ Berhenti di batas 3 kali compact. Branch `skill-pilihan`, commit kode `72a71e9b3
 - Radius chip 8 px (`--radius-control`), bukan 7 px mockup: tes token melarang radius piksel mentah.
 - Tinggi chip 20 px (permintaan pemilik 2026-12-30, dari 24 px), ikon 13 px, huruf `--text-body`; banding di `banding-24-vs-20-2x.png`.
 - Bukti: [chip-editor](../design/screenshots/chip-editor/) lewat `apps/desktop/test/38-2a-chip-interaksi.mjs` (119 cek, 0 gagal; terang dan gelap; 1280x800, 720x800, 720x600), termasuk GIF `chip-ketik-hapus.gif`. IME diuji lewat CDP, bukan IME Windows; salin, potong, tempel lewat event sintetis (clipboard pemilik tidak disentuh); seret hanya diuji di Vitest.
+
+## 38.2b1 (menu `/` berikon dan skill sebagai chip)
+
+Branch `menu-berikon` (PR #1261, disetujui pemilik), sudah memuat `origin/main` `72021cd92`. **Sisa:** `ci-ok` hijau, gambar disetujui pemilik, lalu merge oleh koordinator.
+
+**Diperbaiki di sesi 2:**
+- Menu tidak lagi terpotong di New chat: membuka ke atas atau ke bawah menurut ruang, tinggi daftar dibatasi. Judul grup dan footer rata kiri (sebelumnya ikut rata tengah halaman awal).
+- Enter atau Tab saat semua baris redup tidak melakukan apa-apa.
+- Baris 40 px di bawah 768 px dipertahankan (target sentuh); 34 px di atasnya.
+- Skrip 38-2b1: Delete menggantikan Backspace yang salah hitung; menunggu daftar skill sebelum membaca.
+- Skrip 38-1: mengetik dengan tombol sungguhan. `Input.insertText` pertama ke editor yang belum pernah diisi meninggalkan caret di 0; build `main` (38.2a) berperilaku sama, ketukan tombol tidak. Belum diperbaiki di editor (mungkin juga terjadi pada pemilih emoji Windows; belum diuji).
+
+**Kartu ramping (permintaan pemilik 2026-12-30):**
+- Baris 30 px (40 px di bawah 768 px), nama 13 px, deskripsi 12 px, ikon 14 px, daftar paling tinggi 264 px.
+- Lebar paling banyak 640 px, rata kiri dengan composer; composer yang lebih sempit diikuti penuh. Kecuali bila baris project menempel di bawah composer (New chat): menu selebar composer, ke atas maupun ke bawah (permintaan pemilik 2026-12-30).
+- Selama menu membuka ke bawah di New chat, pil saran disembunyikan (`visibility`, tata letak tetap): kartu pendek memotongnya di tengah.
+- Layar awal Bot tidak punya baris project: tetap 640 px, dan kartu pendek masih bisa memotong pil di bawahnya (di luar cakupan permintaan). Diukur: tepi kiri menu 0,8 px di dalam tepi composer (garis hairline composer), di dalam garis 2 px.
+- Keterangan alasan tidak terpotong (diperiksa juga pada jendela 560 px); deskripsi yang terpotong.
+- Banding sebelum dan sesudah: [banding-ramping.png](../design/screenshots/menu-berikon/banding-ramping.png).
+
+**Hasil cek:**
+- Uji mutasi (kode dirusak, tes merah, kode dipulihkan): menu tertutup setelah chip, skill tidak dobel, skill redup, `skills` di chat, `/goal`, `/bg`, antrean menolak pesan ber-skill, draf kembali saat ditolak. Pemulihan draf `/bg` semula tidak tertangkap; tes ditambah, lalu merah saat dirusak. `runGoal`/`runBackground` yang mengembalikan false di konten pane belum punya tes khusus.
+- Electron: 38-1 4 dari 4; 38-2a 115 cek, 0 gagal; 38-2b1 285 cek, 0 gagal (cek ukuran baru merah dulu: 34 gagal; cek lebar New chat dan pil: 18 gagal). Vitest `composer` 164 dari 164; typecheck dan lint 0 galat.
+- Gambar dan GIF: [menu-berikon](../design/screenshots/menu-berikon/).
+
+**Beda dari mockup:**
+- Radius panel 12 px (mockup 14), bayangan dan garis tepi dari design system; baris terpilih `bg-accent-soft`.
+- Grup "Suggestions" (kalimat pembuka) dan "Works" tidak digambar di mockup.
+- Di New chat menu bisa membuka ke bawah (mockup selalu ke atas) dan menutupi pil saran; tepi bilah "Select project" mengintip di celah 8 px.
+- Baris 30 px, 40 px di bawah 768 px (mockup 34). Catatan "Replaces …" belum ada (38.2b2). Alat satuan tidak masuk menu (keputusan pemilik, rencana §5).
+
+**Bentuk yang dikirim:** chip skill `/nama` menjadi `nama` polos di teks; nama dikirim di `skills` (tulis di isi PR).
+
+**Batas yang diketahui (untuk isi PR):**
+- Antrean dan steer hanya menerima teks: pesan ber-skill ditolak di sana dan draf tetap ada.
+- Chip mode atau model meredupkan skill sampai 38.2b2. Skill sebelum perintah awal redup ("Not available before /x").
+- Edit pesan terkirim (`edit_of`) tidak memutar ulang skill; perbaikan diagram setelah muat ulang kehilangan skill.
+- Web remote menampilkan skill, menyembunyikan perintah lain. Menu mati saat menjawab kartu pertanyaan.
+- Grup Works: Add files, Usage, Schedule a task terpasang; "New document" disembunyikan (belum ada fiturnya).
+- Judul "Suggestions" untuk kalimat pembuka tidak ada di mockup.
+
+`node_modules` worktree ini junction ke `D:/Works-AI-Agent/fase-34-19b-tampilan-asli/node_modules`; putus bila worktree itu dihapus.

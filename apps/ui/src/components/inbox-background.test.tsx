@@ -47,17 +47,19 @@ describe("/bg in the composer", () => {
   }
   const type = (editor: HTMLElement, text: string) => {
     editor.textContent = text;
+    window.getSelection()!.selectAllChildren(editor);
+    window.getSelection()!.collapseToEnd(); // caret di ujung, seperti mengetik
     fireEvent.input(editor);
   };
 
   it("offers the command only when the composer can handle it", async () => {
     const withHandler = await setup(async () => undefined);
     type(withHandler.editor, "/");
-    expect(await screen.findByText(/\/bg: run a task in the background/)).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /bg\s*run a task in the background/ })).toBeTruthy();
     cleanup();
     const without = await setup();
     type(without.editor, "/");
-    expect(screen.queryByText(/\/bg: run a task/)).toBeNull();
+    expect(screen.queryByRole("option", { name: /bg\s*run a task/ })).toBeNull();
   });
 
   it("runs the command instead of sending it as a message", async () => {

@@ -13,7 +13,7 @@ import { ALERT_LABELS, ResourceButton, ResourcePopover, useMemoryAlert } from "@
 import { PreviewRecents, PreviewTeams } from "@/components/sidebar-preview-sections";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { SidebarSplitter } from "@/components/sidebar-split";
-import { RECENTS_MIN, splitStyle, TEAMS_MIN } from "@/lib/sidebar-split";
+import { RECENTS_MIN, splitStyle, teamsMin } from "@/lib/sidebar-split";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PopoverAnchor } from "@/components/ui/popover";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -377,7 +377,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, resizable
           key="teams"
           id="teams"
           title="Teams"
-          style={teamsShare === undefined ? undefined : splitStyle(teamsShare, TEAMS_MIN)}
+          style={teamsShare === undefined ? undefined : splitStyle(teamsShare, teamsMin(layout.size, layout.row))}
           open={sections.teams}
           onToggle={toggleSection}
           action={
@@ -422,7 +422,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, resizable
           {blocks.map((block, index) => (
             // Pembatas jadi saudara kedua bagian; key tetap supaya bagian tidak dipasang ulang saat ia muncul.
             <Fragment key={Array.isArray(block) ? block[0] : block}>
-              {split && index === 1 ? <SidebarSplitter share={teamsShare} /> : null}
+              {split && index === 1 ? <SidebarSplitter share={teamsShare} min={teamsMin(layout.size, layout.row)} /> : null}
               {renderBlock(block)}
             </Fragment>
           ))}

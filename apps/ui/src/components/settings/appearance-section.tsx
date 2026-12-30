@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronRight, Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ChatBubble, ChatMarkdown } from "@/components/chat-markdown";
 import { Button } from "@/components/ui/button";
@@ -110,6 +111,7 @@ function AnswersExample() {
 
 /** Pane Appearance (14b.21g): urutan, label, dan deskripsi mengikuti mockup `appearance`; berdiri sendiri agar mudah dipindah ke daftar pane Settings. */
 export function AppearanceSection() {
+  const navigate = useNavigate();
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice);
   const zoom = useUiZoom();
   const [textSize, setSize] = useState<number>(() => getAppearance().textSize);
@@ -431,6 +433,9 @@ export function AppearanceSection() {
               setCardSize(next);
             }}
           />
+        </Row>
+        <Row label="Team and bot size in the sidebar" description="Opens in Settings › Sidebar" onClick={() => void navigate({ to: "/settings", search: { section: "sidebar", page: "size" } })}>
+          <ChevronRight aria-hidden="true" className="icon-sm text-muted-foreground" />
         </Row>
         <Row label="Motion" description="System follows your operating system.">
           <Select

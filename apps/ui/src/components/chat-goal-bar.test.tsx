@@ -121,17 +121,19 @@ describe("/goal in the composer", () => {
   }
   const type = (editor: HTMLElement, text: string) => {
     editor.textContent = text;
+    window.getSelection()!.selectAllChildren(editor);
+    window.getSelection()!.collapseToEnd(); // caret di ujung, seperti mengetik
     fireEvent.input(editor);
   };
 
   it("offers the command only when the composer can handle it", async () => {
     const withHandler = await setup(async () => undefined);
     type(withHandler.editor, "/");
-    expect(await screen.findByText(/\/goal: keep working until a goal is done/)).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /goal\s*keep working until a goal is done/ })).toBeTruthy();
     cleanup();
     const without = await setup();
     type(without.editor, "/");
-    expect(screen.queryByText(/\/goal: keep working/)).toBeNull();
+    expect(screen.queryByRole("option", { name: /goal\s*keep working/ })).toBeNull();
   });
 
   it("runs the command instead of sending it as a message", async () => {

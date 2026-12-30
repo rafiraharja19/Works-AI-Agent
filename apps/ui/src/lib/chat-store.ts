@@ -37,6 +37,7 @@ import { ApiError, apiJson, isRemoteBrowser } from "@/lib/api";
 import { backgroundApi } from "@/lib/bg-command";
 import {
   ChatBusyError,
+  ChatSkillError,
   ChatUploadError,
   ChatWorkFolderError,
   streamChat,
@@ -1969,8 +1970,8 @@ export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>
  */
 function rollbackRejectedUpload(
   run: ChatRun,
-  params: { botMessageId: string; text: string; attachments: ChatAttachment[] },
-  error: ChatUploadError | ChatBusyError | ChatWorkFolderError,
+  params: { botMessageId: string; text: string; draft?: string; attachments: ChatAttachment[] },
+  error: ChatUploadError | ChatBusyError | ChatWorkFolderError | ChatSkillError,
 ) {
   const current = sliceOf(run);
   const request = current.lastRequest;
@@ -1994,7 +1995,7 @@ function rollbackRejectedUpload(
   if (run.revoked) return;
   patchRuntime(run.runtimeKey, {
     attachments: restored,
-    prefill: params.text || null,
+    prefill: (params.draft ?? params.text) || null,
     prefillAppend: false,
     ...(error instanceof ChatBusyError ? { busyError: error.message } : {}),
     ...(error instanceof ChatWorkFolderError ? { workFolderError: error.message } : {}),
@@ -2105,6 +2106,9 @@ async function runStream(params: {
   regenerateOf?: string;
   editOf?: string;
   text: string;
+  skills?: string[];
+  /** Isi kolom sebelum chip skill diubah; dipakai saat server menolak kiriman. */
+  draft?: string;
   userName: string;
   botMessageId: string;
   errorText: string;
@@ -2194,6 +2198,7 @@ async function runStream(params: {
     let folderAccepted = false;
     for await (const frame of streamChat({
       message: params.text,
+      skills: params.skills,
       workFolder,
       conversationId: wasIncognito ? null : initialRec.conversationId,
       incognito: wasIncognito,
@@ -2464,7 +2469,7 @@ async function runStream(params: {
       return true;
     }
     // Sama dengan unggahan ditolak: pesan ditarik dan teks kembali ke composer (juga untuk "Stop lalu langsung kirim").
-    if (err instanceof ChatUploadError || err instanceof ChatBusyError || err instanceof ChatWorkFolderError) {
+    if (err instanceof ChatUploadError || err instanceof ChatBusyError || err instanceof ChatWorkFolderError || err instanceof ChatSkillError) {
       rollbackRejectedUpload(run, params, err);
       // Model pilihan sudah diambil sebelum kirim: kembalikan supaya percobaan berikutnya sama.
       if (err instanceof ChatWorkFolderError && takenModel) patchRuntime(run.runtimeKey, { pendingModel: takenModel });
@@ -2618,6 +2623,8 @@ function describeAttachments(list: ChatAttachment[]): MessageAttachment[] {
 export async function sendChatMessage(options: {
   runtimeKey?: string | null;
   text: string;
+  skills?: string[];
+  draft?: string;
   userName: string;
   localAnswer?: () => { text: string } | null;
   errorText: string;
@@ -2730,11 +2737,15 @@ export async function sendChatMessage(options: {
       prompt: text,
       fileReferences: currentFileReferences,
       attachments: currentAttachments,
+      skills: options.skills,
+      draft: options.draft,
     },
   });
   return runStream({
     runtimeKey: k,
     text,
+    skills: options.skills,
+    draft: options.draft,
     userName: options.userName,
     botMessageId,
     errorText: options.errorText,
@@ -2749,6 +2760,8 @@ async function truncateAndResend(options: {
   runtimeKey?: string | null;
   fromIndex: number;
   text: string;
+  skills?: string[];
+  draft?: string;
   userName: string;
   localAnswer?: () => { text: string } | null;
   errorText: string;
@@ -2846,6 +2859,8 @@ async function truncateAndResend(options: {
     const sent = await sendChatMessage({
       runtimeKey: k,
       text: options.text,
+      skills: options.skills,
+      draft: options.draft,
       userName: options.userName,
       localAnswer: options.localAnswer,
       errorText: options.errorText,
@@ -3179,6 +3194,8 @@ export async function retryChatMessage(options: {
     runtimeKey: k,
     fromIndex: userIndex,
     text: request.prompt,
+    skills: request.skills,
+    draft: request.draft,
     userName: options.userName,
     localAnswer: options.localAnswer ? () => options.localAnswer!(request.prompt) : undefined,
     errorText: options.errorText,
@@ -3233,6 +3250,8 @@ export async function repairDiagramInPlace(options: {
     runtimeKey: k,
     fromIndex: userIndex,
     text: request ? request.prompt : userMessage.text,
+    skills: request?.skills,
+    draft: request?.draft,
     userName: options.userName,
     errorText: options.errorText,
     repairHint: { kind: "diagram", failedCode: options.failedCode, error: options.error },

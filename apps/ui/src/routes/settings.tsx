@@ -1,7 +1,7 @@
 import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, KeyRound, MessageSquare, Monitor, PanelLeft, PanelLeftDashed, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, HardDrive, KeyRound, MessageSquare, Monitor, PanelLeft, PanelLeftDashed, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { SidebarSettingsSection } from "@/components/settings/sidebar-section";
@@ -10,6 +10,7 @@ import { isNewIn, revealInScroller } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
+import { StorageSection } from "@/components/settings/storage-section";
 import { DiagnosticsSection, useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { BrowserSection } from "@/components/settings/browser-section";
@@ -24,6 +25,7 @@ import { TeamSection } from "@/components/settings/team-section";
 import { TeamsTrail } from "@/components/settings/teams-nav";
 import { UsageSection } from "@/components/settings/usage-section";
 import { ActivityTrail } from "@/components/settings/activity-insights";
+import { TeamSizeTrail } from "@/components/settings/team-size-page";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { isRemoteBrowser } from "@/lib/api";
 import { PushCard } from "@/components/settings/push-card";
@@ -72,6 +74,7 @@ const PANES = [
   { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
   { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
   { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
+  { id: "storage", label: "Storage", group: "Devices", icon: HardDrive, component: StorageSection },
   { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true },
   { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
   { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
@@ -85,7 +88,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys"; add?: boolean; team?: string; bot?: string; provider?: string; profile?: string; page?: "activity" } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys"; add?: boolean; team?: string; bot?: string; provider?: string; profile?: string; page?: "activity" | "size" } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -99,6 +102,7 @@ export const Route = createFileRoute("/settings")({
     // Sub-halaman Teams & bots: `team`, lalu `bot` di dalamnya (bot tanpa team diabaikan).
     if (section === "teams" && search.team) return { section, team: String(search.team), ...(search.bot ? { bot: String(search.bot) } : {}) };
     if (section === "usage" && search.page === "activity") return { section, page: "activity" };
+    if (section === "sidebar" && search.page === "size") return { section, page: "size" };
     // Halaman profil Subagents.
     if (section === "subagents" && typeof search.profile === "string" && search.profile) return { section, profile: search.profile };
     // Alamat lama `seg=` (segmen yang sudah dihapus) tetap membuka bagian yang sama.
@@ -388,7 +392,7 @@ function SettingsPage() {
             {/* < md di halaman rincian: hanya induk langsung dan halaman aktif (N-8). */}
             <h1 ref={heading} tabIndex={-1} className={cn("m-0 text-callout font-normal outline-none", sub && "max-md:sr-only")}>Settings</h1>
             <ChevronRight aria-hidden="true" className={cn("icon-sm shrink-0", sub && "max-md:hidden")} />
-            {active.id === "teams" ? <TeamsTrail /> : active.id === "models" && provider ? <ProviderTrail /> : active.id === "subagents" && profile ? <SubagentsTrail /> : active.id === "usage" && subPage ? <ActivityTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
+            {active.id === "teams" ? <TeamsTrail /> : active.id === "models" && provider ? <ProviderTrail /> : active.id === "subagents" && profile ? <SubagentsTrail /> : active.id === "usage" && subPage ? <ActivityTrail /> : active.id === "sidebar" && subPage ? <TeamSizeTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
           </nav>
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">
