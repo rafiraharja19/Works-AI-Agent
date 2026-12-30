@@ -306,7 +306,7 @@ Berkas di `apps/ui/src/assets/logos/` dipakai referensial untuk pemakaian pribad
 
 **Prasyarat rilis publik:** blok lisensi di bawah wajib ikut terdistribusi bersama logo (MIT mensyaratkan pemberitahuan hak cipta dan teks lisensi), dan semua logo wajib ditinjau ulang sesuai catatan "WAJIB TINJAU ULANG" di `apps/ui/src/assets/logos/PROVENANCE.md`. Untuk pemakaian pribadi sekarang belum wajib. Teks diambil dari `gh api repos/<repo>/license` pada 2026-12-09.
 
-### MIT: Orca (stablyai/orca): ikon agen, browser, konektor, klasifikasi galat (`services/agent/cli_engine/claude.py`), dan cincin status "working" (`apps/ui/src/styles.css`, dari `AgentWorkingSpinner.tsx` dan `main.css`)
+### MIT: Orca (stablyai/orca): ikon agen, browser, konektor, dan klasifikasi galat (`services/agent/cli_engine/claude.py`)
 
 https://github.com/stablyai/orca
 

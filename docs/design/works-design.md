@@ -326,7 +326,7 @@ Judul halaman 24/600 dengan deskripsi 14 `--muted` hanya di halaman tingkat pert
 - Tekan: `transform: scale(.98)`.
 - Durasi: 150 ms untuk transform dan opacity, 250 ms untuk buka-tutup tinggi (accordion, panel).
 - Kurva: `cubic-bezier(.2,0,0,1)` (`--ease-standard`).
-- Spinner 14 px, 0,8–1 s linear. Ikon status yang butuh perhatian bersiklus 2,4 s (`--duration-status-attention`), putaran "bekerja" 1 s dalam 12 langkah (`--duration-status-spin`, `steps(12, end)`); hanya `transform` (§9 "Ikon status").
+- Spinner 14 px, 0,8–1 s linear. Ikon status yang butuh perhatian bersiklus 2,4 s (`--duration-status-attention`), geser garis "bekerja" 0,9 s (`--duration-status-working`, linear); hanya `transform` (§9 "Ikon status").
 - `prefers-reduced-motion: reduce` mematikan semua animasi dan transisi.
 
 ## 6. Ikon
@@ -432,13 +432,13 @@ Acuan: [mockup-ikon-status-sidebar.html](mockup-ikon-status-sidebar.html) dan [r
 | Bertanya | `CircleQuestionMark` terisi | `--status-warning-text` | Has a question for you | miring kiri dan kanan |
 | Gagal atau budget habis | `TriangleAlert` terisi | `--status-danger-text` | Failed / Budget limit reached | bergetar mendatar |
 | Belum dibaca | titik 8 px | `--status-info-text` | Unread | titik membesar sekali |
-| Bekerja | cincin Orca (jalur samar 25% + busur atas, 1,75 px; Bot 1,5 px) | `--status-success-text` (lencana avatar: `--status-success`, lebih cerah, juga kontras tinggi) | Working | berputar, 12 langkah per detik |
+| Bekerja | tiga garis tebal membulat (lebar 70%, tebal 17% kotak; [mockup-ikon-working.html](mockup-ikon-working.html) Skenario 3) | `--status-success-text` (lencana avatar: `--status-success`, lebih cerah, juga kontras tinggi) | Working | garis bergeser 21% kiri dan kanan bergantian, siklus 0,9 s |
 | Diam | tanpa ikon | — | — | — |
 
 - Lencana di sudut avatar (38.2j, pemilik 2026-12-29): tanpa latar bulat, kotaknya sebesar gambar ikon (Team dan rail 15 px, Bot 13 px), menonjol 3 px (Team dan rail) atau 4 px (Bot) di kanan dan bawah avatar. Tanda tanya dan tanda seru di dalam ikon tetap sewarna latar baris.
 - Tooltip dan `aria-label` memuat jumlah ("2 need your approval"). Keadaan terbaca dari bentuk, bukan warna saja.
 - Siklus 2,4 s (bergerak ±0,9 s lalu diam), hanya `transform`, berlangsung sampai chat dibuka atau dijawab. Team yang terbuka: ikon Team diam, hanya ikon Bot yang bergerak.
-- `data-motion="reduced"` dan `prefers-reduced-motion`: semua diam; cincin "bekerja" menjadi penuh. Ini juga cara pengguna menghentikan gerak (WCAG 2.2.2).
+- `data-motion="reduced"` dan `prefers-reduced-motion`: semua diam; garis "bekerja" berselang (tengah ke kiri, bawah ke kanan) agar tidak mirip ikon menu. Ini juga cara pengguna menghentikan gerak (WCAG 2.2.2).
 - Judul percakapan tidak memudar atau berkedip. Titik warna tab pilihan pengguna tidak berubah.
 
 ## 10. Teks
@@ -915,3 +915,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-26 | Sidebar kustom: saat ada item tersembunyi, Usage dan Resources masuk menu ⋯ (panel Resources dijangkarkan ke ⋯, titik peringatan memori di ⋯ dan baris menu); tanpa item tersembunyi kaki tetap Settings + Resources. Angka Inbox tetap mengikuti "Show counts" | Keputusan pemilik 2026-12-26; [rencana](rencana-sidebar-kustom.md) SB-14 sampai SB-16 | Satu pintu untuk tombol kaki begitu ⋯ tampil; menutup temuan audit 36.11d F1, F2, F3, F4, F5, F7 |
 | 2026-12-29 | 38.2j: lencana status di sudut avatar Team dan Bot kehilangan latar bulatnya; kotak lencana sebesar gambar ikon | Permintaan pemilik 2026-12-29 | Lebih sedikit menutupi avatar; mengubah 36.0h |
 | 2026-12-30 | 38.2j: ikon "bekerja" menjadi cincin berputar Orca berwarna hijau, tanpa garis tepi pada lencana | Keputusan pemilik 2026-12-30 | Menggantikan `LoaderCircle` abu 36.0h; kode bentuk dan gerak disalin dari Orca (MIT) |
+| 2026-12-30 | 38.2k: ikon "bekerja" menjadi tiga garis tebal bergeser, hijau Works terang dan gelap | Keputusan pemilik 2026-12-30 (Skenario 3); `mockup-ikon-working.html` | Menggantikan cincin Orca 38.2j; kode dan catatan lisensinya dihapus |

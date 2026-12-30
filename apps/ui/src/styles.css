@@ -214,7 +214,7 @@
   --duration-blink: 1000ms;
   --duration-highlight: 1500ms;
   --duration-status-attention: 2400ms;
-  --duration-status-spin: 1000ms;
+  --duration-status-working: 900ms;
   --animate-pulse: pulse var(--duration-pulse) ease-in-out infinite;
 
   /* Skala z-index (14b.6a, 4.8): komponen memakai z-(--z-nama), bukan angka (lint melarang z-<angka>). Urutan: base < raised < rail = sidechat < modal < menu < toast.
@@ -847,9 +847,6 @@ svg.lucide {
 }
 .status-icon--working {
   color: var(--status-success-text);
-  /* Orca `.spinner-layer-bounds`: cincin berputar tidak membuat lapisan sebesar panel. */
-  overflow: clip;
-  overflow-clip-margin: 3px;
 }
 /* Di atas avatar berwarna: hijau cerah (keputusan pemilik), juga pada kontras tinggi. */
 .status-icon--badge-team.status-icon--working,
@@ -872,19 +869,29 @@ svg.lucide {
   border-radius: var(--radius-full);
   background: var(--status-info-text);
 }
-/* Cincin "working" dari Orca (MIT, stablyai/orca): jalur samar 25% + busur atas, 12 langkah per detik. */
-.status-icon__ring {
-  width: 0.8125rem;
-  height: 0.8125rem;
-  border: 1.75px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-top-color: currentColor;
-  border-radius: var(--radius-full);
-  animation: status-spin var(--duration-status-spin) steps(12, end) infinite;
+/* "Working" (38.2k): tiga garis tebal. Geser 21% x lebar 70% = 14,7% kotak, di bawah sisa tepi 15%. */
+.status-icon__bars {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
-.status-icon--badge-bot .status-icon__ring {
-  width: 0.6875rem;
-  height: 0.6875rem;
-  border-width: 1.5px;
+.status-icon__bars > span {
+  position: absolute;
+  top: 12%;
+  left: 15%;
+  width: 70%;
+  height: 17%;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  animation: status-slide var(--duration-status-working) linear infinite;
+}
+.status-icon__bars > span:nth-child(2) {
+  top: 41.5%;
+  animation-delay: calc(var(--duration-status-working) / -2);
+}
+.status-icon__bars > span:nth-child(3) {
+  top: 71%;
+  animation-delay: calc(var(--duration-status-working) / -4);
 }
 .status-icon--approval svg {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
@@ -901,9 +908,17 @@ svg.lucide {
 .status-icon--still:not(.status-icon--working) * {
   animation: none;
 }
-@keyframes status-spin {
-  to {
-    transform: rotate(360deg);
+@keyframes status-slide {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(21%);
+  }
+  75% {
+    transform: translateX(-21%);
   }
 }
 @keyframes status-hop {
@@ -963,15 +978,21 @@ svg.lucide {
 :root[data-motion="reduced"] .status-icon * {
   animation: none;
 }
-:root[data-motion="reduced"] .status-icon__ring {
-  border-color: currentColor;
+:root[data-motion="reduced"] .status-icon__bars > span:nth-child(2) {
+  transform: translateX(-21%);
+}
+:root[data-motion="reduced"] .status-icon__bars > span:nth-child(3) {
+  transform: translateX(21%);
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) .status-icon * {
     animation: none;
   }
-  :root:not([data-motion="full"]) .status-icon__ring {
-    border-color: currentColor;
+  :root:not([data-motion="full"]) .status-icon__bars > span:nth-child(2) {
+    transform: translateX(-21%);
+  }
+  :root:not([data-motion="full"]) .status-icon__bars > span:nth-child(3) {
+    transform: translateX(21%);
   }
 }
 
