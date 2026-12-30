@@ -2,7 +2,7 @@
  * Uji Electron nyata 38.2x (mode jawaban dalam bubble): data SEMENTARA + model palsu lokal. Semua kondisi mockup (Plain/Bubble, terang/gelap),
  * lebar 1280/720, side chat, Settings, aliran dengan tabel (bingkai untuk GIF), bukti mode Plain tidak berubah, dan waktu gambar chat 200 pesan.
  *
- *   node apps/desktop/test/38-2x-jawaban-bubble-interaksi.mjs <frameDir>     (butuh `npm run build` di apps/ui; PARTS=static,settings,side,live,perf)
+ *   node apps/desktop/test/38-2x-jawaban-bubble-interaksi.mjs <frameDir>     (butuh `npm run build` di apps/ui; PARTS=static,settings,side,live,extra,perf)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -22,7 +22,7 @@ const outDir = join(repoRoot, "docs", "design", "screenshots", "jawaban-bubble")
 const frameDir = process.argv[2] ?? mkdtempSync(join(tmpdir(), "works-38-2x-frames-"));
 mkdirSync(outDir, { recursive: true });
 mkdirSync(frameDir, { recursive: true });
-const PARTS = (process.env.PARTS ?? "static,settings,side,live,perf").split(",");
+const PARTS = (process.env.PARTS ?? "static,settings,side,live,extra,perf").split(",");
 
 // --- model palsu: kata kunci di pesan pengguna terakhir memilih perilaku -------------------------------------------------------------------------
 const TABLE = "| Plan | Price | Seats |\n|---|---|---|\n| Starter | 5 | 1 |\n| Team | 20 | 10 |";
@@ -381,6 +381,46 @@ async function livePart() {
   }
 }
 
+/** Fitur yang menumpang pada DOM jawaban, dalam mode Bubble: penanda penjelasan, Contents, catatan kaki, baca nyaring, sunting pesan. */
+async function extraPart() {
+  const byText = (text) => `[...document.querySelectorAll('[data-chat-column] button, [data-chat-column] a')].find((n) => n.textContent.trim().startsWith(${JSON.stringify(text)}))`;
+  const inView = (selector, text) => ev(`[...document.querySelectorAll(${JSON.stringify(selector)})].some((n) => { const r = n.getBoundingClientRect(); return n.textContent.includes(${JSON.stringify(text)}) && r.top >= 0 && r.bottom <= innerHeight; })`);
+  for (const theme of ["light", "dark"]) {
+    await size(1280, 800);
+    await setup(theme, "bubble", `Object.keys(localStorage).filter((k) => k.startsWith("works.workspaceLayout")).forEach((k) => localStorage.removeItem(k)),`);
+
+    await openChat(seed.code);
+    check(`[${theme}] frasa berpenjelasan tetap disorot di dalam bubble`, !!(await waitFor(() => ev("!!CSS.highlights.get('explain-note')?.size && !!document.querySelector('[data-explain-marker]')"), 10_000)));
+    await ev("document.querySelector('[data-explain-marker]')?.click()");
+    check(`[${theme}] penanda penjelasan membuka kartunya`, !!(await waitFor(() => ev("!!document.querySelector('[data-explain-card]')"), 5_000)));
+    await sleep(500);
+    await shot(`penjelasan-bubble-${theme}`, outDir, await chatClip());
+    await key("Escape", { vk: 27 });
+
+    await openChat(seed.mixed);
+    await ev(`${byText("Contents")}?.scrollIntoView({ block: "start" })`);
+    await click(byText("Contents"));
+    await sleep(500);
+    await click(byText("Steps"));
+    await sleep(1200);
+    check(`[${theme}] Contents melompat ke judul di dalam bubble`, await inView("[data-bot-bubble] h2", "Steps"));
+    await ev(`document.querySelector('[data-bot-bubble] sup a')?.scrollIntoView({ block: "center" })`);
+    await sleep(500);
+    await click("document.querySelector('[data-bot-bubble] sup a')");
+    await sleep(1200);
+    check(`[${theme}] catatan kaki melompat ke isinya`, await inView("[data-bot-bubble] li", "A footnote"));
+    check(`[${theme}] tombol Read aloud ada di bawah jawaban, di luar bubble`, await ev(`[...document.querySelectorAll('[data-chat-column] button[aria-label="Read answer aloud"]')].some((b) => !b.closest('.chat-prose'))`), await ev(`JSON.stringify([...document.querySelectorAll('button[aria-label="Read answer aloud"]')].map((b) => [!!b.closest('[data-chat-column]'), !!b.closest('[data-bot-bubble]'), !!b.closest('.chat-prose')]))`));
+
+    await openChat(seed.short); // seed.user berlampiran: sunting dinonaktifkan
+    await click(`document.querySelector('[data-chat-column] button[aria-label="Edit message"]')`);
+    const editing = await waitFor(() => ev(`!!document.querySelector('textarea[aria-label="Edited message text"]')`), 5_000);
+    await sleep(500);
+    check(`[${theme}] mode sunting pesan di luar bubble pengguna (warna tidak ikut berubah)`, !!editing && (await ev(`!document.querySelector('textarea[aria-label="Edited message text"]').closest('[data-user-bubble]')`)));
+    await shot(`sunting-bubble-${theme}`, outDir, await chatClip());
+    await click(byText("Cancel"));
+  }
+}
+
 async function perfPart() {
   await size(1280, 800);
   for (const answers of ["plain", "bubble", "plain", "bubble"]) {
@@ -406,7 +446,7 @@ try {
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }).catch(() => {});
   await waitFor(() => ev("typeof window.works === 'object' && !!window.works.apiBase"), 60_000);
-  const parts = { static: staticPart, settings: settingsPart, side: sidePart, live: livePart, perf: perfPart };
+  const parts = { static: staticPart, settings: settingsPart, side: sidePart, live: livePart, extra: extraPart, perf: perfPart };
   for (const part of PARTS) {
     console.log("\n== " + part + " ==");
     try {
