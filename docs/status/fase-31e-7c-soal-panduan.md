@@ -227,7 +227,7 @@ Yang masih terlewat (contoh): `process` tidak dimuat pada kedua pesan yang teruk
 
 ### Pemakaian dan yang tersisa
 
-- 202 panggilan dari 380; US$0,6169 dari 0,70 (termasuk cadangan panggilan gagal, jadi lebih tinggi dari tagihan nyata).
+- 202 panggilan dari 380; US$0,6169 dari 0,70 (termasuk cadangan panggilan gagal; tidak memasukkan token thinking, jadi bukan biaya sebenarnya pada harga katalog).
 - Kunci id 11, 12, 13 untuk semua lintasan; 14 dan 15 (diizinkan koordinator) hanya untuk dua panggilan 3.1, keduanya 429. Kuota harian free tier 3.1 (500 per kunci) habis di kelima kunci (3.5 juga habis di 11 dan 12); pulih sekitar 15.00 WIB, 2026-12-31. Jeda 5,5 detik, lalu 10 detik sesudah banyak 429.
 - Sisa US$0,083 cukup untuk kira-kira 50 pesan 3.1 tanpa panggilan gagal, bukan 64. Menyelesaikan semuanya butuh batas baru.
 - Belum diukur, 3.1 (64): `GD-R047`, `GD-R058` sampai `GD-R120`.
@@ -246,3 +246,21 @@ Ditulis sebelum panggilan model pertama. Aturan, soal (`score2`, 120 pesan) dan 
 - Ambang model tingkat ini (baris rencana 31e.7): dimuat >= 95%, pesan biasa membuka <= 2%. Dilaporkan juga "tertangani", biaya, token thinking, dan untuk tiap panduan terlewat apakah 3.5 dan 3.1 juga melewatkannya pada pesan yang sama.
 - Lintasan "sebelum" dan sisa pesan 3.1 tidak dijalankan.
 - Satu 429 kuota harian menghentikan lintasan tanpa mencoba kunci lain.
+
+### Hasil `gemini-3.6-flash` (sebagian: 18 dari 120)
+
+Berhenti karena kuota harian free tier: **20 permintaan per proyek per model** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`). Hanya kunci 11 yang dipakai.
+
+| Pesan terukur | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani | Dibuka tanpa perlu | Pesan biasa yang membuka | Token panduan per pesan |
+|---|---|---|---|---|---|
+| 18 dari 120 | 11 dari 12 (1 + 10) = 91,7% | 11 dari 12 (0 ditolak dulu) | 0 | 0 dari 4 | ~235 |
+
+- **Kelulusan belum dinilai.** Ambang 95% pada 72 panduan set penuh berarti paling banyak 3 terlewat; baru 1. Pesan biasa baru 4.
+- Di luar hitungan karena tidak ditawarkan di lingkungan uji: `execute_code`, `vault` (1 pesan masing-masing).
+- Terlewat: `function-plot` pada `GD-R042`. **Juga terlewat di 3.5 dan 3.1** pada pesan yang sama. Kesalahan yang sama di tiga model menunjuk ke instruksi, bukan ke kemampuan model; ini satu pesan saja.
+- Pesan yang sama, 18 pesan: 3.6 memuat 11 dari 12, 3.5 memuat 6 dari 12 (`skill`, `session_search`, `recipe`, `steps`, `kpi` dimuat 3.6 tetapi tidak 3.5). Pada 9 pesan yang terukur di ketiga model: 3.6 7 dari 8, 3.5 5 dari 8, 3.1 6 dari 8.
+- Sampel ini terlalu kecil untuk memutuskan dugaan "model lite lemah", dan tidak mengatakan apa pun tentang model teratas atau agen eksternal.
+- Pemakaian: 20 panggilan dari 150 (18 terukur, 1 galat 503, 1 galat 429). Token: 93.497 masuk, 2.240 jawaban, 8.767 thinking (rata-rata 487, paling banyak 2.032; setelan thinking bawaan Works).
+- Biaya pada harga katalog (US$0,75 / US$3,75 per juta): sekitar US$0,11 dari pemakaian nyata; yang dihitung ke batas US$2,16 adalah US$0,1835 (termasuk cadangan dua panggilan gagal). Kunci free tier.
+- **Sisa 102 pesan:** urutan beku di atas mulai `R032` sampai akhir. Dengan 20 permintaan per hari perlu sedikitnya 6 hari (kuota pulih sekitar 15.00 WIB). Dengan kunci berbayar, perkiraan sisanya sekitar US$0,63.
+- Melanjutkan: dari `services/agent`, `bash C:/Users/user/.works-test/fase-31e-7d-hasil/drive36.sh 11` (folder `sesudah-36/`; pesan terukur dilewati, batas biaya berlanjut).
