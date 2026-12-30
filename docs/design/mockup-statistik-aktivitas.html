@@ -106,7 +106,7 @@ const FEW = {
 const d = state === "few" ? FEW : FULL;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const runs = sum(d.results.slice(1).map((r) => r[1] + r[2] + r[3] + r[4]));
-const failed = sum(d.results.map((r) => r[3])), waiting = sum(d.results.map((r) => r[4]));
+const failed = sum(d.results.slice(1).map((r) => r[3])), waiting = sum(d.results.map((r) => r[4]));
 const blockTotals = BLOCKS.map((_, b) => sum(d.heat.map((row) => row[b])));
 const bad = (n) => (n ? `<span class="bad">${n}</span>` : "0");
 const table = (caption, head, rows) => `<table><caption hidden>${caption}</caption><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
@@ -116,7 +116,7 @@ const periodMenu = `<select aria-label="Period"><option>7 days</option><option s
 const summary = `<dl class="stats">
   <div><dt>Messages you sent</dt><dd>${d.sent}</dd></div>
   <div><dt>Active days</dt><dd>${d.active}<small>of ${d.period}</small></dd></div>
-  <div><dt>Automated runs</dt><dd>${runs}<small>${failed} failed in all</small></dd></div>
+  <div><dt>Automated runs</dt><dd>${runs}<small>${failed ? `${failed} failed` : "None failed"}</small></dd></div>
   <div><dt>Waiting for you now</dt><dd>${waiting}<small>${waiting ? "Open Activity to answer" : "Nothing"}</small></dd></div></dl>`;
 const emptyCard = card("Activity", sec(`<div class="empty">No activity in this period yet. Send a message and it shows up here.</div>`), periodMenu);
 const footer = `<p class="note">Counted on this computer from records Works already keeps. Message text is never read. Run records are kept for 90 days. Incognito and side chats are not counted.</p>`;

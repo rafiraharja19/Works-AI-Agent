@@ -32,6 +32,8 @@ Semua: periode 7/30/90 hari lewat menu, angka tertulis di samping atau di dalam 
 
 Pemetaan status: `completed` = Done; `failed`, `budget_exceeded` = Failed; `cancelled`, `interrupted`, `skipped` = Stopped; `running`, `waiting`, `paused` tidak dihitung sebagai hasil. "Waiting now" diambil dari antrean yang sama dengan jendela Activity (`activity.collect`, paling banyak 200 entri), tidak menurut periode; angkanya bisa berbeda dari lencana jendela itu, yang juga menghitung item Bot. Percakapan `scheduler`, `webhook`, `email` tidak dihitung sebagai pesan atau balasan chat. Salinan pesan hasil fork tidak dihitung dua kali (bila percakapan asalnya sudah dihapus, salinannya dihitung sekali).
 
+Baris di bawah "Automated runs" ("N failed", atau "None failed" bila 0) hanya menghitung run otomatis: semua jenis selain balasan chat.
+
 Sengaja tidak dipakai:
 - `agent_tasks`: hanya 7 hari.
 - `usage_calls`: `origin` hanya `chat`, `upkeep`, `look_around`, jadi tidak membedakan jenis kerja. Pemakaian per alat sudah ada di "By tool".

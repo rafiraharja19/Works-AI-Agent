@@ -30,7 +30,7 @@ const formatDay = (day: string) => dayLabel.format(new Date(`${day}T00:00:00Z`))
 const useActivity = (days: string) => useQuery({ queryKey: ["usage", "activity", days], queryFn: () => usageApi.activity(Number(days)) });
 
 const runsOf = (data: ActivityStats) => data.results.filter((row) => row.kind !== "chat").reduce((sum, row) => sum + row.done + row.stopped + row.failed, 0);
-const failedOf = (data: ActivityStats) => data.results.reduce((sum, row) => sum + row.failed, 0);
+const automatedFailedOf = (data: ActivityStats) => data.results.filter((row) => row.kind !== "chat").reduce((sum, row) => sum + row.failed, 0);
 const isEmpty = (data: ActivityStats) => data.messages_sent === 0 && data.waiting_now === 0 && data.results.every((row) => row.done + row.stopped + row.failed === 0);
 
 export function ActivityInsightsRow() {
@@ -238,7 +238,7 @@ export function ActivityInsightsPage() {
               <dl className="grid grid-cols-2 gap-3 px-5 py-3 sm:grid-cols-4">
                 <Stat label="Messages you sent" value={number.format(data.messages_sent)} />
                 <Stat label="Active days" value={number.format(data.active_days)}>{`of ${data.days}`}</Stat>
-                <Stat label="Automated runs" value={number.format(runsOf(data))}>{`${number.format(failedOf(data))} failed in all`}</Stat>
+                <Stat label="Automated runs" value={number.format(runsOf(data))}>{automatedFailedOf(data) ? `${number.format(automatedFailedOf(data))} failed` : "None failed"}</Stat>
                 <Stat label="Waiting for you now" value={number.format(data.waiting_now)}>
                   {data.waiting_now > 0 ? (
                     <Button type="button" variant="secondary" size={24} onClick={openActivity}>
