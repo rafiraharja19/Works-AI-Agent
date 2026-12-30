@@ -45,7 +45,7 @@ describe("Activity insights", () => {
   it("shows numbers, text equivalents, bot states and groups by Team", async () => {
     stubBackend({ "GET /api/usage/activity": DATA });
     renderWithApp(<ActivityInsightsPage />);
-    expect(await screen.findByText("1 failed in all")).toBeTruthy();
+    expect(await screen.findByText("1 failed")).toBeTruthy();
     expect(screen.getByRole("img", { name: /Messages per day\. Highest 7/ })).toBeTruthy();
     expect(within(screen.getByRole("table", { name: "Messages per day" })).getByText("Dec 30")).toBeTruthy();
     const byBot = screen.getByRole("table", { name: "Activity by Bot" });
@@ -56,6 +56,19 @@ describe("Activity insights", () => {
     const byTeam = screen.getByRole("table", { name: "Activity by Team" });
     expect(within(byTeam).getByRole("row", { name: "Study 9 5 1 1" })).toBeTruthy();
     expect(screen.getByText(/Run records are kept for 90 days/)).toBeTruthy();
+  });
+
+  it("counts only automated failures under Automated runs", async () => {
+    const chatFailed = DATA.results.map((row) => (row.kind === "chat" ? { ...row, failed: 6 } : row));
+    stubBackend({ "GET /api/usage/activity": { ...DATA, results: chatFailed } });
+    renderWithApp(<ActivityInsightsPage />);
+    expect(await screen.findByText("1 failed")).toBeTruthy();
+  });
+
+  it("says None failed when no automated run failed", async () => {
+    stubBackend({ "GET /api/usage/activity": { ...DATA, results: results(10, 1).map((row) => ({ ...row, failed: row.kind === "chat" ? 2 : 0 })) } });
+    renderWithApp(<ActivityInsightsPage />);
+    expect(await screen.findByText("None failed")).toBeTruthy();
   });
 
   it("asks for the Activity window from Waiting for you now", async () => {
