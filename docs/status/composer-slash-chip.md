@@ -1,6 +1,6 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: kode, tes, bukti Electron, dan gambar selesai; **menunggu persetujuan gambar pemilik, jangan merge dulu**. Berikutnya 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: kode, tes, bukti Electron, dan gambar selesai; **perubahan satu toast belum selesai diverifikasi (lihat serah terima), jangan merge dulu**. Berikutnya 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
@@ -41,10 +41,22 @@ Sesi 3 dari 3 selesai (tugas `task_515affb9cd3d`). Branch `gabungan-perintah`.
 - Antrean dan "steer" menolak pesan berisi setelan dan skill (hanya teks).
 - Skill yang dimatikan antara dipilih dan dikirim kembali sebagai chip atau teks biasa.
 - `/goal` di New chat meminta pesan pertama dulu.
-- Saat setelan gagal, dua toast bertumpuk; toast penyebab tertutup sampai disorot (perilaku sonner seluruh aplikasi).
 - Daftar model memakai kueri yang sama dengan pemilih model, jadi model penyedia yang dimatikan di tes masih tampil.
 
 `rtk vitest` dari `apps/ui`, `--maxWorkers=2`; hasil JSON di `apps/ui/.vitest/json/output.json`.
+
+### Satu toast (tugas `task_0671fd13ebb7`): serah terima, batas 3 kali compact tercapai
+
+Pemilik menyetujui gambar PR #1269 dengan satu perubahan: langkah yang gagal sesudah ada setelan diterapkan memberi **satu** toast, sebab dulu lalu yang sudah diterapkan: `<sebab> (kode). Already applied: <daftar>. Your message was not sent.` Tanpa yang diterapkan, toast tidak berubah. Pemilih mode, pemilih model, dan menu di luar composer tidak berubah.
+
+**Sudah:** tes ditulis dulu (8 gagal dari 42), kode (`notifyStep` di `chat-pane-content.tsx`, `fail()` di `chat-composer.tsx`), merge `origin/main` (`42b2da038`), build. Vitest composer terfokus 243 lulus, typecheck lulus, lint 0 galat (**ketiganya sebelum merge**). Sesudah merge: Electron `gagal` 20 cek 0 gagal dengan syarat tepat satu toast.
+
+**Sisa:**
+1. `node apps/desktop/test/38-2b2-gabungan-interaksi.mjs tampilan` (gambar 6-galat terang/gelap, 1280x800 dan 720x600), lalu lihat gambarnya.
+2. `... gif <folder-frame-terpisah>`, lalu ffmpeg ke `gabungan-ketik-kirim.gif` (GIF lama memperlihatkan toast bertumpuk).
+3. Ulang Vitest composer, typecheck, lint pada pohon hasil merge; `test_repo_hygiene`.
+4. Isi PR #1269: hapus batas "two toasts stack", perbarui kalimat toast, tabel verifikasi, dan SHA pada URL gambar.
+5. Tunggu `ci-ok` hijau dan CLEAN. Jangan merge.
 
 ## 38.1 (daftar perintah)
 

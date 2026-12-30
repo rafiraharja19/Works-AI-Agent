@@ -403,8 +403,8 @@ async function gagal() {
   };
   const cases = [
     { name: "mode gagal", rule: { verb: "PUT", path: /\/mode$/ }, order: ["PUT mode plan"], applied: null, server: ["manual", null, false] },
-    { name: "model gagal", rule: { verb: "PUT", path: /\/model$/ }, order: ["PUT mode plan", `PUT model ${STRONG}`], applied: "Already applied: Plan mode. Nothing after that was sent.", server: ["plan", null, false] },
-    { name: "goal gagal", rule: { verb: "PUT", path: /\/goal$/ }, order: ["PUT mode plan", `PUT model ${STRONG}`, "PUT goal ship the report pdf-reports"], applied: `Already applied: Plan mode, model ${STRONG}. Nothing after that was sent.`, server: ["plan", STRONG, false] },
+    { name: "model gagal", rule: { verb: "PUT", path: /\/model$/ }, order: ["PUT mode plan", `PUT model ${STRONG}`], applied: "Already applied: Plan mode. Your message was not sent.", server: ["plan", null, false] },
+    { name: "goal gagal", rule: { verb: "PUT", path: /\/goal$/ }, order: ["PUT mode plan", `PUT model ${STRONG}`, "PUT goal ship the report pdf-reports"], applied: `Already applied: Plan mode, model ${STRONG}. Your message was not sent.`, server: ["plan", STRONG, false] },
   ];
   for (const item of cases) {
     const before = await full();
@@ -414,7 +414,7 @@ async function gagal() {
     const back = await restored(before);
     check(`${item.name}: berhenti di langkah itu`, JSON.stringify(order) === JSON.stringify(item.order), JSON.stringify(order));
     check(`${item.name}: isi kolom dan chip kembali`, back.ok, back.detail);
-    check(`${item.name}: toast ${item.applied ? "menyebut yang sudah diterapkan" : "galat"}`, back.s.toasts.length > 0 && (item.applied ? back.s.toasts.some((t) => t.includes(item.applied)) : !back.s.toasts.some((t) => t.includes("Already applied"))), JSON.stringify(back.s.toasts));
+    check(`${item.name}: toast ${item.applied ? "menyebut yang sudah diterapkan" : "galat"}`, back.s.toasts.length === 1 && (item.applied ? back.s.toasts.some((t) => t.includes(item.applied)) : !back.s.toasts.some((t) => t.includes("Already applied"))), JSON.stringify(back.s.toasts));
     const server = [await modeOf(conv), await modelOf(conv), Boolean(await goalOf(conv))];
     check(`${item.name}: keadaan server`, JSON.stringify(server) === JSON.stringify(item.server), JSON.stringify(server));
     await shot(`2-${item.name.replace(" ", "-")}`);
@@ -434,7 +434,7 @@ async function gagal() {
   check("pesan ditolak: mode, model, lalu stream", JSON.stringify(order) === JSON.stringify(["PUT mode plan", `PUT model ${STRONG}`, "POST stream"]), JSON.stringify(order));
   // Skill yang baru dimatikan masih chip atau sudah teks, tergantung daftar skill sudah dimuat ulang; isinya sama.
   check("pesan ditolak: isi kolom dan chip setelan kembali", back.s.value === before.value && JSON.stringify(back.s.chips.slice(0, 2)) === JSON.stringify(before.chips.slice(0, 2)), back.detail);
-  check("pesan ditolak: toast menyebut yang sudah diterapkan", back.s.toasts.some((t) => /meeting-notes/.test(t) && t.includes(`Already applied: Plan mode, model ${STRONG}`)), JSON.stringify(back.s.toasts));
+  check("pesan ditolak: satu toast menyebut yang sudah diterapkan", back.s.toasts.length === 1 && back.s.toasts.some((t) => /meeting-notes/.test(t) && t.includes(`Already applied: Plan mode, model ${STRONG}`)), JSON.stringify(back.s.toasts));
   await shot("2-pesan-ditolak");
   await api("/api/skills/meeting-notes/enabled", { method: "POST", body: JSON.stringify({ enabled: true }) });
 
@@ -449,7 +449,7 @@ async function gagal() {
   back = await restored(draft);
   check("New chat, mode gagal: tidak ada pesan", JSON.stringify(order) === '["PUT work-mode plan"]', JSON.stringify(order));
   check("New chat, mode gagal: isi kolom kembali", back.ok, back.detail);
-  check("New chat, mode gagal: toast", back.s.toasts.some((t) => t.includes("Could not change the mode. Your message was not sent.")), JSON.stringify(back.s.toasts));
+  check("New chat, mode gagal: satu toast", back.s.toasts.length === 1 && back.s.toasts.some((t) => t.includes("Could not change the mode. Your message was not sent.")), JSON.stringify(back.s.toasts));
   await shot("2-newchat-mode-gagal");
 
   // New chat: model tidak dikenal dan /goal tanpa percakapan.
@@ -461,7 +461,7 @@ async function gagal() {
   const unknown = await state();
   order = await send();
   back = await restored(unknown);
-  check("New chat, model tidak dikenal: tidak ada pesan, kolom kembali", order.length === 0 && back.ok && back.s.toasts.some((t) => t.includes("That model is not available.")), JSON.stringify([order, back.detail, back.s.toasts]));
+  check("New chat, model tidak dikenal: tidak ada pesan, kolom kembali", order.length === 0 && back.ok && back.s.toasts.length === 1 && back.s.toasts.some((t) => t.includes("That model is not available.")), JSON.stringify([order, back.detail, back.s.toasts]));
   await openChat();
   await settingsChips();
   await typeKeys("/goal ");
@@ -469,7 +469,7 @@ async function gagal() {
   const goalDraft = await state();
   order = await send();
   back = await restored(goalDraft);
-  check("New chat, /goal: diminta kirim pesan dulu, kolom kembali", order.length === 0 && back.ok && back.s.toasts.some((t) => t.includes("Send a first message, then set the goal.")) && back.s.toasts.some((t) => t.includes("Already applied: Plan mode")), JSON.stringify([order, back.detail, back.s.toasts]));
+  check("New chat, /goal: diminta kirim pesan dulu, kolom kembali", order.length === 0 && back.ok && back.s.toasts.length === 1 && back.s.toasts.some((t) => t.includes("Send a first message, then set the goal. Already applied: Plan mode")), JSON.stringify([order, back.detail, back.s.toasts]));
   await shot("2-newchat-goal");
 }
 
@@ -545,7 +545,7 @@ async function tampilan() {
       await send();
       rejects = [];
       const s = await state();
-      check(`${tag}: pesan galat tampil, layar tidak meluber`, s.toasts.some((t) => t.includes("Already applied")) && s.overflow <= 0, JSON.stringify([s.toasts, s.overflow]));
+      check(`${tag}: pesan galat tampil, layar tidak meluber`, s.toasts.length === 1 && s.toasts[0].includes("Already applied") && s.overflow <= 0, JSON.stringify([s.toasts, s.overflow]));
       await shot(`${tag}-6-galat`);
       await clearComposer();
     }
