@@ -127,22 +127,22 @@ describe("posisi menu", () => {
     return { list, panel: list.parentElement! };
   };
 
-  it("di atas komposer bila muat, tinggi daftar paling banyak 300 px", async () => {
+  it("di atas komposer bila muat, tinggi daftar paling banyak 264 px", async () => {
     const { list, panel } = await openAt(600);
     expect(panel.dataset.side).toBe("top");
-    expect(list.style.maxHeight).toBe("300px");
+    expect(list.style.maxHeight).toBe("264px");
   });
 
   it("ke bawah bila ruang di bawah lebih besar", async () => {
     const { list, panel } = await openAt(150);
     expect(panel.dataset.side).toBe("bottom");
-    expect(list.style.maxHeight).toBe("300px");
+    expect(list.style.maxHeight).toBe("264px");
   });
 
   it("tinggi daftar dibatasi ruang yang ada", async () => {
     const { list, panel } = await openAt(400);
     expect(panel.dataset.side).toBe("top");
-    expect(list.style.maxHeight).toBe("300px");
+    expect(list.style.maxHeight).toBe("264px");
     cleanup();
     vi.restoreAllMocks();
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 420 });

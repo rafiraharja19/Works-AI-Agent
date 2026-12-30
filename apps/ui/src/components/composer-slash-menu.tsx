@@ -3,7 +3,10 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { MENU_GROUPS, type MenuItem } from "@/lib/composer-commands";
 import { cn } from "@/lib/utils";
 
-/** Menu `/` (38.2b1): baris 34 px berikon, berkelompok bila belum mencari, yang tidak bisa dipilih redup dengan alasannya. */
+/** Menu `/` (38.2b1): baris 30 px berikon, berkelompok bila belum mencari, yang tidak bisa dipilih redup dengan alasannya. */
+/** Tinggi daftar paling banyak; sama dengan `maxHeight` yang dipasang di bawah. */
+const LIST_MAX = 264;
+
 export function ComposerSlashMenu({
   id,
   items,
@@ -37,9 +40,9 @@ export function ComposerSlashMenu({
       const chrome = panel.offsetHeight - list.offsetHeight; // kaki menu dan garis tepi
       const above = anchor.top - top - 8; // 8 = jarak ke komposer (mb-2/mt-2)
       const below = bottom - anchor.bottom - 8;
-      const side = above >= 300 + chrome || above >= below ? "top" : "bottom";
+      const side = above >= LIST_MAX + chrome || above >= below ? "top" : "bottom";
       panel.dataset.side = side;
-      list.style.maxHeight = `${Math.max(0, Math.min(300, (side === "top" ? above : below) - chrome))}px`;
+      list.style.maxHeight = `${Math.max(0, Math.min(LIST_MAX, (side === "top" ? above : below) - chrome))}px`;
     };
     place();
     window.addEventListener("resize", place);
@@ -64,29 +67,29 @@ export function ComposerSlashMenu({
         onMouseEnter={() => (disabled ? undefined : onHover(index))}
         onClick={() => onSelect(item)}
         className={cn(
-          "flex h-8.5 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-body",
+          "flex h-7.5 w-full shrink-0 items-center gap-2 rounded-lg px-2 text-left text-callout",
           index === active ? "bg-accent-soft" : null,
           disabled ? "cursor-default text-muted-foreground" : "text-foreground",
         )}
       >
-        <command.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <command.icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
         <b className="max-w-1/2 shrink-0 truncate font-semibold">{command.group === "works" ? command.name : command.name.replace(/^\//, "")}</b>
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">{command.description}</span>
-        {disabled ? <span className="shrink-0 rounded-md border-hairline px-1.5 text-caption text-muted-foreground">{disabled}</span> : null}
+        <span className="min-w-0 flex-1 truncate text-footnote text-muted-foreground">{command.description}</span>
+        {disabled ? <span className="shrink-0 whitespace-nowrap rounded-md border-hairline px-1.5 text-caption text-muted-foreground">{disabled}</span> : null}
       </UnstyledButton>
     );
   };
 
   return (
-    <div ref={panelRef} className="absolute left-0 w-full text-left data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
-      <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex flex-col overflow-y-auto p-1.5">
+    <div ref={panelRef} className="absolute left-0 w-full max-w-160 text-left data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
+      <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex flex-col overflow-y-auto p-1">
         {grouped
           ? MENU_GROUPS.map(([group, label]) => {
               const rows = items.flatMap((item, index) => (item.command.group === group ? [row(item, index)] : []));
               if (!rows.length) return null;
               return (
                 <div key={group} role="group" aria-labelledby={`${id}-${group}`} className="flex shrink-0 flex-col">
-                  <div id={`${id}-${group}`} role="presentation" className="px-2.5 pb-1 pt-2 text-caption font-semibold text-muted-foreground">
+                  <div id={`${id}-${group}`} role="presentation" className="px-2 pb-0.5 pt-1.5 text-caption font-semibold text-muted-foreground">
                     {label}
                   </div>
                   {rows}
@@ -96,9 +99,9 @@ export function ComposerSlashMenu({
           : items.map(row)}
       </div>
       {items.length === 0 ? (
-        <p role="status" className="px-4 pb-4 pt-3 text-center text-body text-muted-foreground">No command matches</p>
+        <p role="status" className="px-3 py-3 text-center text-callout text-muted-foreground">No command matches</p>
       ) : (
-        <p aria-hidden className="border-t border-border px-3.5 py-1.5 text-caption text-muted-foreground">Type to filter · ↑↓ to move · Enter to choose · Esc to close</p>
+        <p aria-hidden className="border-t border-border px-3 py-1 text-caption text-muted-foreground">Type to filter · ↑↓ to move · Enter to choose · Esc to close</p>
       )}
     </div>
   );

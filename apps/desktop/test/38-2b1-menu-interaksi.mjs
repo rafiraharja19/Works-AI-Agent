@@ -204,6 +204,12 @@ const state = () => ev(`(() => {
     scrollable: list ? list.scrollHeight > list.clientHeight : false,
     panel: rect && { top: Math.round(rect.top), bottom: Math.round(rect.bottom), left: Math.round(rect.left), right: Math.round(rect.right), clipTop: Math.round(clipTop), topHit: Boolean(panel && hit && panel.contains(hit)) },
     empty: panel?.querySelector('[role="status"]')?.textContent ?? null,
+    fonts: options[0] ? [...options[0].querySelectorAll(":scope > b, :scope > b + span")].map((e) => getComputedStyle(e).fontSize) : [],
+    iconWidth: options[0]?.querySelector("svg") ? Math.round(options[0].querySelector("svg").getBoundingClientRect().width) : null,
+    shell: (() => { const r = document.querySelector(".composer-shell")?.getBoundingClientRect(); return r && { left: r.left, width: r.width }; })(),
+    box: rect && { left: rect.left, width: rect.width },
+    // Alasan redup harus utuh: satu baris, tidak terpotong, tidak keluar baris.
+    cutReasons: options.filter((o) => o.getAttribute("aria-disabled") === "true").filter((o) => { const e = o.lastElementChild; const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth || r.right > o.getBoundingClientRect().right + 0.5 || r.height > 20; }).length,
     aligns: list ? [...list.querySelectorAll('[role="group"] > [role="presentation"]')].map((e) => getComputedStyle(e).textAlign) : [],
     inner: { w: innerWidth, h: innerHeight },
     theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor,
@@ -217,6 +223,8 @@ const api = (path, init) => ev(`(async () => {
   return { status: r.status, body: await r.json().catch(() => null) };
 })()`);
 
+// Lebar menu = lebar composer, paling banyak 640 px, rata kiri (selisih 1 px = garis tepi composer).
+const slim = (s) => s.box && s.shell && Math.abs(s.box.width - Math.min(640, s.shell.width)) <= 2 && Math.abs(s.box.left - s.shell.left) <= 1;
 const menuFits = (s) => s.panel && s.panel.top >= s.panel.clipTop && s.panel.left >= 0 && s.panel.right <= s.inner.w && s.panel.bottom <= s.inner.h && s.panel.topHit && s.overflow <= 0;
 
 async function openMenuShots(tag, where) {
@@ -225,8 +233,11 @@ async function openMenuShots(tag, where) {
   await waitFor(async () => (await state()).groups.includes("Skills")); // daftar skill baru diambil saat `/` pertama
   let s = await state();
   check(`${tag} ${where}: menu terbuka berkelompok`, s.menu && s.groups.includes("Commands") && s.groups.includes("Works") && s.groups.includes("Skills") && s.groups.includes("Plugins"), JSON.stringify(s.groups));
-  const row = s.inner.w < 768 ? 40 : 34; // layar sempit: target sentuh 40 px (styles.css)
-  check(`${tag} ${where}: baris ${row} px berikon, daftar paling tinggi 300 px dan bergulir`, s.rowHeight === row && s.icons === s.names.length && s.listHeight <= 300 && s.scrollable, JSON.stringify([s.rowHeight, s.icons, s.names.length, s.listHeight, s.scrollable]));
+  const row = s.inner.w < 768 ? 40 : 30; // layar sempit: target sentuh 40 px (styles.css)
+  check(`${tag} ${where}: baris ${row} px berikon, daftar paling tinggi 264 px dan bergulir`, s.rowHeight === row && s.icons === s.names.length && s.listHeight <= 264 && s.scrollable, JSON.stringify([s.rowHeight, s.icons, s.names.length, s.listHeight, s.scrollable]));
+  check(`${tag} ${where}: nama 13 px, deskripsi 12 px, ikon 14 px`, s.fonts.join() === "13px,12px" && s.iconWidth === 14, JSON.stringify([s.fonts, s.iconWidth]));
+  check(`${tag} ${where}: lebar maks 640 px, rata kiri dengan composer`, slim(s), JSON.stringify([s.box, s.shell]));
+  console.log(`      menu ${JSON.stringify(s.box)} composer ${JSON.stringify(s.shell)}`);
   check(`${tag} ${where}: judul kelompok rata kiri`, s.aligns.length > 0 && s.aligns.every((a) => a === "left" || a === "start"), JSON.stringify(s.aligns));
   check(`${tag} ${where}: menu utuh di layar`, menuFits(s), JSON.stringify({ panel: s.panel, inner: s.inner, overflow: s.overflow }));
   await shot(`${tag}-${where}-1-menu`);
@@ -268,10 +279,25 @@ async function dimmed(tag, where) {
   await typeKeys("/");
   s = await state();
   check(`${tag} ${where}: skill redup dengan alasannya`, s.menu && s.disabled.length === 3 && s.disabled.every((row) => row.includes("Not available with /learn")) && menuFits(s), JSON.stringify([s.disabled, s.panel]));
+  check(`${tag} ${where}: alasan redup utuh`, s.cutReasons === 0, JSON.stringify([s.cutReasons, s.box]));
   await shot(`${tag}-${where}-5-redup`);
   await ENTER();
   s = await state();
   check(`${tag} ${where}: Enter pada baris redup tidak melakukan apa-apa`, s.chips.length === 1 && s.menu && s.value === "/learn /", JSON.stringify([s.value, s.chips, s.menu]));
+  await clearComposer();
+}
+
+/** Composer lebih sempit dari 640 px: menu selebar composer, alasan redup tetap utuh. */
+async function narrow(tag) {
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 560, height: 700, deviceScaleFactor: 1, mobile: false });
+  await waitForStableBox(page, ".composer-shell");
+  await clearComposer();
+  await typeKeys("/learn ");
+  await typeKeys("/");
+  const s = await state();
+  check(`${tag} 560: menu selebar composer sempit`, slim(s) && s.shell.width < 640, JSON.stringify([s.box, s.shell]));
+  check(`${tag} 560: alasan redup utuh`, s.disabled.length === 3 && s.cutReasons === 0, JSON.stringify([s.disabled, s.cutReasons]));
+  await shot(`${tag}-sempit-560-redup`);
   await clearComposer();
 }
 
@@ -421,6 +447,7 @@ try {
       await chips(tag, "chat");
       await dimmed(tag, "chat");
       if (width === 1280) await sending(tag);
+      if (height === 600) await narrow(tag);
     }
   }
   check("latar terang dan gelap berbeda", backgrounds.light && backgrounds.light !== backgrounds.dark, JSON.stringify(backgrounds));

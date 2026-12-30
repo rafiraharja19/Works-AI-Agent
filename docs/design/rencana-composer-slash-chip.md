@@ -49,7 +49,7 @@ Berkas: `apps/ui/src/components/chat-composer.tsx`, `composer-editor.tsx`, `chat
 ## 4. Menu dan chip
 
 - `/` membuka menu di awal pesan, setelah spasi, atau setelah chip. URL dan path tidak membukanya. Kata pencarian hanya teks antara `/` dan kursor.
-- Kelompok: Commands, Mode & model, Works (CS-6), Skills, Plugins. Baris 34 px (40 px di bawah 768 px, mengikuti aturan target sentuh `[data-chat-page] button`): ikon, nama tebal, deskripsi satu baris. Tinggi daftar maksimal 300 px lalu bergulir. Menu di atas komposer bila muat; bila tidak, di sisi yang ruangnya lebih besar, dengan daftar dibatasi setinggi ruang itu. Hasil kosong: "No command matches".
+- Kelompok: Commands, Mode & model, Works (CS-6), Skills, Plugins. Kartu ramping (permintaan pemilik 2026-12-30): lebar maksimal 640 px, rata kiri dengan composer, selebar composer bila lebih sempit; baris 30 px (40 px di bawah 768 px, mengikuti aturan target sentuh `[data-chat-page] button`): ikon 14 px, nama tebal 13 px, deskripsi satu baris 12 px yang mengalah agar alasan baris redup utuh. Tinggi daftar maksimal 264 px lalu bergulir. Menu di atas komposer bila muat; bila tidak, di sisi yang ruangnya lebih besar, dengan daftar dibatasi setinggi ruang itu. Hasil kosong: "No command matches".
 - `↑` `↓` berpindah dan melewati yang redup, `Enter` atau `Tab` memilih, `Esc` menutup. Bila semua baris redup, `Enter` dan `Tab` tidak melakukan apa-apa.
 - `/model` membuka daftar model di menu yang sama; baris model memakai `ProviderLogo`.
 - Chip: ikon + nama, satu kesatuan, terhapus sekali `Backspace` atau `Delete`, dilewati sekali panah. Mengetik `/goal` + spasi langsung menjadi chip. Teks tersembunyi untuk pembaca layar: "Command: goal".
