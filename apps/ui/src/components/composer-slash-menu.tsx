@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { ProviderLogo } from "@/components/provider-logo";
 import { MENU_GROUPS, type MenuItem } from "@/lib/composer-commands";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ export function ComposerSlashMenu({
   items,
   active,
   grouped,
+  models = false,
   onHover,
   onSelect,
 }: {
@@ -19,6 +21,8 @@ export function ComposerSlashMenu({
   items: MenuItem[];
   active: number;
   grouped: boolean;
+  /** Daftar model (`/model`) di menu yang sama. */
+  models?: boolean;
   onHover: (index: number) => void;
   onSelect: (item: MenuItem) => void;
 }) {
@@ -53,7 +57,8 @@ export function ComposerSlashMenu({
   }, [id, active]);
 
   const row = (item: MenuItem, index: number) => {
-    const { command, disabled } = item;
+    const { command, disabled, replaces } = item;
+    const note = disabled ?? (replaces && `Replaces ${replaces}`);
     return (
       <UnstyledButton
         id={`${id}-option-${index}`}
@@ -72,10 +77,10 @@ export function ComposerSlashMenu({
           disabled ? "cursor-default text-muted-foreground" : "text-foreground",
         )}
       >
-        <command.icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
+        {command.providerId ? <ProviderLogo providerId={command.providerId} className="icon-sm" /> : <command.icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden />}
         <b className="max-w-1/2 shrink-0 truncate font-semibold">{command.group === "works" ? command.name : command.name.replace(/^\//, "")}</b>
         <span className="min-w-0 flex-1 truncate text-footnote text-muted-foreground">{command.description}</span>
-        {disabled ? <span className="shrink-0 whitespace-nowrap rounded-md border-hairline px-1.5 text-caption text-muted-foreground">{disabled}</span> : null}
+        {note ? <span className="max-w-1/2 shrink-0 truncate rounded-md border-hairline px-1.5 text-caption text-muted-foreground">{note}</span> : null}
       </UnstyledButton>
     );
   };
@@ -83,7 +88,7 @@ export function ComposerSlashMenu({
   return (
     // Paling lebar 640 px, kecuali ada baris project di bawah composer (New chat): selebar composer supaya baris itu tertutup.
     <div ref={panelRef} data-slash-menu="" className="absolute left-0 w-full max-w-160 in-[:has(>[data-composer-strip])]:max-w-none text-left data-[side=bottom]:top-full data-[side=bottom]:mt-2 data-[side=top]:bottom-full data-[side=top]:mb-2 overflow-hidden rounded-xl border-hairline bg-surface shadow-popover">
-      <div id={id} role="listbox" aria-label="Type / for quick commands" className="flex flex-col overflow-y-auto p-1">
+      <div id={id} role="listbox" aria-label={models ? "Choose a model" : "Type / for quick commands"} className="flex flex-col overflow-y-auto p-1">
         {grouped
           ? MENU_GROUPS.map(([group, label]) => {
               const rows = items.flatMap((item, index) => (item.command.group === group ? [row(item, index)] : []));
@@ -100,9 +105,9 @@ export function ComposerSlashMenu({
           : items.map(row)}
       </div>
       {items.length === 0 ? (
-        <p role="status" className="px-3 py-3 text-center text-callout text-muted-foreground">No command matches</p>
+        <p role="status" className="px-3 py-3 text-center text-callout text-muted-foreground">{models ? "No model matches" : "No command matches"}</p>
       ) : (
-        <p aria-hidden className="border-t border-border px-3 py-1 text-caption text-muted-foreground">Type to filter · ↑↓ to move · Enter to choose · Esc to close</p>
+        <p aria-hidden className="border-t border-border px-3 py-1 text-caption text-muted-foreground">{models ? "Choose a model" : "Type to filter"} · ↑↓ to move · Enter to choose · Esc to close</p>
       )}
     </div>
   );

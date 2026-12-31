@@ -12,6 +12,19 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
 import { autoWarningSeen, markAutoWarningSeen, MODE_HINT, MODE_LABEL, WORK_MODES, workModeApi, type WorkMode } from "@/lib/work-mode";
 
+/** Peringatan Auto pertama kali (31d), dipakai pemilih mode dan pesan `/auto` di composer (38.2b2). */
+export function AutoModeConfirm(props: { open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => Promise<void> | void }) {
+  return (
+    <ConfirmDialog
+      {...props}
+      title="Turn on Auto mode?"
+      description="In Auto, Works runs safe file and command actions without asking, inside your allowed folders, and keeps a copy so you can roll back. It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. You can stop it at any time."
+      confirmLabel="Turn on Auto"
+      cancelLabel="Cancel"
+    />
+  );
+}
+
 /**
  * Pemilih mode pengerjaan (Fase 18.6; dipindah ke baris kontrol composer di 14b.10a-R): Manual / Plan / Auto / Full access (31d.2, tanpa dialog) per percakapan. Label mode selalu terlihat di tombol, juga saat Auto diwarisi.
  * Percakapan baru (belum ada id) menyimpan pilihan per runtime pane (tidak bocor antar pane). Saat giliran berjalan, mode di-poll agar perubahan oleh kartu Rencana
@@ -138,13 +151,9 @@ export function ChatModePicker({
           {lockAll ? <p className="px-2 py-1 text-caption text-muted-foreground">{lockAll}</p> : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      <ConfirmDialog
+      <AutoModeConfirm
         open={confirmAuto}
         onOpenChange={setConfirmAuto}
-        title="Turn on Auto mode?"
-        description="In Auto, Works runs safe file and command actions without asking, inside your allowed folders, and keeps a copy so you can roll back. It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. You can stop it at any time."
-        confirmLabel="Turn on Auto"
-        cancelLabel="Cancel"
         onConfirm={async () => {
           await markAutoWarningSeen();
           await apply("auto");

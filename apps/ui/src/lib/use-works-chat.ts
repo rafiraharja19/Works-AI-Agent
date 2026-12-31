@@ -73,8 +73,9 @@ export function useWorksChat(options?: {
     return sendChatMessage({
       runtimeKey,
       text: expanded ?? raw,
-      skills: skills?.names,
+      skills: skills?.names.length ? skills.names : undefined,
       draft: skills?.draft,
+      applied: skills?.applied,
       userName,
       errorText: "Sorry, the local AI server is offline.",
       onConversationCreated: options?.onConversationCreated,

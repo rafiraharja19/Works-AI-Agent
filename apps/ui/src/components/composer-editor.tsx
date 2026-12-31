@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import type { ComposerChip } from "@/lib/composer-commands";
+import { ProviderLogo } from "@/components/provider-logo";
 import { splitLinks, type TextSegment } from "@/lib/link-detect";
 import { ensureFavicon, faviconStatus, faviconUrl, faviconsAvailable, subscribeFavicons } from "@/lib/favicon-cache";
 
@@ -32,7 +33,8 @@ export type ComposerEditorHandle = {
   setCaret: (offset: number) => void;
 };
 
-export type ComposerChange = { value: string; caret: number; typedSpace: boolean };
+/** `pasted`: teks ditempel atau dijatuhkan, bukan diketik (38.2b2). */
+export type ComposerChange = { value: string; caret: number; typedSpace: boolean; pasted?: boolean };
 
 type Snapshot = { value: string; caret: number };
 type EditKind = "type" | "edit" | "history";
@@ -40,6 +42,8 @@ type EditKind = "type" | "edit" | "history";
 const LINK_ATTR = "data-composer-link";
 const TRAILING_ATTR = "data-composer-trailing";
 const CHIP_ATTR = "data-composer-chip";
+/** Logo model bisa datang sesudah chip digambar; bedanya memicu gambar ulang. */
+const ICON_ATTR = "data-chip-provider";
 const HISTORY_LIMIT = 100;
 const COALESCE_MS = 1000;
 
@@ -144,7 +148,8 @@ function chipElement(source: string, chip: ComposerChip, icon: Node | null) {
   hidden.textContent = chip.command.group === "skills" ? "Skill: " : "Command: ";
   const name = document.createElement("span");
   name.setAttribute("data-composer-chip-name", "");
-  name.textContent = chip.command.name.slice(1);
+  name.textContent = (chip.label ?? chip.command.name).slice(1);
+  span.setAttribute(ICON_ATTR, chip.providerId ?? "");
   span.append(hidden, name);
   return span;
 }
@@ -162,7 +167,7 @@ function domMatches(root: HTMLElement, segments: Part[], trailing: boolean): boo
   const segmentsMatch = segments.every((segment, index) => {
     const node = nodes[index];
     if ("chip" in segment)
-      return node instanceof HTMLElement && node.getAttribute(CHIP_ATTR) === segment.text;
+      return node instanceof HTMLElement && node.getAttribute(CHIP_ATTR) === segment.text && node.getAttribute(ICON_ATTR) === (segment.chip.providerId ?? "");
     if (!segment.link)
       return node.nodeType === Node.TEXT_NODE && (node as Text).data === segment.text;
     return (
@@ -227,6 +232,8 @@ type ComposerEditorProps = {
   onBlur?: (event: FocusEvent<HTMLDivElement>) => void;
   disabled?: boolean;
   placeholder: string;
+  /** Petunjuk argumen di belakang chip terakhir (digambar CSS). */
+  argPlaceholder?: string;
   /** Tooltip pada link di dalam editor (cara membukanya). */
   linkHint: string;
   /** Chip untuk `value` saat ini, urut posisi dan tidak tumpang tindih. */
@@ -249,6 +256,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       onBlur,
       disabled = false,
       placeholder,
+      argPlaceholder,
       linkHint,
       chips = [],
       className,
@@ -280,10 +288,10 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
     linkHintRef.current = linkHint;
     chipsRef.current = chips;
 
-    const emit = (next: string, caret: number, kind: EditKind, typedSpace = false) => {
+    const emit = (next: string, caret: number, kind: EditKind, typedSpace = false, pasted = false) => {
       pendingCaretRef.current = caret;
       editKindRef.current = kind;
-      onChangeRef.current({ value: next, caret, typedSpace });
+      onChangeRef.current({ value: next, caret, typedSpace, ...(pasted && { pasted }) });
     };
 
     /** Samakan DOM dengan `valueRef` bila strukturnya berbeda, lalu pulihkan caret. */
@@ -342,11 +350,11 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         ? selectionIn(rootRef.current, valueRef.current.length)
         : { start: valueRef.current.length, end: valueRef.current.length };
 
-    const insertText = (text: string) => {
+    const insertText = (text: string, pasted = false) => {
       const { start, end } = currentSelection();
       const current = valueRef.current;
       caretBeforeRef.current = start;
-      emit(current.slice(0, start) + text + current.slice(end), start + text.length, "edit");
+      emit(current.slice(0, start) + text + current.slice(end), start + text.length, "edit", false, pasted);
     };
 
     /** Hapus rentang lewat kode (chip atomik tidak diserahkan ke browser). */
@@ -444,7 +452,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         if (type === "insertFromDrop") {
           event.preventDefault();
           const text = event.dataTransfer?.getData("text/plain");
-          if (text) insertText(text.replace(/\r\n?/g, "\n"));
+          if (text) insertText(text.replace(/\r\n?/g, "\n"), true);
           return;
         }
         if (caretBeforeRef.current === null) caretBeforeRef.current = currentSelection().start;
@@ -489,7 +497,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       if (event.defaultPrevented) return;
       event.preventDefault();
       const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
-      if (text) insertText(text);
+      if (text) insertText(text, true);
     };
 
     const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
@@ -519,7 +527,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
       <span ref={iconRef} hidden>
         {chips.map((chip) => (
           <span key={chip.start}>
-            <chip.command.icon aria-hidden />
+            {chip.providerId ? <ProviderLogo providerId={chip.providerId} /> : <chip.command.icon aria-hidden />}
           </span>
         ))}
       </span>
@@ -527,7 +535,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         ref={rootRef}
         role="textbox"
         aria-multiline="true"
-        aria-placeholder={placeholder}
+        aria-placeholder={argPlaceholder ?? placeholder}
         aria-disabled={disabled || undefined}
         {...aria}
         contentEditable={!disabled}
@@ -536,6 +544,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         spellCheck={false}
         data-composer-input=""
         data-placeholder={placeholder}
+        data-arg-placeholder={argPlaceholder}
         onInput={(event) => {
           const native = event.nativeEvent as InputEvent;
           if (native.isComposing) return;
@@ -560,7 +569,7 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
           if (taken) event.dataTransfer.setData("text/plain", taken.text);
         }}
         className={className}
-        style={style}
+        style={argPlaceholder ? ({ ...style, "--composer-arg": JSON.stringify(argPlaceholder) } as CSSProperties) : style}
       />
       </>
     );

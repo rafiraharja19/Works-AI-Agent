@@ -246,3 +246,58 @@ describe("skill ditolak server (38.2b1)", () => {
     expect(view.result.current.messages.map((m) => m.id)).toEqual(["u1"]);
   });
 });
+
+describe("pesan gagal setelah mode/model diterapkan (38.2b2)", () => {
+  it.each([false, true])("kegagalan sebelum frame pertama menarik pesan dan memulihkan draf (skill=%s)", async (typed) => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const { ChatSkillError } = await import("@/lib/chat-sse");
+    mocks.streamChat.mockImplementation(() => (async function* (): AsyncGenerator<SseFrame> {
+      yield* [];
+      throw typed ? new ChatSkillError("That skill is turned off.") : new Error("Chat stream request failed: 500");
+    })());
+    const store = await import("@/lib/chat-store");
+    const view = renderHook(() => store.useChatStore());
+    await act(async () => {
+      await store.loadConversation("c1");
+    });
+    await act(async () => {
+      await store.sendChatMessage({ text: "look around", draft: "/plan look around", applied: "Plan mode", userName: "U", errorText: "gagal" });
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith(`${typed ? "That skill is turned off." : "Your message was not sent."} Already applied: Plan mode.`);
+    expect(view.result.current.prefill).toBe("/plan look around");
+    expect(view.result.current.messages.map((m) => m.id)).toEqual(["u1"]);
+  });
+});
+
+describe("percakapan Bot gagal dibuat setelah setelan diterapkan (38.2b2)", () => {
+  it("draf kembali dan yang sudah diterapkan disebut", async () => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const store = await import("@/lib/chat-store");
+    const view = renderHook(() => store.useChatStore());
+    await act(async () => {
+      await store.sendChatMessage({ text: "look around", draft: "/plan look around", applied: "Plan mode", userName: "U", errorText: "gagal", ensureConversation: async () => null });
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith("Your message was not sent. Already applied: Plan mode.");
+    expect(view.result.current.prefill).toBe("/plan look around");
+    expect(mocks.streamChat).not.toHaveBeenCalled();
+  });
+});
+
+describe("percakapan Bot: mode gagal disimpan (38.2b2)", () => {
+  it("tidak membuat percakapan dan tidak mengirim; draf kembali", async () => {
+    mocks.findLiveChatTask.mockResolvedValue(null);
+    const store = await import("@/lib/chat-store");
+    const { workModeApi } = await import("@/lib/work-mode");
+    vi.spyOn(workModeApi, "setLastMode").mockRejectedValueOnce(new Error("403"));
+    const view = renderHook(() => store.useChatStore());
+    const ensureConversation = vi.fn(async () => "c-bot");
+    await act(async () => {
+      store.setRuntimePendingMode(store.getActiveRuntimeKey(), "plan");
+      await store.sendChatMessage({ text: "look around", draft: "/plan look around", applied: "Plan mode", userName: "U", errorText: "gagal", ensureConversation });
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith("Could not change the mode. Your message was not sent.");
+    expect(view.result.current.prefill).toBe("/plan look around");
+    expect(ensureConversation).not.toHaveBeenCalled();
+    expect(mocks.streamChat).not.toHaveBeenCalled();
+  });
+});

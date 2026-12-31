@@ -57,6 +57,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useWorkspaceActions } from "@/components/workspace";
 import { prefersReducedMotion } from "@/lib/appearance";
+import { apiJson } from "@/lib/api";
 import { backgroundApi } from "@/lib/bg-command";
 import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
@@ -74,6 +75,8 @@ import {
   renameConversationTitle,
   setChatPrefill,
   getConversationRuntime,
+  setRuntimePendingMode,
+  setRuntimePendingModel,
   settleExpiredQuestion,
   toggleIncognito,
   useConversationRuntime,
@@ -86,9 +89,9 @@ import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { highlightMessage } from "@/lib/highlight-message";
 import { learnFromSource } from "@/lib/learn-command";
 import { marginCardsAllowed, useMarginExplain, visibleChatCount } from "@/lib/margin-explain";
-import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
+import { getConversationModel, resolveModelArg, setConversationModel, type SelectableModel } from "@/lib/model-command";
 import { TWEEN_BASE } from "@/lib/motion";
-import { notify } from "@/lib/notify";
+import { errorCode, notify } from "@/lib/notify";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { budgetApi, type CardRule } from "@/lib/settings-api";
 import { openSideChatMessage, openSideChatTab } from "@/lib/side-chat/open";
@@ -100,6 +103,14 @@ import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { updateWorkspaceTabMeta, type WorkspaceTab } from "@/lib/workspace";
 
 // 5.8b (mockup 5.8a): jendela ≥ 1280 → rail melayang menyisihkan ruang (padding); di bawahnya rail menjadi panel overlay tanpa menggeser kolom.
+/** Satu toast untuk langkah kirim yang gagal: sebab (beserta kodenya) dulu, lalu yang sudah diterapkan. `code: ""` supaya kode tidak ditempel lagi di ujung. */
+function notifyStep(applied: string | undefined, message: string, options?: { cause: unknown }) {
+  const code = applied ? errorCode(options?.cause) : null;
+  const text = applied ? `${message.replace(/\.?$/, code ? ` (${code}).` : ".")} Already applied: ${applied}. Your message was not sent.` : message;
+  if (options) notify.error(text, applied ? { ...options, code: "" } : options);
+  else notify.error(text);
+}
+
 const RAIL_DOCK_QUERY = `(min-width: ${1280}px)`;
 
 /** Posisi gulir per panel chat yang harus dipulihkan setelah Settings ditutup. */
@@ -271,44 +282,57 @@ export function ChatPaneContent({
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
 
   const [slashHint, setSlashHint] = useState<string | null>(null);
-  const runModel = async (arg?: string): Promise<void> => {
+  // `false` = gagal: composer menghentikan urutan kirim dan mengembalikan isi kolom (38.2b2).
+  const runModel = async (arg?: string, applied?: string): Promise<void | boolean> => {
     if (!arg) {
       setSlashHint("Type a model name after /model");
       return;
     }
-    if (incognito || !conversationId) {
-      notify.error("Send a message first. Choosing a model works on a saved conversation, not on incognito chats.");
-      return;
+    if (incognito) {
+      notifyStep(applied, "Send a message first. Choosing a model works on a saved conversation, not on incognito chats.");
+      return false;
     }
     try {
-      const state = await getConversationModel(conversationId);
+      // New chat belum punya percakapan: pilihan disimpan tertunda, seperti pemilih model.
+      const state = conversationId
+        ? await getConversationModel(conversationId)
+        : { model: null, available: (await apiJson<{ selectable?: SelectableModel[] }>("/api/models")).selectable ?? [] };
       const choice = resolveModelArg(arg, state.available);
       if (choice.kind === "unknown") {
-        notify.error("That model is not available. Type /model to see the list.");
-        return;
+        notifyStep(applied, "That model is not available. Type /model to see the list.");
+        return false;
       }
       const next = choice.kind === "auto" ? null : choice.id;
+      if (!conversationId) {
+        setRuntimePendingModel(runtimeKey, next);
+        return;
+      }
       if (next === state.model) return;
       await setConversationModel(conversationId, next);
       await queryClient.invalidateQueries({ queryKey: ["conversation-model", conversationId] });
     } catch (error) {
-      notify.error("Could not change the model.", { cause: error });
+      notifyStep(applied, "Could not change the model.", { cause: error });
+      return false;
     }
   };
-  const runMode = async (next: WorkMode): Promise<void> => {
+  const runMode = async (next: WorkMode): Promise<void | boolean> => {
     try {
       if (incognito) {
         notify.error("Could not change the mode.");
+        return false;
+      }
+      if (!conversationId) {
+        setRuntimePendingMode(runtimeKey, next);
         return;
       }
-      if (conversationId) await workModeApi.set(conversationId, next);
-      else await workModeApi.setLastMode(next);
+      await workModeApi.set(conversationId, next);
       await queryClient.invalidateQueries({ queryKey: ["work-mode"] });
     } catch (error) {
       notify.error("Could not change the mode.", { cause: error });
+      return false;
     }
   };
-  const runLearn = async (source?: string): Promise<void> => {
+  const runLearn = async (source?: string, applied?: string): Promise<void | boolean> => {
     if (!source) {
       setSlashHint("Type a folder or URL after /learn");
       return;
@@ -316,17 +340,18 @@ export function ChatPaneContent({
     try {
       await learnFromSource(source);
     } catch (error) {
-      notify.error(error instanceof Error && error.message ? error.message : "Could not learn from that source.", { cause: error });
+      notifyStep(applied, error instanceof Error && error.message ? error.message : "Could not learn from that source.", { cause: error });
+      return false;
     }
   };
   // `false` = tidak tersimpan: composer mengembalikan teks beserta chip skill.
-  const runGoal = async (command: GoalCommand, skills?: string[]): Promise<void | boolean> => {
+  const runGoal = async (command: GoalCommand, skills?: string[], applied?: string): Promise<void | boolean> => {
     if (command.kind === "status") {
       setSlashHint("Type a goal after /goal");
       return;
     }
     if (incognito || !conversationId) {
-      notify.error("Send a first message, then set the goal.");
+      notifyStep(applied, "Send a first message, then set the goal.");
       return false;
     }
     try {
@@ -337,11 +362,11 @@ export function ChatPaneContent({
       }
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      notify.error(error instanceof Error && error.message ? error.message : "No goal here. Type /goal followed by what you want finished.", { cause: error });
+      notifyStep(applied, error instanceof Error && error.message ? error.message : "No goal here. Type /goal followed by what you want finished.", { cause: error });
       return false;
     }
   };
-  const runBackground = async (instruction?: string, skills?: string[]): Promise<void | boolean> => {
+  const runBackground = async (instruction?: string, skills?: string[], applied?: string): Promise<void | boolean> => {
     if (!instruction) {
       setSlashHint("Type a task after /bg");
       return;
@@ -350,27 +375,30 @@ export function ChatPaneContent({
       await backgroundApi.start(instruction, incognito ? null : conversationId, skills);
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
     } catch (error) {
-      notify.error(error instanceof Error && error.message ? error.message : "Could not start the background task.", { cause: error });
+      notifyStep(applied, error instanceof Error && error.message ? error.message : "Could not start the background task.", { cause: error });
       return false;
     }
   };
-  const runCompact = async (focus?: string): Promise<void> => {
+  const runCompact = async (focus?: string, applied?: string): Promise<void | boolean> => {
     if (pending || activeQuestion) {
       setSlashHint("Wait for this answer to finish before compacting");
-      return;
+      if (applied) notifyStep(applied, "Wait for this answer to finish before compacting");
+      return false;
     }
     if (incognito || !conversationId) {
-      notify.error("Send a message first. Compaction works on a saved conversation, not on incognito chats.");
-      return;
+      notifyStep(applied, "Send a message first. Compaction works on a saved conversation, not on incognito chats.");
+      return false;
     }
     try {
       const result = await compactConversation(conversationId, focus);
       if (!result.compacted) {
-        if (result.reason === "summary_rejected") notify.error("The summary was not saved because it left out a decision. Nothing changed; try again.");
-        else if (result.reason === "summary_disabled") notify.error("Conversation summaries are turned off.");
+        if (result.reason === "summary_rejected") notifyStep(applied, "The summary was not saved because it left out a decision. Nothing changed; try again.");
+        else if (result.reason === "summary_disabled") notifyStep(applied, "Conversation summaries are turned off.");
+        if (result.reason === "summary_rejected" || result.reason === "summary_disabled") return false;
       }
     } catch (error) {
-      notify.error("Could not shorten this conversation's history.", { cause: error });
+      notifyStep(applied, "Could not shorten this conversation's history.", { cause: error });
+      return false;
     }
   };
   const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;

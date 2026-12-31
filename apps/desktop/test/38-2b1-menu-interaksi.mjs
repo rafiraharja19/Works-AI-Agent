@@ -287,12 +287,14 @@ async function dimmed(tag, where) {
   check(`${tag} ${where}: menu tertutup setelah perintah menjadi chip`, !s.menu && s.chips.length === 1, JSON.stringify([s.menu, s.chips]));
   await typeKeys("/");
   s = await state();
-  check(`${tag} ${where}: skill redup dengan alasannya`, s.menu && s.disabled.length === 3 && s.disabled.every((row) => row.includes("Not available with /learn")) && menuFits(s), JSON.stringify([s.disabled, s.panel]));
+  check(`${tag} ${where}: skill redup dengan alasannya`, s.menu && s.disabled.length === 4 && s.disabled.includes("learn / Already added") && s.disabled.filter((row) => row.includes("Not available with /learn")).length === 3 && menuFits(s), JSON.stringify([s.disabled, s.panel]));
   check(`${tag} ${where}: alasan redup utuh`, s.cutReasons === 0, JSON.stringify([s.cutReasons, s.box]));
   await shot(`${tag}-${where}-5-redup`);
+  // 38.2b2: perintah lain ikut tampil (menggantikan /learn), jadi saring sampai hanya baris redup.
+  await typeKeys("pd");
   await ENTER();
   s = await state();
-  check(`${tag} ${where}: Enter pada baris redup tidak melakukan apa-apa`, s.chips.length === 1 && s.menu && s.value === "/learn /", JSON.stringify([s.value, s.chips, s.menu]));
+  check(`${tag} ${where}: Enter pada baris redup tidak melakukan apa-apa`, s.chips.length === 1 && s.menu && s.value === "/learn /pd", JSON.stringify([s.value, s.chips, s.menu]));
   await clearComposer();
 }
 
@@ -321,7 +323,7 @@ async function narrow(tag) {
   await typeKeys("/");
   const s = await state();
   check(`${tag} 560: menu selebar composer sempit`, slim(s) && s.shell.width < 640, JSON.stringify([s.box, s.shell]));
-  check(`${tag} 560: alasan redup utuh`, s.disabled.length === 3 && s.cutReasons === 0, JSON.stringify([s.disabled, s.cutReasons]));
+  check(`${tag} 560: alasan redup utuh`, s.disabled.length === 4 && s.cutReasons === 0, JSON.stringify([s.disabled, s.cutReasons]));
   await shot(`${tag}-sempit-560-redup`);
   await clearComposer();
 }
