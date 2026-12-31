@@ -142,11 +142,10 @@ class RejectionTests(PluginBase):
             with self.subTest(origin):
                 self.refused("plugins_others_conversation", ["notes"], conversation_id=cid)
 
-    def test_incognito_and_external_engine_have_no_plugin_choice(self) -> None:
+    def test_an_external_engine_has_no_plugin_choice(self) -> None:
         self.plugin()
         self.turn(None)
         cid = self.prepared["conversation"]["id"]
-        self.refused("plugins_unavailable_here", ["notes"], incognito="true")
         set_engine(cid, "claude_code", None)
         self.refused("plugins_unavailable_here", ["notes"], conversation_id=cid)
 
@@ -281,6 +280,33 @@ class TurnTests(PluginBase):
         declared = [d.name for tool in resumed[0]["tools"] for d in tool.function_declarations or []]
         self.assertTrue(set(self.tools) <= set(declared), declared)
         self.assertFalse(set(self.other) & set(declared), declared)
+
+
+class IncognitoTests(PluginBase):
+    """Incognito tidak punya ``use_skill``: isi skill plugin ikut prompt seperti skill pilihan; connector masih ditolak."""
+
+    def block(self, name: str) -> str:
+        return tools_skills.chosen_block([tools_skills.load_result(name, count=False)])
+
+    def test_a_plugin_with_skills_only_is_injected_and_saves_nothing(self) -> None:
+        self.plugin()
+        system = self.turn(["notes"], incognito="true")
+        self.assertIn(self.block("note-taker"), system)
+        self.assertNotIn(MARK, system)  # blok itu menyuruh use_skill, yang tidak ada di sini
+        self.assertNotIn("use_skill", self.declared())
+        self.assertEqual(db.scalar("SELECT count(*) FROM messages"), 0)
+        self.assertEqual(db.scalar("SELECT use_count FROM agent_skills WHERE name = 'note-taker'"), 0)
+
+    def test_the_same_skill_chosen_twice_is_injected_once(self) -> None:
+        self.plugin()
+        system = self.turn(["notes"], skills=["note-taker"], incognito="true")
+        self.assertEqual(system.count(self.block("note-taker")), 1)
+        self.assertEqual([s["name"] for s in self.prepared["chosen_skills"]], ["note-taker"])
+
+    def test_a_plugin_with_a_connector_is_refused_whole(self) -> None:
+        self.plugin()
+        self.plugin("srv", skills=("s-skill",), servers=SERVER)
+        self.refused("plugins_unavailable_here", ["notes", "srv"], incognito="true")
 
 
 class SideChatTests(PluginBase):

@@ -794,16 +794,18 @@ def _prepare_chat_stream(
     plugin_names = plugins or recorded_plugins or goal_plugins
     chosen_skills: list = []
     chosen_plugins: list = []
+    injected_skills: list = []
     target = conversation if conversation_id or is_incognito else {"id": None, "team_id": team_id, "bot_id": bot_id}
     if side_chat_mode:  # diperiksa terhadap induk (kebijakan Bot, pembuka percakapan); giliran side chat selalu loop Works, bukan agen eksternal
         target = {**side_parent, "engine_id": None}
     try:
         if plugin_names:  # plugin dulu: skill menaikkan use_count begitu dimuat
-            if is_incognito:  # incognito tidak punya tool skill maupun connector
-                raise HTTPException(status_code=400, detail={"code": "plugins_unavailable_here", "message": "Plugins cannot be chosen in an incognito chat."})
             chosen_plugins = tools_skills.prepare_plugins(plugin_names, conversation=target, replay=not plugins)
+            if is_incognito:
+                injected_skills, chosen_plugins = tools_skills.incognito_plugin_skills(chosen_plugins), []
         if chosen_names:
             chosen_skills = tools_skills.prepare_chosen(chosen_names, conversation=target, replay=not skills)
+        chosen_skills += [skill for skill in injected_skills if skill["name"] not in {item["name"] for item in chosen_skills}]
     except HTTPException:
         if goal_skills or goal_plugins:  # tolak sekali; kiriman berikutnya jalan tanpa pilihan, bukan terkunci sampai /goal clear
             goals.drop_choices(conversation["id"])

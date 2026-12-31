@@ -34,6 +34,7 @@ Bertahap; izin tindakan tidak boleh melonggar. Jangan merge tanpa pemilik.
 
 - **Tahap 1 (PR #1297): side chat, selesai.** Plugin dan skill pilihan berlaku di side chat, diperiksa terhadap percakapan induk; nama dicatat pada pesan pemilik di `side_chats.messages`. Side chat tidak punya menu `/`, coba lagi, atau ulang jawaban, jadi UI belum memakai catatan itu (chip menyusul bila composer side chat mendapat pemilih).
 - **Tahap 2 (branch `plugin-incognito`, PR terpisah): incognito.** Skill dari plugin dimasukkan ke giliran seperti skill pilihan. Connector: telusuri dan tulis apa yang tersimpan di disk, usulkan jalan terkecil lewat `ask` SEBELUM menulis kode connector.
+  - PR pertama (skill): plugin tanpa connector aktif berlaku di incognito. Plugin dengan connector masih ditolak; kodenya menunggu jawaban atas usul penyimpan kartu di memori.
 - **Tahap 3:** agen eksternal, sesudah 37.4b digabung.
 
 ### Lingkungan uji

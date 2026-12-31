@@ -33,10 +33,10 @@ Subset format plugin Claude Code (dari dokumentasi publik; belum diverifikasi ul
 Field `plugins` pada `POST /api/chat/stream`, `PUT .../goal`, dan `POST /api/background` menyebut paling banyak 3 nama plugin (`tools_skills.py`). Belum ada UI pemilihnya (38.2p).
 
 - Diperiksa di server, satu gagal menolak seluruh pesan: terpasang dan disetujui (`plugin_not_found`), folder plugin dan skill-nya sama dengan yang disetujui (`plugin_tampered`; `__pycache__` tidak dihitung), ada skill atau connector yang aktif (`plugin_disabled`), semua komponen aktifnya diizinkan untuk Bot (`plugin_not_allowed`; Bot hanya mengenal connector yang tersambung).
-- Hanya pesan pemilik dari desktop atau web remote (`plugins_owner_only`, `plugins_others_conversation`); tidak di incognito atau chat yang memakai agen eksternal (`plugins_unavailable_here`). Lebih dari 3, ganda, atau kosong: `plugins_invalid`.
+- Hanya pesan pemilik dari desktop atau web remote (`plugins_owner_only`, `plugins_others_conversation`); tidak di chat yang memakai agen eksternal (`plugins_unavailable_here`). Lebih dari 3, ganda, atau kosong: `plugins_invalid`.
 - Efeknya untuk satu giliran: daftar nama skill (dengan deskripsi) dan nama tool connector masuk prompt, dan tool connector itu dideklarasikan walau katalog malas. Skill tetap dimuat lewat `use_skill`; skill yang dimatikan atau `disable-model-invocation` tidak disebut.
 - Side chat: bisa dipakai, juga bila chat induknya memakai agen eksternal (side chat selalu loop Works). Diperiksa terhadap percakapan induk (kebijakan Bot dan pembuka percakapan). Side chat dari chat incognito mengikuti aturan incognito. Composer side chat belum punya menunya.
-- Tidak memberi izin apa pun: Plan, kebijakan Bot, kartu persetujuan, dan pemeriksaan lain tetap berlaku.
+- Incognito (juga side chat-nya): hanya plugin tanpa connector aktif; plugin dengan connector menolak pesan (`plugins_unavailable_here`). Tidak ada `use_skill`, jadi isi skill plugin disuntik ke prompt seperti skill pilihan, tanpa menaikkan `use_count`; audit `use_skill` per skill tetap ditulis.\n- Tidak memberi izin apa pun: Plan, kebijakan Bot, kartu persetujuan, dan pemeriksaan lain tetap berlaku.
 - Nama plugin dicatat di `messages.context_log.plugins` (side chat: pada pesan pemilik di `side_chats.messages`); ulang jawaban dan coba lagi otomatis memeriksanya ulang (side chat tidak punya keduanya).
 
 ## Plugin bawaan repo

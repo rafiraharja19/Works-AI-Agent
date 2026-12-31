@@ -587,6 +587,13 @@ def check_plugins(values: Sequence[str], conversation_id: Optional[str]) -> list
     return [plugin["name"] for plugin in prepare_plugins(values, conversation=_chosen_target(conversation_id))]
 
 
+def incognito_plugin_skills(chosen: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Incognito tidak punya ``use_skill`` maupun connector: isi skill plugin disuntik seperti skill pilihan, tanpa menaikkan ``use_count``."""
+    if any(plugin["connectors"] for plugin in chosen):
+        raise _refuse_chosen("plugins_unavailable_here", 400, "A plugin with a connector cannot be chosen in an incognito chat.")
+    return [load_result(skill["name"], count=False) for plugin in chosen for skill in plugin["skills"]]
+
+
 def plugins_block(chosen: Sequence[Mapping[str, Any]]) -> str:
     """Bagian prompt: nama saja, dalam bingkai ``rules/lean/chosen-plugins.md`` (kedua profil)."""
     return render("lean/chosen-plugins", content=json.dumps(list(chosen), ensure_ascii=False)) if chosen else ""
