@@ -623,7 +623,8 @@ def _check_chat_request(
 def _side_chat_context(
     conversation_id: Optional[str], side_chat_of: Optional[str], side_chat_id: Optional[str],
     side_anchor: Optional[str], side_history: Optional[str], requested_incognito: bool,
-) -> tuple[dict, list, Optional[str]]:
+) -> tuple[dict, list, Optional[str], dict]:
+    """(percakapan giliran, riwayat, id tab, percakapan induk). Yang terakhir dipakai untuk memeriksa pilihan skill dan plugin."""
     # Fase 34.1: verifikasi kepemilikan percakapan induk dan tab side_chats (anti-IDOR).
     tab = None
     if side_chat_id:
@@ -652,10 +653,11 @@ def _side_chat_context(
         )
     side_turns = side_chat.parse_side_history(side_history) if (requested_incognito or tab is None) else side_chat.tab_history(tab)
     client_history = parent_history[-FETCH_TURNS:] + side_turns
+    parent = conversation
     if requested_incognito:
         conversation = {"id": None, "running_summary": None}
         side_chat_id = None
-    return conversation, client_history, side_chat_id
+    return conversation, client_history, side_chat_id, parent
 
 
 def _request_bot_policy(conversation: dict) -> Any:
@@ -716,7 +718,7 @@ def _prepare_chat_stream(
     is_incognito = requested_incognito
     conversation: dict = {"id": None, "running_summary": None}
     if side_chat_mode:
-        conversation, client_history, side_chat_id = _side_chat_context(
+        conversation, client_history, side_chat_id, side_parent = _side_chat_context(
             conversation_id, side_chat_of, side_chat_id, side_anchor, side_history, requested_incognito)
     elif is_incognito:
         client_history = parse_history(history)
@@ -793,14 +795,14 @@ def _prepare_chat_stream(
     chosen_skills: list = []
     chosen_plugins: list = []
     target = conversation if conversation_id or is_incognito else {"id": None, "team_id": team_id, "bot_id": bot_id}
+    if side_chat_mode:  # diperiksa terhadap induk (kebijakan Bot, pembuka percakapan); giliran side chat selalu loop Works, bukan agen eksternal
+        target = {**side_parent, "engine_id": None}
     try:
         if plugin_names:  # plugin dulu: skill menaikkan use_count begitu dimuat
-            if side_chat_mode or is_incognito:  # incognito tidak punya tool skill maupun connector
-                raise HTTPException(status_code=400, detail={"code": "plugins_unavailable_here", "message": "Plugins cannot be chosen in a side chat or an incognito chat."})
+            if is_incognito:  # incognito tidak punya tool skill maupun connector
+                raise HTTPException(status_code=400, detail={"code": "plugins_unavailable_here", "message": "Plugins cannot be chosen in an incognito chat."})
             chosen_plugins = tools_skills.prepare_plugins(plugin_names, conversation=target, replay=not plugins)
         if chosen_names:
-            if side_chat_mode:
-                raise HTTPException(status_code=400, detail={"code": "skills_unavailable_here", "message": "Skills cannot be chosen in a side chat."})
             chosen_skills = tools_skills.prepare_chosen(chosen_names, conversation=target, replay=not skills)
     except HTTPException:
         if goal_skills or goal_plugins:  # tolak sekali; kiriman berikutnya jalan tanpa pilihan, bukan terkunci sampai /goal clear

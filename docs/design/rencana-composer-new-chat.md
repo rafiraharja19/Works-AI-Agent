@@ -59,6 +59,7 @@ Ubah bentuk composer di New chat sesuai gambar acuan, lalu tambahkan pemilih pro
 | Agen eksternal dengan Works MCP | ya | ya, setelah 37.5 | ya |
 | Agen tanpa tool Works | ya | redup | ya, isi skill dikirim bersama pesan |
 | Incognito | redup | ya | ya |
+| Side chat (composernya belum punya menu) | mengikuti chat utama | ya | ya |
 | Web remote | redup | redup | ya |
 | Layar pertama Bot | tanpa baris pilihan; Bot punya folder dan skill sendiri | | |
 

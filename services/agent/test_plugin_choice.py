@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import unittest
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ import goal as goals
 import main
 import mcp_manager
 import plugin_store as ps
+import side_chat
 import skills_store as ss
 import tools_skills
 import work_mode
@@ -140,11 +142,10 @@ class RejectionTests(PluginBase):
             with self.subTest(origin):
                 self.refused("plugins_others_conversation", ["notes"], conversation_id=cid)
 
-    def test_side_chat_incognito_and_external_engine_have_no_plugin_choice(self) -> None:
+    def test_incognito_and_external_engine_have_no_plugin_choice(self) -> None:
         self.plugin()
         self.turn(None)
         cid = self.prepared["conversation"]["id"]
-        self.refused("plugins_unavailable_here", ["notes"], conversation_id=cid, side_chat_of=cid)
         self.refused("plugins_unavailable_here", ["notes"], incognito="true")
         set_engine(cid, "claude_code", None)
         self.refused("plugins_unavailable_here", ["notes"], conversation_id=cid)
@@ -255,7 +256,7 @@ class TurnTests(PluginBase):
             with self.subTest(profile):
                 self.continued(profile)
 
-    def continued(self, profile: str) -> None:
+    def continued(self, profile: str, **where) -> None:
         resumed: list[dict] = []
 
         def paused(**kwargs):
@@ -271,8 +272,8 @@ class TurnTests(PluginBase):
 
         with mock.patch.dict(os.environ, {"AI_CONTEXT_PROFILE": profile, "WORKS_LAZY_TOOLS_THRESHOLD": "1"}):
             with patch_main("generate_agentic_stream", paused):
-                self.turn(["notes"])
-            pending_id = db.scalar("SELECT id FROM pending_tool_calls")
+                self.turn(["notes"], **where)
+            pending_id = db.scalar("SELECT id FROM pending_tool_calls ORDER BY rowid DESC LIMIT 1")
             with patch_main("resume_agentic_stream", resume):
                 response = TestClient(main.app).post("/api/chat/ask-user-response",
                                                      json={"pending_id": pending_id, "answers": [{"question": "Q?", "selected": ["a"]}]})
@@ -280,6 +281,72 @@ class TurnTests(PluginBase):
         declared = [d.name for tool in resumed[0]["tools"] for d in tool.function_declarations or []]
         self.assertTrue(set(self.tools) <= set(declared), declared)
         self.assertFalse(set(self.other) & set(declared), declared)
+
+
+class SideChatTests(PluginBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.plugin(servers=SERVER)
+        self.tools = self.connect("notes-files", "read_note", "write_note")
+        self.other = self.connect("lain", "read_other")
+
+    def parent(self, **scope) -> tuple[str, str]:
+        """Percakapan induk dengan satu tab side chat: (id percakapan, id tab)."""
+        self.turn(None, **scope)
+        cid = self.prepared["conversation"]["id"]
+        answer = db.scalar("SELECT id FROM messages WHERE conversation_id = ? AND role = 'assistant'", (cid,))
+        return cid, side_chat.create_tab(cid, answer, [])["id"]
+
+    def side_messages(self, tab: str) -> list[dict]:
+        return json.loads(db.scalar("SELECT messages FROM side_chats WHERE id = ?", (tab,)))
+
+    def test_a_side_chat_uses_the_plugin_and_records_it_on_its_own_message(self) -> None:
+        cid, tab = self.parent()
+        rows = len(self.user_rows())
+        system = self.turn(["notes"], side_chat_id=tab)
+        self.assertIn(MARK, system)
+        self.assertTrue(set(self.tools) <= set(self.declared()), self.declared())
+        self.assertFalse(set(self.other) & set(system.split()), "connector lain tidak disebut")
+        self.assertIn("use_skill", self.declared())
+        self.assertEqual(len(self.user_rows()), rows, "tidak ada pesan baru di chat utama")
+        user = self.side_messages(tab)[0]
+        self.assertEqual(user["context_log"], {"plugins": ["notes"]})
+        self.assertEqual(tools_skills.recorded_chosen(user, "plugins", tools_skills.MAX_PLUGINS), ["notes"])
+        self.turn(None, side_chat_id=tab)
+        self.assertNotIn(MARK, self.calls[0]["system_instruction"], "pilihan berlaku satu giliran")
+
+    def test_a_refused_choice_leaves_the_side_chat_untouched(self) -> None:
+        cid, tab = self.parent()
+        self.refused("plugin_not_found", ["tidak-ada"], side_chat_id=tab)
+        self.assertEqual(self.side_messages(tab), [])
+
+    def test_the_parent_bot_policy_applies_without_a_conversation_id(self) -> None:
+        bot = self.bot(allowed_skills=["note-taker"])
+        cid, tab = self.parent(**bot)  # server plugin tidak diizinkan untuk Bot ini
+        self.refused("plugin_not_allowed", ["notes"], side_chat_id=tab)
+        self.refused("plugin_not_allowed", ["notes"], side_chat_of=cid)
+
+    def test_a_parent_opened_by_an_email_or_webhook_is_refused(self) -> None:
+        cid, tab = self.parent()
+        db.execute("UPDATE conversations SET origin_channel = 'email' WHERE id = ?", (cid,))
+        self.refused("plugins_others_conversation", ["notes"], side_chat_id=tab)
+        self.refused("plugins_others_conversation", ["notes"], side_chat_of=cid)
+
+    def test_a_parent_on_an_external_agent_still_has_it_in_the_side_chat(self) -> None:
+        cid, tab = self.parent()
+        set_engine(cid, "claude_code", None)
+        self.assertIn(MARK, self.turn(["notes"], side_chat_id=tab))  # side chat selalu memakai loop Works
+        self.refused("plugins_unavailable_here", ["notes"], conversation_id=cid)
+
+    def test_a_side_chat_of_an_incognito_chat_follows_incognito(self) -> None:
+        cid, tab = self.parent()
+        self.refused("plugins_unavailable_here", ["notes"], side_chat_of=cid, incognito="true")
+
+    def test_a_card_continuation_in_a_side_chat_keeps_the_connector_tools(self) -> None:
+        for profile in ("classic", "lean"):
+            with self.subTest(profile):
+                cid, tab = self.parent()
+                TurnTests.continued(self, profile, side_chat_id=tab)
 
 
 class GoalTests(PluginBase):

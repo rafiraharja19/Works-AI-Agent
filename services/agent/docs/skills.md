@@ -95,11 +95,12 @@ Skrip sebuah skill sering butuh kunci API. Pemilik mengisinya di UI (`PUT /api/s
 
 Pemilik boleh memilih maks 5 skill untuk **satu pesan** (field `skills` di chat, goal, dan bg). Server memuat isinya ke giliran itu (blok `chosen_skills`, header di `agent_context/rules/lean/chosen-skills.md`, isi = JSON yang sama dengan hasil `use_skill`), jadi tidak bergantung pada model memanggil tool. Berlaku di `classic` dan `lean`; lanjutan kartu memakai system instruction yang tersimpan. Mesin CLI: blok yang sama ditaruh di depan pesan giliran.
 
-- **Siapa:** hanya pemilik dari desktop atau web remote. Ditolak untuk email, webhook, jadwal, Telegram, WhatsApp, percakapan yang dimulai orang lain, dan side chat.
+- **Siapa:** hanya pemilik dari desktop atau web remote. Ditolak untuk email, webhook, jadwal, Telegram, WhatsApp, percakapan yang dimulai orang lain.
+- **Side chat:** bisa dipilih seperti di chat utama; diperiksa terhadap percakapan induk (Bot dan pembuka percakapan). Side chat dari chat incognito mengikuti aturan incognito. Composer side chat belum punya menunya.
 - **Ditolak sebelum giliran berjalan:** tidak ada/terhapus, nonaktif, `tampered`, prasyarat belum terpenuhi, di luar skill yang boleh dipakai Bot (atau Bot tanpa `use_skill`).
 - **`disable-model-invocation`:** pilihan pemilik diizinkan; `use_skill` dari model tetap ditolak.
 - **Izin:** tidak bertambah. Mode, kartu, batas Bot, dan izin skrip sama seperti `use_skill`.
-- **Dicatat:** nama saja di `messages.context_log.skills` (untuk chip dan ulang jawaban); incognito tidak menyimpan apa pun. Skill goal menunggu di `app_settings` sampai giliran pertama.
+- **Dicatat:** nama saja di `messages.context_log.skills` (untuk chip dan ulang jawaban), di side chat pada pesan pemilik di `side_chats.messages`; incognito tidak menyimpan apa pun. Skill goal menunggu di `app_settings` sampai giliran pertama.
 - **Ukuran:** isi per skill maks 20.000 karakter, jadi lima skill penuh sekitar 100.000 karakter (~25.000 token) untuk pesan itu.
 - **Batas:** giliran `IMAGE_GEN` mengabaikannya (tanpa system prompt); berkas pendukung skill `disable-model-invocation` tidak bisa dibaca model; sesi mesin CLI menyimpan isinya di riwayatnya sendiri.
 
