@@ -40,6 +40,24 @@ class ConversationStoreTests(unittest.TestCase):
         latest = chat_data.latest_conversation()
         self.assertEqual((latest["id"], latest["waiting_kind"]), (ids["approval"], "approval"))
 
+    def test_include_pinned_adds_old_starred_chats_after_the_recent_page(self):
+        # Sisip langsung: pemicu menimpa ``updated_at`` pada setiap UPDATE, jadi urutan ditetapkan saat sisip.
+        ids = [f"c{n}" for n in range(6)]
+        for n, chat_id in enumerate([*ids, "empty"]):
+            at = f"2026-01-01T0{n}:00:00+00:00"
+            db.insert("conversations", {"id": chat_id, "updated_at": at, "pinned": chat_id in ("c0", "c1", "c2", "c5", "empty"), "archived": chat_id == "c2"})
+            if chat_id != "empty":
+                db.execute("INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES (?, ?, 'user', 'hi', ?)", (f"p{n}", chat_id, at))
+        plain = chat_data.list_conversations(limit=2)
+        self.assertEqual([r["id"] for r in plain["conversations"]], [ids[5], ids[4]])
+        full = chat_data.list_conversations(limit=2, include_pinned=True)
+        self.assertEqual([r["id"] for r in full["conversations"]], [ids[5], ids[4], ids[1], ids[0]])
+        self.assertEqual([bool(r.get("beyond_recent")) for r in full["conversations"]], [False, False, True, True])
+        self.assertEqual(full["has_more"], plain["has_more"])
+        # Halaman berikutnya dan daftar arsip tidak berubah.
+        self.assertEqual(len(chat_data.list_conversations(limit=2, offset=2, include_pinned=True)["conversations"]), 2)
+        self.assertEqual([r["id"] for r in chat_data.list_conversations(archived=True, include_pinned=True)["conversations"]], [ids[2]])
+
     def test_get_or_create_creates_then_finds(self) -> None:
         created = conversations.get_or_create_conversation(None)
         self.assertEqual((created["archived"], created["ai_status"]), (False, "idle"))
