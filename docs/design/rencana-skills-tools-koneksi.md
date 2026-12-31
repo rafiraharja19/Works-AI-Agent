@@ -1,6 +1,6 @@
 # Rencana 38.7: satu halaman untuk MCP, API, plugin, skill, dan tool
 
-Status: **draf, menunggu persetujuan pemilik** (2026-12-31). Mockup: [mockup-skills-tools-koneksi.html](mockup-skills-tools-koneksi.html).
+Status: **disetujui pemilik 2026-12-31**, belum dikerjakan. Dikerjakan setelah composer (38.2p) dan sebelum 37.4b. Mockup: [mockup-skills-tools-koneksi.html](mockup-skills-tools-koneksi.html).
 
 ## 1. Tujuan
 
@@ -27,7 +27,7 @@ Pemilik bisa menambah, menemukan, dan mengubah MCP, API, plugin, skill, dan tool
 3. **Tinjau**: satu halaman berisi apa yang akan berjalan, cara masuk, dan izin aksi. Satu tombol: "Approve and connect".
 4. **Rincian**: identitas, tool atau aksi beserta izinnya, sambungan, siapa yang boleh memakai, lalu hapus.
 
-## 4. Keputusan yang diusulkan
+## 4. Keputusan
 
 | # | Keputusan |
 |---|---|
