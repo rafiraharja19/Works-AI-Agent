@@ -1,6 +1,7 @@
 """REST percakapan dan pesan untuk UI (Fase 8-API-1): daftar, buat, ubah, arsip, hapus, pesan, jalur aktif."""
 
 import asyncio
+import json
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -23,7 +24,7 @@ from cli_engine import live_cards
 from cli_engine.registry import registry as engine_registry
 from routers.engines import MODEL_ID
 from run_manager import manager as run_manager
-from store import audit, chat_data
+from store import audit, chat_data, db
 from store import chapters as chapters_store
 
 router = APIRouter()
@@ -440,6 +441,29 @@ async def delete_conversation(conversation_id: str) -> dict:
 async def list_messages(conversation_id: str) -> dict:
     _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
     return {"messages": await asyncio.to_thread(chat_data.list_messages, conversation_id)}
+
+
+@router.get("/api/conversations/{conversation_id}/setting-changes")
+async def setting_changes(conversation_id: str) -> dict:
+    """38.2c: perubahan mode dan model dari audit, hanya ``{kind, value, at}``. Audit yang sudah dipangkas = tidak ada entri."""
+    conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    return {"changes": await asyncio.to_thread(_setting_changes, conversation)}
+
+
+def _setting_changes(conversation: dict) -> list[dict]:
+    rows = db.rows(
+        "SELECT tool, detail, created_at FROM audit_log WHERE tool IN ('conversation:mode', 'conversation:model') "
+        "AND CASE WHEN json_valid(detail) THEN json_extract(detail, '$.conversation_id') END = ? ORDER BY id",
+        (conversation["id"],),
+    )
+    start: dict[str, dict] = {}  # nilai sebelum perubahan pertama tiap jenis, bertanggal percakapan dibuat
+    changes = []
+    for row in rows:
+        kind = row["tool"].split(":")[1]
+        detail = json.loads(row["detail"])
+        start.setdefault(kind, {"kind": kind, "value": detail.get("from"), "at": conversation["created_at"]})
+        changes.append({"kind": kind, "value": detail.get("to"), "at": row["created_at"]})
+    return [*start.values(), *changes]
 
 
 @router.get("/api/conversations/{conversation_id}/active-path")
