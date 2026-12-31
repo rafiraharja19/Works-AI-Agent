@@ -2,6 +2,7 @@
 
 import asyncio
 from typing import Any, Literal, Optional
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -153,6 +154,18 @@ async def list_provider_presets() -> dict:
 async def probe_provider(body: ProbeBody) -> dict:
     """Uji sambungan dan ambil daftar model (22.2-b). Kunci tidak dikembalikan atau dicatat. Tidak ada di daftar putih remote."""
     return await _run(provider_admin.probe, body.kind, body.base_url, secret_name=body.secret_name, api_key=body.api_key)
+
+
+def local_ready(provider: dict[str, Any]) -> bool:
+    """38.8b: penyedia lokal ini sedang berjalan? Dipakai ``GET /api/secrets``."""
+    runtime = local_runtime.RUNTIMES.get(provider["id"])
+    try:
+        port = urlsplit(provider["base_url"]).port
+    except ValueError:
+        port = None
+    if runtime is None or port != runtime.port:
+        return True  # URL lokal buatan sendiri tidak bisa diperiksa: dianggap siap
+    return local_runtime.port_alive(runtime.port, timeout=0.5)
 
 
 @router.get("/api/providers/local/status")
