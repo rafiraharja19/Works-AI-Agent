@@ -96,7 +96,7 @@ const SUGGESTION = "Run the tests again";
 const send = (id: string) => sendChatMessage({ runtimeKey: id, text: "lagi", userName: "A", errorText: "x" });
 
 function backend(ids: string[], extra: Record<string, unknown> = {}) {
-  const handlers: Record<string, unknown> = { "GET /api/ui-settings": { suggest_next_message: true } };
+  const handlers: Record<string, unknown> = { "GET /api/ui-settings/suggest-next-message": { enabled: true } };
   for (const id of ids) {
     handlers[`GET /api/conversations/${id}/mode`] = { mode: "manual", last_mode: "manual", modes: ["manual", "plan", "auto"] };
     handlers[`GET /api/conversations/${id}/model`] = { model: null, available: [] };
@@ -232,14 +232,24 @@ describe("saran pesan di composer (38.2r)", () => {
   });
 
   it("sakelar mati: tidak ada permintaan sama sekali", async () => {
-    const calls = backend(["s10"], { "GET /api/ui-settings": { suggest_next_message: false } });
+    const calls = backend(["s10"], { "GET /api/ui-settings/suggest-next-message": { enabled: false } });
     await finishTurn("s10");
     const { container } = renderWithApp(composer("s10"));
     await screen.findByRole("textbox");
-    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/ui-settings")).toBe(true));
+    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/ui-settings/suggest-next-message")).toBe(true));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(asked(calls)).toHaveLength(0);
     expect(ghost(container)).toBeNull();
+  });
+
+  it("sakelar tidak terbaca (mis. galat): tidak meminta saran", async () => {
+    const calls = backend(["s18"], { "GET /api/ui-settings/suggest-next-message": () => new Response("{}", { status: 403 }) });
+    await finishTurn("s18");
+    renderWithApp(composer("s18"));
+    await screen.findByRole("textbox");
+    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/ui-settings/suggest-next-message")).toBe(true));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(asked(calls)).toHaveLength(0);
   });
 
   it("chat tidak terlihat: permintaan menunggu sampai dokumen terlihat", async () => {

@@ -50,6 +50,7 @@ class Case(unittest.TestCase):
         provider_router.upsert_provider("local", "openai_compat", "Local", "http://127.0.0.1:11434/v1", None)
         for model, provider in (("cloud-light", "cloud"), ("cloud-main", "cloud"), ("local-main", "local")):
             provider_router.upsert_model(model, provider)
+        app_settings.update_ui_settings({"suggest_next_message": True})  # bawaan mati (SP-1)
         self.light("cloud-light")
         self.model = Model()
         patcher = mock.patch.object(next_prompt, "_default_generate", lambda **kwargs: self.model(**kwargs))
@@ -97,8 +98,10 @@ class Conditions(Case):
         app_settings.update_ui_settings({"suggest_next_message": False})
         self.assertBlocked()
 
-    def test_setting_is_on_by_default(self):
-        self.assertIs(app_settings.get_ui_settings()["suggest_next_message"], True)
+    def test_setting_is_off_by_default(self):
+        db.execute("DELETE FROM app_settings WHERE key = ?", ("ui.suggest_next_message",))
+        self.assertIs(app_settings.get_ui_settings()["suggest_next_message"], False)
+        self.assertBlocked()
 
     def test_failed_stopped_or_unfinished_answer(self):
         for usage in ({"final_status": "stopped"}, {"final_status": "failed"}, {"final_status": "timeout"}, {"final_status": None},
@@ -355,6 +358,10 @@ class Route(Case):
 
     def test_web_remote_may_ask(self):
         self.assertTrue(remote_access.is_allowed("POST", "/api/conversations/c1/next-prompt"))
+        # Web remote hanya boleh membaca sakelarnya, bukan seluruh ui-settings.
+        self.assertTrue(remote_access.is_allowed("GET", "/api/ui-settings/suggest-next-message"))
+        self.assertFalse(remote_access.is_allowed("PUT", "/api/ui-settings/suggest-next-message"))
+        self.assertFalse(remote_access.is_allowed("GET", "/api/ui-settings"))
         self.assertFalse(remote_access.needs_approval("POST", "/api/conversations/c1/next-prompt"))
 
 

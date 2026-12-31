@@ -36,6 +36,13 @@ async def get_ui_settings() -> dict:
     return await asyncio.to_thread(read)
 
 
+@router.get("/api/ui-settings/suggest-next-message")
+async def get_suggest_next_message() -> dict:
+    """Hanya sakelar saran pesan, supaya web remote tidak meminta saran saat mati tanpa bisa membaca setelan lain."""
+    settings = await asyncio.to_thread(app_settings.get_ui_settings)
+    return {"enabled": settings["suggest_next_message"]}
+
+
 @router.put("/api/ui-settings")
 async def put_ui_settings(body: UiSettingsUpdate) -> dict:
     changes = {key: value for key, value in body.model_dump().items() if value is not None}

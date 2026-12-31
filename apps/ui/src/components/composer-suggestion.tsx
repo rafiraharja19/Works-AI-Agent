@@ -21,15 +21,15 @@ export function useNextPrompt(conversationId: string | null, runtime: Conversati
   const visible = useSyncExternalStore(subscribeVisibility, isVisible, () => false);
   const last = runtime.messages.at(-1)?.id;
   const answerId = conversationId && !runtime.pending && last !== undefined && last === runtime.freshAnswerId ? last : null;
-  const settings = useQuery({
-    queryKey: ["ui-settings"],
-    queryFn: () => apiJson<{ suggest_next_message?: boolean }>("/api/ui-settings"),
+  // Dibaca ulang tiap jawaban (rute ini juga boleh dari web remote). Belum terbaca atau gagal = tidak meminta apa pun.
+  const setting = useQuery({
+    queryKey: ["ui-settings", "suggest-next-message", answerId],
+    queryFn: () => apiJson<{ enabled: boolean }>("/api/ui-settings/suggest-next-message"),
     staleTime: 60_000,
     enabled: answerId !== null,
     retry: false,
   });
-  // Web remote tidak boleh membaca setelan (bukan rute yang diizinkan): server yang menegakkan sakelar mati, tanpa panggilan model.
-  const allowed = settings.data ? settings.data.suggest_next_message !== false : settings.isError;
+  const allowed = setting.data?.enabled === true;
   const queryKey = ["next-prompt", conversationId, answerId];
   const query = useQuery({
     queryKey,
