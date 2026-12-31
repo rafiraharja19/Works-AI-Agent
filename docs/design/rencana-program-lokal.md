@@ -1,6 +1,6 @@
 # Rencana 38.7i–38.7m: Programs di Skills & tools
 
-Status: **draf, menunggu persetujuan pemilik** (2026-12-31). Mockup: [mockup-skills-tools-koneksi.html](mockup-skills-tools-koneksi.html) (tombol "Tambah program" dan "Detail program"). Induk: [rencana-skills-tools-koneksi.md](rencana-skills-tools-koneksi.md).
+Status: **disetujui pemilik 2026-12-31**, belum dikerjakan. Mockup: [mockup-skills-tools-koneksi.html](mockup-skills-tools-koneksi.html) (tombol "Tambah program" dan "Detail program"). Induk: [rencana-skills-tools-koneksi.md](rencana-skills-tools-koneksi.md).
 
 ## 1. Tujuan
 
@@ -54,7 +54,7 @@ Jenis isian: File to open, New file, Choice, Number, Text. Semua yang lain tetap
 
 **Bila aplikasi diperbarui**, Works menjalankan pemeriksaan versi dan satu contoh aman. Aksi yang gagal dimatikan dan muncul di "Needs you". Lokasi yang berubah meminta persetujuan ulang.
 
-## 5. Keputusan yang diusulkan
+## 5. Keputusan
 
 | # | Keputusan |
 |---|---|
