@@ -2,10 +2,22 @@
 
 - Status: 38.1–38.2b2 merge (PR #1245, #1249, #1254, #1261, #1269)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah` (PR #1269): selesai dan terverifikasi; merge oleh koordinator sesudah `ci-ok` hijau. Berikutnya 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah` (PR #1269): selesai dan terverifikasi; merge oleh koordinator sesudah `ci-ok` hijau. 38.2c di branch `chip-pesan-terkirim`: selesai, menunggu persetujuan gambar.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
+
+## 38.2c (chip di pesan terkirim dan baris perubahan setelan)
+
+Tugas `task_b4a23ccf0236`, branch `chip-pesan-terkirim`. Tanpa kolom atau migrasi: skill dari `messages.context_log`, goal dari jangkar `conversation_goals.message_id`, mode dan model dari audit lewat `GET /api/conversations/{id}/setting-changes` (hanya baca; jenis, nilai, waktu).
+
+**Verifikasi:** Vitest terfokus 312 lulus; typecheck lulus; lint 0 galat; `apps/desktop/test/38-2c-transkrip-interaksi.mjs` 36 cek lulus (1280 dan 720, terang dan gelap, Plain dan Bubble, sesudah muat ulang). Gambar: `docs/design/screenshots/transkrip-chip/`.
+
+**Batas:**
+- `/bg`, `/compact`, `/learn`, `/btw` tidak membuat gelembung pengguna, jadi tanpa chip. Perintah plugin tetap seperti sebelumnya.
+- Chip goal hanya pada pesan mulai milik goal terakhir.
+- Chip skill diletakkan di kemunculan utuh pertama namanya; salinan hasil edit-kirim ulang tidak membawa skill sampai dimuat ulang.
+- Baris dibuat dari audit: bila audit sudah dipangkas, baris hilang tanpa galat. Perubahan sebelum pesan pertama tidak ditampilkan. Web remote tidak menampilkan baris.
 
 ## 38.2b2 (gabungan perintah dan urutan kirim): serah terima
 

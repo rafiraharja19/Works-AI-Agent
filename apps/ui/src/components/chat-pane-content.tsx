@@ -100,6 +100,7 @@ import { clearSteer, markSteerStopped, removeSteer, sendSteer, subscribeSteerUnu
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { workModeApi, type WorkMode } from "@/lib/work-mode";
+import { useSettingLines } from "@/lib/setting-changes";
 import { updateWorkspaceTabMeta, type WorkspaceTab } from "@/lib/workspace";
 
 // 5.8b (mockup 5.8a): jendela ≥ 1280 → rail melayang menyisihkan ruang (padding); di bawahnya rail menjadi panel overlay tanpa menggeser kolom.
@@ -223,6 +224,7 @@ export function ChatPaneContent({
 
   // 14c-6: baris pesan user bertanda steer tampil lewat item aktivitas di tengah giliran, bukan sebagai gelembung sendiri.
   const messages = useMemo(() => allMessages.filter((m) => !(m.role === "user" && m.stages?.includes("steer"))), [allMessages]);
+  const settingNotes = useSettingLines(incognito ? null : conversationId, messages);
   const handlePreviewSend = useCallback((text: string) => {
     void send(text);
   }, [send]);
@@ -958,6 +960,7 @@ export function ChatPaneContent({
                             onRetry={retry}
                             isLast={index === messages.length - 1}
                             turnNo={messages.slice(0, index).filter((x) => x.role === "user").length || undefined}
+                            goalTurn={m.role === "user" && Boolean(messages[index + 1]?.goal)}
                             turnStartedAt={messages[index - 1]?.role === "user" ? messages[index - 1]!.createdAt : undefined}
                             onRepairDiagram={repairDiagram}
                             onSend={(text) => void send(text)}
@@ -968,6 +971,11 @@ export function ChatPaneContent({
                           />
                         )}
                       </ChatMessageViewport>
+                      {settingNotes.has(m.id) ? (
+                        <p data-setting-change="" className="mt-3 text-center text-footnote text-muted-foreground">
+                          {settingNotes.get(m.id)}
+                        </p>
+                      ) : null}
                       {savedRules.filter((row) => row.scope === currentScope && traceHostId(row.botMessageId) === m.id).map((row) => (
                         <div key={row.pendingId} className="mt-3">
                           <RuleSavedRow rule={row.rule} onManage={() => void navigate({ to: "/settings", search: { section: "approvals" } })} />

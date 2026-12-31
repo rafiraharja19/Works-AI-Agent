@@ -134,6 +134,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/conversations/{conversation_id}/project-trust` | Bearer, desktop saja | Body `{sha256}` dari `GET`: percayai folder untuk isi itu; dicatat di audit | 403 `desktop_only`, 404, 409 `settings_changed`, 409 `cannot_trust`, 422 |
 | `DELETE /api/conversations/{conversation_id}/project-trust` | Bearer, desktop saja | Cabut percaya folder kerja percakapan; dicatat di audit; menutup sesi CLI menganggur di folder itu; menjawab bentuk `GET` | 403 `desktop_only`, 404 |
 | `DELETE /api/conversations/{conversation_id}` | Bearer | Hapus percakapan beserta pesannya | 401, 404 |
+| `GET /api/conversations/{conversation_id}/setting-changes` | Bearer, tidak di daftar putih remote | Perubahan mode/model percakapan dari audit (38.2c): `{changes: [{kind: "mode"\|"model", value, at}]}`, tertua dulu; `value` `null` = model Auto. Entri pertama tiap jenis = nilai awal, bertanggal percakapan dibuat. Audit yang sudah dipangkas tidak muncul | 401, 404 |
 | `GET /api/conversations/{conversation_id}/messages` | Bearer | Semua pesan (semua cabang), tertua dulu | 401, 404 |
 | `GET /api/conversations/{conversation_id}/active-path` | Bearer | Pesan jalur cabang aktif (akar -> daun) dengan `sibling_index`/`sibling_count`, plus `active_leaf_id` | 401, 404 |
 | `DELETE /api/conversations/{conversation_id}/messages` | Bearer | Hapus pesan mulai `?from_created_at=` (inklusif), untuk edit/ulang pesan; mengembalikan jumlah | 401, 404, 422 |

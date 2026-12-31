@@ -85,6 +85,8 @@ export type ChatMessage = {
   /** Keadaan giliran dari stream (14b.9a); tidak dipersistenkan. Dirender oleh irisan 9c–9f. */
   todos?: TodoItem[];
   goal?: GoalState;
+  /** 38.2c: skill yang dipilih pemilik untuk pesan ini (chip di gelembung). */
+  skills?: string[];
   background?: BackgroundTask[];
   /** Run subagen dari delegasi giliran ini (frame `subagent_activity`, 9c); tidak dipersistenkan. */
   subagents?: SubagentRun[];
