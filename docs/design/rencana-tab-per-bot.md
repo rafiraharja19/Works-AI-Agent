@@ -206,3 +206,36 @@ Semua irisan: tes ditulis lebih dulu dan gagal sebelum perbaikan; `npm run typec
 Tetapan rencana yang mengikuti K1 dan boleh pemilik ubah (bagian 3.0): chat Bot berbintang juga keluar dari "Starred" sidebar; Recents tidak lagi disaring per Team; chat Bot yang tidak punya baris Bot (Bot diarsipkan, web remote) tetap di Recents.
 
 Catatan perubahan yang terasa: setelah 38.13b, klik Bot membuka tab terakhirnya, bukan chat terbarunya. Setelah 38.13g, chat baru dari automasi Bot terlihat sebagai lampu di baris Bot, di daftar Chats Bot, dan di Activity, tidak lagi di Recents.
+
+## 6. Tugas dari Bot lain (keputusan pemilik 2026-12-31)
+
+**Status:** direncanakan, menunggu Fase 39. Disetujui pemilik 2026-12-31: chat tugas dengan izin dan folder Bot penerima (perubahan kode di sesi worktree, KP-6a) dan tanpa Home Chat. Keputusan pemilik: saat Boss mendelegasikan tugas ke Bot lain, tiru mekanisme dan perilaku Orca. Audit: [audit-orca-delegasi-bot.md](audit-orca-delegasi-bot.md). Irisan: 39.5b, 39.5c, dan 39.5d di [rencana-fase-25-34.md](rencana-fase-25-34.md).
+
+### 6.1 Perilaku
+
+1. `dispatch_bot(bot, task)` membuat **chat tugas** milik Bot penerima, dijalankan di latar. Ia mengembalikan id chat itu dan tidak menunggu hasil.
+2. Tabnya ditambahkan ke susunan Bot penerima lewat `addTabToBot` (dibuat di 39.5d). Tampilan yang sedang dibuka tidak berpindah dan tidak bertambah tab. Bila jendela Works tertutup, chatnya tetap ada di daftar Chats Bot itu.
+3. Baris Bot penerima menunjukkan Working, lalu belum dibaca saat selesai. Kartu izin di chat tugas menunjukkan Needs you dan tampil di Inbox.
+4. Chat tugas ada di daftar Chats Bot itu dan tetap bisa dibuka sesudah tabnya ditutup. Tabnya tidak ditutup otomatis.
+5. Chat pengirim mendapat kartu `Handed to <Bot>: <subject>` (`Asked <Bot>: <subject>` untuk pertanyaan, `Not sent to <Bot>: <subject>` bila ditolak). Klik pindah ke susunan Bot penerima dan membuka chat tugasnya. Kartu menampilkan mode kerja Bot penerima.
+6. Jawaban kembali ke chat pengirim dan membangunkannya, ditandai `untrusted`. Gagal, ditolak, atau selesai tanpa jawaban juga diberitahukan. Bangun tunduk pada anggaran dan `automation_paused`.
+7. Tugas lanjutan menyebut id chat tugas: chat dan tab yang sama. Bila tabnya sudah ditutup, tab dibuka lagi di latar. Bila chatnya dihapus atau diarsipkan, dibuat chat tugas baru dan pengirim diberi tahu. Works tidak menebak sendiri bahwa dua tugas adalah pekerjaan yang sama.
+8. Penerima sibuk: tindak lanjut antre sebagai giliran berikutnya, tidak menyela.
+
+### 6.2 Pagar Works
+
+- Chat tugas berjalan dengan `bot_policy` **Bot penerima**, bukan izin Boss: folder kerja, tool, mode, kartu izin, anggaran, jam tenang, dan Hard Stop Bot itu berlaku. *Keputusan pemilik 2026-12-31:* ada atau tidaknya kartu oper hanya mengikuti mode chat Boss (39.5c); tidak ada kartu tambahan walau mode Bot penerima lebih longgar. Chat tugas tetap berjalan dengan mode Bot penerima.
+- Isi tugas adalah **pesan dari Bot**, bukan pesan pemilik: tidak bisa memilih skill atau plugin, mengubah mode, menjawab kartu izin, atau memberi izin. Tanda `untrusted` giliran pengirim ikut terbawa.
+- Perubahan kode di repo git dilakukan lewat sesi worktree (`start_session` 39.2) dari chat tugas.
+- Dari chat tugas dan sesi anaknya, Bot tidak bisa mendelegasikan lagi (`dispatch_bot` dan `handoff` ditolak).
+- Hanya anggota Team sendiri, tanpa Boss ke Boss.
+- **Dua chat tugas di folder yang sama:** coordinator menjalankan paling banyak satu tugas aktif per folder kerja (termasuk folder yang bersarang); tugas berikutnya menunggu. Pagar kedua yang sudah ada, KS-4 (`main_busy_in_folder` di `run_manager.py`), menolak tulis dan shell dari chat yang mulai belakangan selagi chat lain di folder itu masih berjalan, termasuk chat Boss atau chat pemilik. Keduanya tidak mencegah tugas berikutnya menimpa hasil tugas sebelumnya secara berurutan.
+
+### 6.3 Perbedaan dengan Orca
+
+| Perbedaan | Alasan dan akibat |
+|---|---|
+| **Tanpa Home Chat** (disetujui pemilik 2026-12-31). Di Orca, kiriman tanpa id chat masuk ke Home Chat penerima. Di Works, serah tugas atau pertanyaan tanpa id chat selalu membuat chat tugas baru; `status` tanpa id chat hanya disimpan. | Works tidak punya Home Chat; menambahnya butuh skema baru. Akibat: tiap kiriman tanpa id chat menambah satu chat dan satu tab; Bot tidak membawa konteks chat tugas sebelumnya (hanya memori Bot); tidak ada satu chat per Bot tempat semua pesan terkumpul. |
+| Hanya anggota Team sendiri, tanpa Boss ke Boss. | Aturan keamanan Works. |
+| Kiriman dari chat tugas tidak bisa diteruskan ke Bot lain. | `nestedWorkerMaxDepth=1`. |
+| Satu tugas aktif per folder kerja. | Orca tidak punya pagar ini. Akibat: dua Bot yang berbagi folder bekerja bergantian. |
