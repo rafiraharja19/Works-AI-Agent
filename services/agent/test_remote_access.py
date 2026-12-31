@@ -333,6 +333,19 @@ class PairingChecks(GatewayCase):
         self.assertEqual(self.client.post("/api/remote/pair", content=b"x" * 10_000).status_code, 413)
 
 
+    def test_pairing_from_a_locked_source_does_not_clear_the_bad_token_count(self):
+        # Penyerang dan perangkat sah di balik satu alamat (tunnel): pairing yang sah tidak boleh memberi penyerang jatah baru.
+        shared = {"x-forwarded-for": "100.64.0.9"}
+        for _ in range(10):
+            self.client.get("/api/tasks", headers={**shared, "Authorization": "Bearer salah-salah-salah-salah"})
+        code = store.create_pairing("device")["code"]
+        paired = self.client.post("/api/remote/pair", json={"code": code, "name": "HP"}, headers=shared)
+        self.assertEqual(paired.status_code, 200)
+        good = {**shared, "Authorization": f"Bearer {paired.json()['token']}"}
+        self.assertEqual(self.client.get("/api/tasks", headers=good).status_code, 429)
+        self.assertEqual(self.client.get("/api/tasks", headers={**shared, "Authorization": "Bearer salah-salah-salah-salah"}).status_code, 429)
+
+
 class StaticChecks(GatewayCase):
     def test_ui_is_served_with_a_strict_csp(self):
         response = self.client.get("/")

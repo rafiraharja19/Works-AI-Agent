@@ -442,19 +442,52 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError("http", message, response.status, code, fields);
 }
 
+// Gerbang remote mengunci sumber setelah 10 token salah/kosong per menit, lalu menolak token sah juga (termasuk yang baru dipasangkan).
+// Karena itu browser remote tidak mengirim apa pun tanpa token, dan token yang belum terbukti dicoba satu permintaan dulu.
+const REPROBE_AFTER_MS = 30_000; // tab yang diam (token bisa sudah dicabut) membuktikan token lagi
+let accepted = { token: "", at: 0 };
+let probing: Promise<void> | null = null;
+
+/** Mengembalikan `done` bila pemanggil menjadi permintaan percobaan; dipanggil setelah jawabannya diproses. */
+async function remoteGate(): Promise<(() => void) | undefined> {
+  while (probing) await probing;
+  const { token } = getConnection();
+  if (!token) throw new ApiError("unauthorized", "device_token_required", 401, "device_token_required");
+  if (accepted.token === token && Date.now() - accepted.at < REPROBE_AFTER_MS) return undefined;
+  let release!: () => void;
+  probing = new Promise<void>((resolve) => (release = resolve));
+  return () => {
+    probing = null;
+    release();
+  };
+}
+
 /** fetch ke backend dengan token sesi. Melempar `ApiError` (offline / unauthorized / http); tidak pernah mengembalikan respons gagal. */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers(init.headers);
-  for (const [name, value] of Object.entries(authHeaders())) if (!headers.has(name)) headers.set(name, value);
-  let response: Response;
+  const remote = isRemoteBrowser() && path.startsWith("/api/"); // /health publik: tidak memeriksa token
+  const done = remote ? await remoteGate() : undefined;
   try {
-    response = await fetch(apiUrl(path), { ...init, headers });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError("offline", "Cannot reach the Works backend.");
+    const { token } = getConnection();
+    const headers = new Headers(init.headers);
+    for (const [name, value] of Object.entries(authHeaders())) if (!headers.has(name)) headers.set(name, value);
+    let response: Response;
+    try {
+      response = await fetch(apiUrl(path), { ...init, headers });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiError("offline", "Cannot reach the Works backend.");
+    }
+    if (remote && token && response.status !== 401) accepted = { token, at: Date.now() };
+    if (!response.ok) {
+      const failure = await errorFrom(response);
+      // Token dicabut/kedaluwarsa: buang, kecuali sudah diganti pairing baru selagi permintaan berjalan.
+      if (remote && failure.code === "device_token_required" && getConnection().token === token) clearConnection();
+      throw failure;
+    }
+    return response;
+  } finally {
+    done?.();
   }
-  if (!response.ok) throw await errorFrom(response);
-  return response;
 }
 
 export async function apiJson<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
