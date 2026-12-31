@@ -80,14 +80,9 @@ def _backup() -> Path:
     while target.exists():
         counter += 1
         target = folder / f"works-{stamp}-{counter}-pre-catalog-sync.db"
-    db.connection().execute("VACUUM INTO ?", (str(target),))
-    from store.maintenance import _strip_secrets  # impor lambat: maintenance mengimpor modul ini
+    from store.maintenance import copy_database  # impor lambat: maintenance mengimpor modul ini
 
-    try:
-        _strip_secrets(target)
-    except BaseException:
-        target.unlink(missing_ok=True)  # jangan tinggalkan salinan berisi tabel rahasia (21.6-6b, D2-19)
-        raise
+    copy_database(db.connection(), target)
     old = sorted(folder.glob("works-*-pre-catalog-sync.db"), key=lambda path: (path.stat().st_mtime_ns, path.name))
     for stale in old[:-KEEP_BACKUPS]:
         try:

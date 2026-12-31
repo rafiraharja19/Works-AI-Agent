@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   MAX_WORKSPACE_PANES,
-  activateWorkspaceGroup,
   applyWorkspacePreset,
   closeOtherWorkspaceTabs,
   collectLeafGroupIds,
@@ -16,12 +15,17 @@ import {
   openWorkspaceTab,
   resetWorkspaceProportions,
   resetWorkspaceStore,
+  activateWorkspaceGroup,
+  closeWorkspaceTab,
+  getTeamLayout,
+  renameBotWorkspaceTabs,
   resizeWorkspaceSplit,
   resizeWorkspaceSplitDivider,
   splitWorkspaceGroup,
   swapWorkspaceGroups,
   toggleWorkspaceFillGroup,
 } from "./index";
+import { setCloseGuard } from "./store";
 
 describe("Workspace reactive store wrappers (Fase 33.3)", () => {
   beforeEach(() => {
@@ -94,3 +98,48 @@ describe("Workspace reactive store wrappers (Fase 33.3)", () => {
     expect(model.groups.g1?.tabs.map((t) => t.id)).toEqual(["t2"]);
   });
 });
+
+describe("menutup tab terakhir sebuah panel", () => {
+  beforeEach(() => {
+    resetWorkspaceStore(createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", title: "One" } }));
+    splitWorkspaceGroup("g0", "horizontal");
+    openWorkspaceTab({ id: "t2", kind: "browser", url: "https://example.com" }, { groupId: "g1" });
+    for (const tab of getWorkspaceLayout().groups.g1!.tabs.filter((t) => t.id !== "t2")) closeWorkspaceTab("g1", tab.id);
+  });
+  afterEach(() => setCloseGuard(() => false));
+
+  it("ikut menutup panelnya; panel terakhir tetap ada", () => {
+    let model = closeWorkspaceTab("g1", "t2");
+    expect(countVisiblePanes(model)).toBe(1);
+    expect(model.groups.g1).toBeUndefined();
+    expect(model.preset).toBe("custom");
+    model = closeWorkspaceTab("g0", "t1");
+    expect(countVisiblePanes(model)).toBe(1);
+    expect(model.groups.g0?.tabs).toEqual([]);
+  });
+
+  it("panel aktif lain tetap aktif", () => {
+    activateWorkspaceGroup("g1");
+    expect(closeWorkspaceTab("g0", "t1").activeGroupId).toBe("g1");
+  });
+
+  it("batal pada penjaga tidak mengubah tab maupun panel", () => {
+    setCloseGuard(() => true);
+    const before = getWorkspaceLayout();
+    expect(closeWorkspaceTab("g1", "t2")).toBe(before);
+  });
+});
+
+describe("ganti nama Bot", () => {
+  it("memperbarui judul otomatis tab Bot itu di semua Team, bukan judul lain", () => {
+    resetWorkspaceStore(createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "bot-chat", botId: "b1", title: "Scout" } }));
+    openWorkspaceTab({ id: "t2", kind: "bot-settings", botId: "b1", title: "Scout settings" });
+    openWorkspaceTab({ id: "t3", kind: "chat", botId: "b1", title: "Plan" });
+    openWorkspaceTab({ id: "t4", kind: "bot-chat", botId: "b1", title: "Scout chat" }, { teamId: "other" });
+    renameBotWorkspaceTabs("b1", "Scout", "Ranger");
+    const titles = (teamId: string) => Object.values(getTeamLayout(teamId).groups).flatMap((g) => g.tabs.map((t) => t.title));
+    expect(titles("umum")).toEqual(expect.arrayContaining(["Ranger", "Ranger settings", "Plan"]));
+    expect(titles("other")).toContain("Ranger chat");
+  });
+});
+

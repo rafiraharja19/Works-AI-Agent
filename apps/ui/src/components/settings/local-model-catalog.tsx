@@ -451,7 +451,7 @@ export function LocalModelCatalog({
   const content = (
     <>
       {!ollamaReachable ? (
-        <div role="status" className={`flex flex-wrap items-center gap-2 rounded-control border-hairline bg-warning-bg px-3 py-2 text-footnote text-warning ${mode === "card" ? "mx-5 mb-2.5" : "mt-2"}`}>
+        <div role="status" className={`flex flex-wrap items-center gap-2 rounded-control border-hairline bg-warning-bg px-3 py-2 text-footnote text-warning ${mode === "card" ? "mx-5 my-2.5" : "mt-2"}`}>
           <span className="min-w-0 flex-1">Ollama is not running. Start it to download models.</span>
           <span className="shrink-0 [&>div]:mt-0">
             <StartLocalButton
@@ -466,7 +466,7 @@ export function LocalModelCatalog({
       ) : null}
 
       {mode === "card" ? (
-        <div className="flex items-center gap-2.5 px-5 pb-2.5">
+        <div className={cn("flex items-center gap-2.5 px-5 pb-2.5", ollamaReachable && "pt-2.5")}>
           <input
             type="search"
             aria-label="Search the Ollama catalog"
