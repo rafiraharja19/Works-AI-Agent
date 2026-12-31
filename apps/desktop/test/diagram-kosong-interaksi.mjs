@@ -94,7 +94,8 @@ const seed = JSON.parse(execFileSync(python, ["-c", seedCode], { env: childEnv, 
 
 const port = await freePort();
 const env = { ...childEnv, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist") };
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+// Tanpa dua sakelar ini jendela yang tertutup jendela lain tidak menghasilkan frame (ResizeObserver dan aliran teks berhenti).
+const electron = spawn(createRequire(import.meta.url)("electron"), ["--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion", desktopDir], { env, stdio: "ignore" });
 
 let page;
 const report = [];
@@ -235,6 +236,26 @@ try {
       if (ready && motion === "reduce" && key === "lr") await shot("lr-written");
     }
   }
+
+  // Geser diagram lebar: kanvas menggulir (roda/penggulir); komponen tidak pernah punya seret tetikus.
+  await size(1280, 800);
+  await setup("light", "plain");
+  await openChat("wide");
+  await ev(`${CARD}.scrollIntoView({ block: "center" })`);
+  await sleep(400);
+  const canvas = `${CARD}.querySelector('[data-diagram-canvas] > div')`;
+  const at = await ev(`(() => { const r = ${canvas}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  const mouse = (type, extra) => page.send("Input.dispatchMouseEvent", { type, ...at, ...extra });
+  await mouse("mousePressed", { button: "left", buttons: 1, clickCount: 1 });
+  for (let step = 1; step <= 10; step++) await mouse("mouseMoved", { x: at.x - step * 30, button: "left", buttons: 1 });
+  await mouse("mouseReleased", { x: at.x - 300, button: "left", clickCount: 1 });
+  await sleep(300);
+  const dragged = await ev(`${canvas}.scrollLeft`);
+  await mouse("mouseWheel", { deltaX: 300, deltaY: 0 });
+  await sleep(500);
+  const wheeled = await ev(`${canvas}.scrollLeft`);
+  check("pan: wheel scrolls a wide diagram, mouse drag does not (no drag-to-pan)", dragged === 0 && wheeled > 0, { dragged, wheeled });
+
   check("no console errors", consoleErrors.length === 0, consoleErrors);
 } catch (error) {
   console.error(error);

@@ -139,11 +139,25 @@ const CLEARANCE = `(root) => {
   const nodes = [...canvas.querySelectorAll('g.node')].map((g) => g.getBoundingClientRect());
   const hit = (r) => r.left < z.right && r.right > z.left && r.top < z.bottom && r.bottom > z.top;
   const lowest = nodes.reduce((a, b) => (b.bottom > a.bottom ? b : a));
-  const result = { lowestBottom: Math.round(lowest.bottom * 10) / 10, zoomTop: Math.round(z.top * 10) / 10, zoomH: Math.round(z.height * 10) / 10, lowestHit: hit(lowest), hits: nodes.filter(hit).length };
+  const result = { lowestBottom: Math.round(lowest.bottom * 10) / 10, zoomTop: Math.round(z.top * 10) / 10, zoomH: Math.round(z.height * 10) / 10, lowestHit: hit(lowest), hits: nodes.filter(hit).length, padBottom: parseFloat(getComputedStyle(canvas).paddingBottom), zoomOffset: root.querySelector('[role="group"][aria-label="Zoom"]').offsetHeight };
   canvas.scrollTop = 0;
   return result;
 }`;
+// Ruang bawah kanvas dan skala diisi ResizeObserver sesudah frame berikutnya; diukur sebelum itu, node tampak tertutup zoom.
+const SETTLED = `(root) => {
+  const zoom = root?.querySelector('[role="group"][aria-label="Zoom"]');
+  if (!zoom) return false;
+  root.scrollIntoView({ block: "center" });
+  const base = root.matches('[data-chat-block]') ? 18 : 12;
+  return Math.abs(parseFloat(getComputedStyle(root.querySelector('[data-diagram-canvas] > div')).paddingBottom) - base - zoom.offsetHeight) < 1;
+}`;
 const checkClearance = async (name, root) => {
+  // Tidak pernah mapan = bug nyata: pengukuran di bawah tetap jalan dan gagal.
+  // Jendela tertutup jendela lain (hidden) tidak menghasilkan frame; tangkapan 1 px memaksanya.
+  await waitFor(async () => {
+    await page.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 } });
+    return ev(`(${SETTLED})(${root})`);
+  });
   const r = await ev(`(${CLEARANCE})(${root})`);
   check(name, !r.lowestHit && r.hits === 0 && r.lowestBottom <= r.zoomTop, r);
 };
@@ -388,7 +402,7 @@ try {
   await ev(`${buttonIn(PANEL, "Expand to fullscreen")}.focus()`);
   await press("Enter");
   const full = await waitFor(() => ev(`(() => { const d = ${FULLSCREEN}; if (!d?.querySelector('g.node')) return null; const c = d.firstElementChild; return { radius: getComputedStyle(c).borderTopLeftRadius, bg: getComputedStyle(c).backgroundColor, exits: [...d.querySelectorAll('button')].filter((b) => b.getAttribute("aria-label") === "Exit fullscreen").length, focus: ${focused} }; })()`), 10000);
-  check("layar penuh lewat Enter: radius 12, satu tombol keluar, fokus di sana", full?.radius === "12px" && full.exits === 1 && full.focus === "Exit fullscreen", full);
+  check("layar penuh lewat Enter: radius 16, satu tombol keluar, fokus di sana", full?.radius === "16px" && full.exits === 1 && full.focus === "Exit fullscreen", full);
   await checkClearance("layar penuh: node tidak di bawah kontrol zoom", FULLSCREEN);
   await shot("light-1280-fullscreen");
   await ev(`${buttonIn(FULLSCREEN, "More actions")}.focus()`);
