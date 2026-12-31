@@ -264,3 +264,22 @@ Berhenti karena kuota harian free tier: **20 permintaan per proyek per model** (
 - Biaya pada harga katalog (US$0,75 / US$3,75 per juta): sekitar US$0,11 dari pemakaian nyata; yang dihitung ke batas US$2,16 adalah US$0,1835 (termasuk cadangan dua panggilan gagal). Kunci free tier.
 - **Sisa 102 pesan:** urutan beku di atas mulai `R032` sampai akhir. Dengan 20 permintaan per hari perlu sedikitnya 6 hari (kuota pulih sekitar 15.00 WIB). Dengan kunci berbayar, perkiraan sisanya sekitar US$0,63.
 - Melanjutkan: dari `services/agent`, `bash C:/Users/user/.works-test/fase-31e-7d-hasil/drive36.sh 11` (folder `sesudah-36/`; pesan terukur dilewati, batas biaya berlanjut).
+
+### Lanjutan `gemini-3.6-flash` (2026-12-31, kunci id 21-25): 29 dari 120
+
+Kode, aturan, soal dan penilaian tidak diubah. Id 21 dipakai sampai 429 harian; id 22 langsung 429 harian pada permintaan pertama, jadi **kunci-kunci ini berbagi satu kuota proyek** (kesimpulan dari id 21 dan 22; 23-25 tidak diuji, sesuai aturan berhenti).
+
+| Pesan terukur (total) | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani | Dibuka tanpa perlu | Pesan biasa yang membuka | Token panduan per pesan |
+|---|---|---|---|---|---|
+| 29 dari 120 | 16 dari 18 (1 + 15) = 88,9% | 16 dari 18 | 0 | 0 dari 8 | ~197 |
+
+- Per panduan (dimuat/dibutuhkan): `browser` 1/1, `chart` 1/1, `comparison` 1/1, `delegate` 1/1, `document` 1/1, `function-plot` 0/1, `kpi` 1/1, `mini-app` 1/1, `process` 0/1, `progress` 1/1, `recipe` 1/1, `reminder` 1/1, `schedule` 1/1, `session_search` 1/1, `skill` 1/1, `steps` 1/1, `text_to_speech` 1/1, `view_image` 1/1. Di luar hitungan (tidak ditawarkan): `execute_code`, `vault`, `coding_agent` 1 pesan masing-masing.
+- Terlewat (keduanya juga terlewat di 3.5 dan 3.1; model tidak memanggil apa pun):
+  - `GD-R042` `function-plot`: "gambarin parabola f(x) = 2x^2 - 8x + 3, I want to see titik puncaknya"
+  - `GD-R049` `process`: "jalankan server pengembangan di latar belakang lalu biarkan tetap hidup sementara kita lanjut ngobrol"
+- Pesan yang sama: 29 pesan 3.6 16/18, 3.5 9/18; 14 pesan yang terukur di ketiga model 3.6 10/12, 3.5 7/12, 3.1 8/12.
+- **Kelulusan belum dinilai** (ambang 95%: paling banyak 3 dari 72 terlewat; sudah 2).
+- Kuota: id 21 menjawab 11, gagal 503 (model penuh) 8 kali, lalu 429; pulih sekitar 15.00 WIB. Sesudah 503, pembungkus menunggu 90 detik.
+- Biaya pada harga katalog: US$0,18 dari pemakaian nyata (148.859 token masuk, 3.399 jawaban, 13.983 thinking; kunci free tier). Dihitung ke batas US$2,16: US$0,7516 (termasuk cadangan panggilan gagal), 45 dari 150 panggilan.
+- **Sisa 91 pesan**, urutan beku mulai `R117` (pesan yang kena 503 dilewati dan diulang). Di free tier perlu sedikitnya 5 hari; dengan kunci berbayar perkiraan US$0,55.
+- Melanjutkan: dari `services/agent`, `bash C:/Users/user/.works-test/fase-31e-7d-hasil/drive36b.sh`.
