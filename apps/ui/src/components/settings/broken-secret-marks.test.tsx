@@ -71,6 +71,8 @@ describe("tanda rahasia rusak (38.8a)", () => {
     const groq = await screen.findByRole("button", { name: /Groq/ });
     expect(await within(groq).findByText(MARK)).toBeTruthy();
     expect(screen.getAllByText(MARK)).toHaveLength(1);
+    // Warna harus token yang ada di styles.css; `text-warning-text` tidak mewarnai apa pun.
+    expect(screen.getByText(MARK).className).toContain("text-status-warning-text");
     expect(within(screen.getByRole("button", { name: /Acme/ })).queryByText(MARK)).toBeNull();
   });
 

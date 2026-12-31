@@ -29,7 +29,7 @@ export function useUnreadable() {
 }
 
 export function CannotOpen() {
-  return <span className="text-footnote text-warning-text">Cannot be opened. Enter it again.</span>;
+  return <span className="text-footnote text-status-warning-text">Cannot be opened. Enter it again.</span>;
 }
 
 /** Baris tambahan di kartu yang barisnya tidak bisa membawa tanda sendiri (mis. form isi ulang). */
