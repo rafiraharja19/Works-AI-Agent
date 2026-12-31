@@ -81,6 +81,7 @@ async function open(theme) {
     localStorage.setItem("works.theme", ${JSON.stringify(theme)}),
     window.works.desktop.setTheme(${JSON.stringify(theme)}),
     localStorage.setItem("works.uiSize", "default"),
+    localStorage.removeItem("works.workspaceLayout.v1:umum"), // or the next theme reads the previous run's saved layout, not the seed below
     localStorage.setItem("works.sidebarCollapsed", "0"),
     localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(layoutModel()))}),
     (window.__worksReloading = true, location.hash = "#/chat")
