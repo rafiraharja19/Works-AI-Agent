@@ -1,6 +1,6 @@
 # Rencana 36.0i: perapian Settings › Desktop
 
-Status: **draf, menunggu persetujuan pemilik** (2026-12-31). Mockup: [mockup-settings-desktop.html](mockup-settings-desktop.html).
+Status: **disetujui pemilik 2026-12-31**, belum dikerjakan. Mockup: [mockup-settings-desktop.html](mockup-settings-desktop.html).
 
 ## 1. Temuan pemilik dan perbaikannya
 
