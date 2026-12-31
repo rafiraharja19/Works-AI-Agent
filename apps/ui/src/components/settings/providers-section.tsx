@@ -493,7 +493,7 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
       }
     >
       <QueryState query={query}>
-        <div className="flex items-center gap-2.5 px-5 pb-2.5">
+        <div className="flex items-center gap-2.5 px-5 py-2.5">
           <input type="search" aria-label="Search models" placeholder="Search models" className={`${inputClass} min-w-0 flex-1`} value={q} disabled={all.length === 0} onChange={(event) => ui.setQ(event.target.value)} />
           <span className="shrink-0 text-footnote text-muted-foreground">{needle ? `${hits.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "model" : "models"}`}</span>
         </div>

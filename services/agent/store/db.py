@@ -275,15 +275,9 @@ def pre_migration_backup(conn: sqlite3.Connection, path: Path) -> Path:
     while target.exists():
         counter += 1
         target = folder / f"works-{stamp}-{counter}-pre-migrate-v{current_version(conn)}.db"
-    try:
-        conn.execute("VACUUM INTO ?", (str(target),))
-        from store.maintenance import _strip_secrets  # impor lambat: maintenance mengimpor modul ini
+    from store.maintenance import copy_database  # impor lambat: maintenance mengimpor modul ini
 
-        _strip_secrets(target)
-    except BaseException:
-        target.unlink(missing_ok=True)  # VACUUM INTO pada DB rusak meninggalkan berkas 0 byte (insiden 2026-11-17): bukan backup, jangan ditinggal
-        raise
-    return target
+    return copy_database(conn, target)  # gagal (mis. DB rusak, insiden 2026-11-17) = tidak ada berkas tertinggal
 
 
 def connection() -> sqlite3.Connection:

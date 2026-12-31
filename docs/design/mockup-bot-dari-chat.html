@@ -57,8 +57,26 @@ body.bare .app{width:100vw;height:100vh;border:0;border-radius:0}
 .srow>.pick{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:5px 8px;border-radius:8px}
 .srow .t{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srow .s{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srow .more{display:none;margin-right:4px}
-.srow:hover .more,.srow:focus-within .more{display:inline-grid}
+.srow .top{display:flex;align-items:center;gap:4px}
+.srow .top .t{flex:1;min-width:0}
+.srow .time{min-width:26px;text-align:right;font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .crown{display:inline-flex;vertical-align:-3px;margin-right:4px;color:var(--warn-text)}
+.srow .need{width:26px;flex:none;text-align:center;font-size:11px;font-weight:600;color:var(--warn-text)}
+.srow>.chev{margin-right:4px}
+/* tombol ... tidak ikut alur baris, jadi nama, waktu, dan mahkota tidak pernah bergeser */
+.srow>.more{position:absolute;opacity:0;pointer-events:none}
+.srow.r-team>.more{right:30px;top:2px;width:26px;height:22px}
+.srow.r-bot>.more{right:8px;top:50%;margin-top:-13px}
+.srow:hover>.more,.srow:has(:focus-visible)>.more,.srow.menu-open>.more{opacity:1;pointer-events:auto}
+.srow:hover :is(.time,.need),.srow:has(:focus-visible) :is(.time,.need),.srow.menu-open :is(.time,.need){opacity:0}
+.srow.menu-open{background:var(--selected)}
+/* layar sentuh: selalu tampil, di sebelah waktu/angka yang tetap terbaca */
+@media (hover:none){
+  .srow>.more{opacity:1;pointer-events:auto}
+  .srow.r-team .time{margin-right:28px;opacity:1!important}
+  .srow.r-bot>.pick{padding-right:38px}
+  .srow .need{opacity:1!important}
+}
 .kids{margin-left:20px;border-left:1px solid var(--border);padding-left:6px;display:flex;flex-direction:column;gap:2px}
 .av{width:28px;height:28px;border-radius:999px;display:inline-grid;place-items:center;flex:none;font-weight:600;font-size:12px;color:#fff;background:#5b6b8c}
 .av.sm{width:22px;height:22px;font-size:11px}
@@ -71,10 +89,6 @@ body.bare .app{width:100vw;height:100vh;border:0;border-radius:0}
 .tabs{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-bottom:1px solid var(--border)}
 .tab{display:flex;align-items:center;gap:8px;background:var(--elev2);border-radius:8px;height:28px;padding:0 10px;max-width:240px;white-space:nowrap}
 .tab span:last-child{overflow:hidden;text-overflow:ellipsis}
-.chathead{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
-.who{display:flex;align-items:center;gap:8px;border-radius:8px;padding:3px 8px 3px 4px}
-.who:hover{background:var(--elev2)}
-.who b{font-size:13px;font-weight:600}
 .thread{flex:1;overflow:auto;padding:24px 20px}
 .col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .me{align-self:flex-end;background:var(--bubble);border-radius:16px;padding:8px 14px;max-width:80%}
@@ -156,7 +170,7 @@ input[type=time]{width:auto}
 <body>
 
 <div class="mk-bar" id="mkbar"></div>
-<p class="mk-note">Mockup, bukan kode produk. Semua isi contoh. Cara mencoba: klik nama atau foto Bot di kepala chat, klik tombol <b>⋯</b> atau klik kanan baris Bot/Team di sidebar, lalu ubah sesuatu. Tombol Esc mundur satu lapis. Label bergaris putus oranye menandai hal yang belum ada di aplikasi 1.13.2 dan perlu keputusan Anda.</p>
+<p class="mk-note">Mockup, bukan kode produk. Semua isi contoh. Cara mencoba: sorot baris Bot atau Team di sidebar lalu klik <b>⋯</b>, atau klik kanan barisnya, pilih settings, lalu ubah sesuatu. Tombol Esc mundur satu lapis. Label bergaris putus oranye menandai hal yang belum ada di aplikasi 1.13.2 dan perlu keputusan Anda.</p>
 <div class="stage"><div class="app" id="app"></div></div>
 <div class="sr" aria-live="polite" id="live"></div>
 
@@ -165,6 +179,7 @@ input[type=time]{width:auto}
   <table>
     <thead><tr><th scope="col">Hal</th><th scope="col">Skenario 1: panel kanan (seperti Orca)</th><th scope="col">Skenario 2: jendela di atas chat</th></tr></thead>
     <tbody>
+      <tr><th scope="row">Cara membuka</th><td colspan="2">Sama untuk keduanya: hanya dari sidebar, lewat tombol ⋯ atau klik kanan di baris Bot/Team.</td></tr>
       <tr><th scope="row">Chat tetap terlihat</th><td>Ya. Bisa baca balasan sambil mengubah Soul atau izin.</td><td>Tidak. Chat tertutup lapisan gelap sampai jendela ditutup.</td></tr>
       <tr><th scope="row">Ruang isi</th><td>Sempit (360 px). Teks panjang seperti Soul dibuka di halaman kecil di dalam panel.</td><td>Lega (640 px). Soul dan daftar lebih enak dibaca.</td></tr>
       <tr><th scope="row">Rasa penuh</th><td>Ringan: tiap baris hanya nama dan nilai, rinciannya satu klik.</td><td>Sama ringkasnya, tetapi jendela terasa seperti "keluar" dari chat.</td></tr>
@@ -178,18 +193,19 @@ input[type=time]{width:auto}
   <p><b>Skenario 1.</b> Permintaan Anda adalah mengubah Bot tanpa meninggalkan chat, dan hanya panel kanan yang benar-benar begitu. Skenario ini juga sama dengan yang sudah Anda kenal dari Orca. Harga yang dibayar: isinya sempit dan pekerjaannya lebih besar. Kalau Anda lebih sering mengubah Soul panjang daripada izin atau model, pilih Skenario 2.</p>
   <h2>Yang perlu Anda putuskan</h2>
   <ol>
-    <li><b>Kepala chat.</b> Works 1.13.2 belum punya kepala chat berisi foto dan nama Bot. Mockup ini menambahkannya sebagai pintu masuk.</li>
+    <li><b>Skenario.</b> Panel kanan (1) atau jendela di atas chat (2).</li>
+    <li><b>Tombol pin Team.</b> Sekarang pin muncul saat baris disorot dan menggeser waktu. Di mockup, tempat itu diganti ⋯ yang menutupi waktu selama disorot, dan Pin/Unpin pindah ke dalam menu. Di baris Bot, ⋯ menggantikan angka "butuh Anda" milik Boss selama disorot.</li>
     <li><b>Ganti nama Bot.</b> Halaman Bot sekarang belum punya kolom nama (nama hanya diisi saat membuat). Server sudah mendukung ganti nama, termasuk Boss. Mockup ini menambahkan kolomnya.</li>
     <li><b>Instruksi Team.</b> Team belum punya kolom "instruksi". Yang ada: Description dan Team notes (dikutip sebagai catatan, bukan perintah). Mockup memakai keduanya. Kolom instruksi sungguhan butuh perubahan server dan skema, jadi tidak digambar.</li>
     <li><b>Hapus Bot.</b> Bot tidak bisa dihapus di aplikasi, hanya diarsipkan, dan Boss tidak bisa diarsipkan. Team bisa diarsipkan atau dihapus.</li>
     <li><b>Jam tenang</b> adalah pengaturan Team. Di Bot hanya disebut sebagai keterangan.</li>
   </ol>
   <h2>Dasar Orca</h2>
-  <p>Dibaca dari kode publik stablyai/orca, commit <code>fb83d8cf587a21a8809f0a04da61cb1e968942b3</code>. Yang ditiru: tombol gerigi dan menu klik kanan "Settings"; panel menggantikan isi panel kanan; bilah judul dengan tombol kembali; urutan kelompok (identitas, mesin dan izin, jadwal, Soul dan ingatan, akses, notifikasi, hapus); nilai tampil di baris dan rinciannya di halaman kecil; sakelar dan nama tersimpan otomatis; Esc di halaman kecil mundur satu tingkat. Lebar awal panel Orca sekitar 350 px (bisa digeser, minimum 220 px). Yang tidak ditiru: Orca menyimpan Soul otomatis, mockup ini tetap memakai tombol Save seperti Works; di tingkat teratas Orca tidak menutup panel dengan Esc, mockup ini menutupnya (aturan Works: Esc menutup lapisan teratas). Tidak bisa dipastikan dari kode: tombol pintas untuk membuka panel. Orca tidak memakai "Team" seperti Works, jadi isi Team disusun dari Works sendiri.</p>
+  <p>Dibaca dari kode publik stablyai/orca, commit <code>fb83d8cf587a21a8809f0a04da61cb1e968942b3</code>. Yang ditiru: menu klik kanan "Settings"; panel menggantikan isi panel kanan; bilah judul dengan tombol kembali; urutan kelompok (identitas, mesin dan izin, jadwal, Soul dan ingatan, akses, notifikasi, hapus); nilai tampil di baris dan rinciannya di halaman kecil; sakelar dan nama tersimpan otomatis; Esc di halaman kecil mundur satu tingkat. Lebar awal panel Orca sekitar 350 px (bisa digeser, minimum 220 px). Yang tidak ditiru: Orca menyimpan Soul otomatis, mockup ini tetap memakai tombol Save seperti Works; di tingkat teratas Orca tidak menutup panel dengan Esc, mockup ini menutupnya (aturan Works: Esc menutup lapisan teratas). Tidak bisa dipastikan dari kode: tombol pintas untuk membuka panel. Orca tidak memakai "Team" seperti Works, jadi isi Team disusun dari Works sendiri.</p>
   <h2>Keyboard dan pembaca layar</h2>
   <ul>
-    <li>Semua pintu masuk adalah tombol berlabel. Menu baris bisa dibuka dengan tombol ⋯, klik kanan, atau Shift+F10; panah atas/bawah memilih, Esc menutup.</li>
-    <li>Saat panel atau jendela dibuka, fokus pindah ke judulnya; saat ditutup, fokus kembali ke tombol pembuka.</li>
+    <li>Menu baris dibuka dengan tombol ⋯, klik kanan, Shift+F10, atau tombol Menu; panah atas/bawah memilih, Esc menutup dan fokus kembali ke baris.</li>
+    <li>Saat panel atau jendela dibuka, fokus pindah ke judulnya; saat ditutup, fokus kembali ke baris di sidebar.</li>
     <li>Jendela dan konfirmasi menahan fokus di dalamnya. Konfirmasi hapus selalu fokus ke Cancel.</li>
     <li>Sakelar memakai peran <i>switch</i>, pesan gagal simpan diumumkan sebagai peringatan.</li>
   </ul>
@@ -209,10 +225,10 @@ const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const teams=[
- {id:"marketing",name:"Marketing",color:"#8a4fbf",desc:"Plans and writes the weekly content.",open:true,pinned:true,
+ {id:"marketing",name:"Marketing",color:"#8a4fbf",desc:"Plans and writes the weekly content.",open:true,pinned:true,time:"9:14 AM",preview:"Sari: Weekly content plan",need:2,
   bots:[{id:"sari",name:"Sari",color:"#b8556b",role:"Boss",boss:true,sub:"Weekly content plan"},{id:"dimas",name:"Dimas",color:"#2f7d6d",role:"Writer",sub:"Draft three captions"},{id:"nadia",name:"Nadia",color:"#8c6a2f",role:"Research",sub:"Research"}]},
- {id:"finance",name:"Finance",color:"#3a6ea5",desc:"",open:false,pinned:false,bots:[{id:"rani",name:"Rani",color:"#3a6ea5",role:"Boss",boss:true,sub:"Orchestrator"}]},
- {id:"lab",name:"Lab",color:"#6b7280",desc:"",open:false,pinned:false,bots:[]}
+ {id:"finance",name:"Finance",color:"#3a6ea5",desc:"",open:false,pinned:false,time:"Yesterday",preview:"Invoice reminder",bots:[{id:"rani",name:"Rani",color:"#3a6ea5",role:"Boss",boss:true,sub:"Orchestrator"}]},
+ {id:"lab",name:"Lab",color:"#6b7280",desc:"",open:false,pinned:false,time:"",preview:"No chats yet",bots:[]}
 ];
 const allBots=()=>teams.flatMap(t=>t.bots.map(b=>({...b,team:t})));
 const findBot=id=>allBots().find(b=>b.id===id);
@@ -311,12 +327,13 @@ function content(){
 }
 
 function sidebar(){
-  const row=(cls,kind,id,av,title,sub,extra="")=>`<div class="srow ${cls}" data-ctx="${kind}" data-id="${id}"><button class="pick" data-${kind==="team"?"expand":"chat"}="${id}" data-f="row-${id}">${av}<span class="grow"><span class="t">${title}</span><span class="s">${sub}</span></span></button>${extra}<button class="icon more" data-menu="row" data-kind="${kind}" data-id="${id}" data-f="more-${id}" aria-haspopup="menu" aria-label="More actions for ${title}">${ico("more")}</button></div>`;
+  const more=(kind,id,name)=>`<button class="icon more" data-menu="row" data-kind="${kind}" data-id="${id}" data-f="more-${id}" aria-haspopup="menu" aria-label="More actions for ${esc(name)}">${ico("more")}</button>`;
+  const teamRow=t=>`<div class="srow r-team ${S.open&&S.view==="team"&&S.id===t.id?"on":""}" data-ctx="team" data-id="${t.id}"><button class="pick" data-expand="${t.id}" data-f="row-${t.id}"><span class="av sq" style="background:${t.color}">${t.name[0]}</span><span class="grow"><span class="top"><span class="t">${esc(t.name)}</span><span class="time">${t.time}</span></span><span class="s">${t.preview}</span></span></button>${more("team",t.id,t.name)}<button class="icon chev" data-expand="${t.id}" data-f="chev-${t.id}" aria-expanded="${t.open}" aria-label="${t.open?"Collapse":"Expand"} ${esc(t.name)}">${ico(t.open?"down":"right")}</button></div>`;
+  const botRow=(t,b)=>`<div class="srow r-bot ${S.chat===b.id?"on":""}" data-ctx="bot" data-id="${b.id}"><button class="pick" data-chat="${b.id}" data-f="row-${b.id}"><span class="av sm" style="background:${b.color}">${b.name[0]}</span><span class="grow"><span class="t">${b.boss?`<span class="crown">${ico("crown")}</span><span class="sr">Boss </span>`:""}${esc(b.name)}</span><span class="s">${b.sub}</span></span><span class="need">${b.boss&&t.need?`${t.need}<span class="sr"> need you</span>`:""}</span></button>${more("bot",b.id,b.name)}</div>`;
   return `<nav class="side" aria-label="Sidebar">
    <button class="nav">${ico("plus")}New chat</button><button class="nav">${ico("inbox")}Inbox</button><button class="nav">${ico("book")}Memory</button>
    <div class="head">Teams<button class="icon" aria-label="New team">${ico("plus")}</button></div>
-   ${teams.map(t=>row(S.open&&S.view==="team"&&S.id===t.id?"on":"","team",t.id,`<span class="av sq" style="background:${t.color}">${t.name[0]}</span>`,t.name,t.bots.length+(t.bots.length===1?" bot":" bots"),`<button class="icon" data-expand="${t.id}" aria-expanded="${t.open}" aria-label="${t.open?"Collapse":"Expand"} ${t.name}">${ico(t.open?"down":"right")}</button>`)
-     +(t.open?`<div class="kids">${t.bots.map(b=>row(S.chat===b.id?"on":"","bot",b.id,`<span class="av sm" style="background:${b.color}">${b.name[0]}</span>`,b.name,b.sub,b.boss?`<span class="muted" title="Boss">${ico("crown")}<span class="sr">Boss</span></span>`:"")).join("")}<button class="nav">${ico("plus")}New bot</button></div>`:"")).join("")}
+   ${teams.map(t=>teamRow(t)+(t.open?`<div class="kids">${t.bots.map(b=>botRow(t,b)).join("")}<button class="nav">${ico("plus")}New bot</button></div>`:"")).join("")}
    <div class="head">Recents</div><button class="nav">Weekly content plan</button><button class="nav">Invoice reminder</button>
    <div class="grow"></div><button class="nav">${ico("gear")}Settings</button></nav>`;
 }
@@ -324,7 +341,6 @@ function chat(){
   const b=findBot(S.chat)||findBot("sari");
   return `<main class="main">
    <div class="tabs"><span class="tab"><span class="av sm" style="background:${b.color}">${b.name[0]}</span><span>${esc(b.sub)}</span></span><button class="icon" aria-label="New tab">${ico("plus")}</button><span class="grow"></span><button class="icon" aria-label="More">${ico("more")}</button><button class="icon" aria-label="Side panel">${ico("panel")}</button><button class="icon" aria-label="Activity">${ico("pulse")}</button></div>
-   <header class="chathead"><button class="who" data-open="bot" data-id="${b.id}" data-f="head-bot" aria-label="Open ${b.name} settings"><span class="av" style="background:${b.color}">${b.name[0]}</span><b>${esc(b.name)}</b></button><span class="muted">in</span><button class="who" data-open="team" data-id="${b.team.id}" data-f="head-team" aria-label="Open ${b.team.name} team settings">${b.team.name}</button><span class="mk-flag">chat header is new</span></header>
    <div class="thread"><div class="col"><div class="me">Draft three captions for Tuesday's post.</div>
      <div class="bot">Here are three options. All are under forty words and keep the friendly voice.<br><br>1. New week, small wins. Tell us one thing you finished today.<br>2. Fewer tabs, more done. Your Tuesday starts here.<br>3. Coffee first, then the plan. What is yours?</div>
      <div class="me">Make the second one shorter.</div><div class="bot">Fewer tabs, more done.</div></div></div>
@@ -367,7 +383,7 @@ const say=m=>{document.getElementById("live").textContent=m};
 /* ---------- aksi ---------- */
 function guard(next){ if(S.draft!==null){S.pending=next;S.confirm="unsaved";render("cancel");}else next(); }
 function open(view,id,from){ guard(()=>{S.returnFocus=from;S.open=true;S.view=view;S.id=id;S.page="";S.saveError=false;render("title");}); }
-function close(){ guard(()=>{S.open=false;S.saveError=false;render(S.returnFocus||"head-bot");}); }
+function close(){ guard(()=>{S.open=false;S.saveError=false;render(S.returnFocus||"row-"+S.id);}); }
 function save(){
   S.saveError=false;say("Saved");return true;
 }
@@ -379,17 +395,19 @@ function showMenu(anchor,items,x,y){
   app.appendChild(m);
   const left=Math.min((x??a.left)-r.left,r.width-m.offsetWidth-8), top=Math.min((y??a.bottom+2)-r.top,r.height-m.offsetHeight-8);
   m.style.left=Math.max(8,left)+"px";m.style.top=Math.max(8,top)+"px";
-  S.menu={el:m,back:anchor.dataset.f};
+  const row=anchor.closest(".srow");row?.classList.add("menu-open");anchor.setAttribute("aria-expanded","true");
+  S.menu={el:m,anchor,back:row?"row-"+row.dataset.id:anchor.dataset.f};
   m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const back=S.menu.back;closeMenu();items[b.dataset.i][1](back);});
   m.querySelector("button").focus();
 }
-function closeMenu(restore){ if(!S.menu)return; const {el,back}=S.menu; el.remove(); S.menu=null; if(restore)document.querySelector(`[data-f="${back}"]`)?.focus(); }
+function closeMenu(restore){ if(!S.menu)return; const {el,anchor,back}=S.menu; el.remove(); anchor.closest(".srow")?.classList.remove("menu-open"); anchor.removeAttribute("aria-expanded"); S.menu=null; if(restore)document.querySelector(`[data-f="${back}"]`)?.focus(); }
 function rowMenu(anchor,kind,id,x,y){
-  const settings=back=>open(kind,id,back);
-  const inSettings=()=>say("Opens Settings › Teams & bots");
-  showMenu(anchor,kind==="bot"
-    ?[["Bot settings",settings],["New chat",()=>{S.chat=id;render("row-"+id);}],"-",["Open in Settings",inSettings]]
-    :[["Team settings",settings],["New bot",()=>{}],"-",["Open in Settings",inSettings]],x,y);
+  const tm=kind==="team"?findTeam(id):null;
+  showMenu(anchor,[
+    [kind==="bot"?"Bot settings":"Team settings",back=>open(kind,id,back)],
+    ...(tm?[[`${tm.pinned?"Unpin":"Pin"} ${tm.name}`,back=>{tm.pinned=!tm.pinned;say(tm.pinned?"Pinned":"Unpinned");render(back);}]]:[]),
+    "-",["Customize sidebar…",back=>{say("Opens Customize sidebar");document.querySelector(`[data-f="${back}"]`)?.focus();}]
+  ],x,y);
 }
 const ACT={
   close, back(){ const p=S.page; const leave=()=>{S.page="";S.draft=null;render("go-"+p);}; guard(leave); },
@@ -408,7 +426,7 @@ const ACT={
     if(c==="unsaved"){S.draft=null;S.saveError=false;const n=S.pending;S.pending=null;n&&n();return;}
     if(c==="archive-bot"){const t=findBot(S.id).team;t.bots=t.bots.filter(b=>b.id!==S.id);if(S.chat===S.id)S.chat="sari";}
     else{const i=teams.findIndex(t=>t.id===S.id);teams.splice(i,1);}
-    S.open=false;say("Done");render("head-bot");
+    S.open=false;say("Done");render("row-"+S.chat);
   }
 };
 
@@ -420,12 +438,11 @@ document.addEventListener("click",e=>{
   if(d.mk){ S[d.mk]=d.mk==="theme"?d.v:Number(d.v); render(); return; }
   if(d.state){ preset(d.state); return; }
   if(d.act){ ACT[d.act](); return; }
-  if(d.open){ open(d.open,d.id,d.f); return; }
   if(d.menu==="row"){ rowMenu(t,d.kind,d.id); e.stopPropagation(); return; }
   if(d.menu==="val"){ showMenu(t,d.opts.split("|").map(o=>[o,back=>{S.val[`${S.view}:${S.id}:${d.key}`]=o;save();render(back);}])); return; }
   if(d.sw){ const k=`${S.view}:${S.id}:${d.sw}`;S.sw[k]=!(S.sw[k]??d.d==="true");save();render(d.f);return; }
   if(d.page){ S.page=d.page;render("title");return; }
-  if(d.bot){ open("bot",d.bot,"head-bot"); return; }
+  if(d.bot){ open("bot",d.bot,S.returnFocus); return; }
   if(d.expand){ const tm=findTeam(d.expand);tm.open=!tm.open;render(d.f);return; }
   if(d.chat){ guard(()=>{S.chat=d.chat;if(S.open){S.view="bot";S.id=d.chat;S.page="";}render(d.f);}); }
 });
@@ -456,6 +473,10 @@ document.addEventListener("keydown",e=>{
     if(e.key==="Escape"||e.key==="Tab"){e.preventDefault();closeMenu(true);return;}
     return;
   }
+  if(e.key==="ContextMenu"||(e.key==="F10"&&e.shiftKey)){
+    const row=e.target.closest?.("[data-ctx]");
+    if(row){e.preventDefault();rowMenu(row.querySelector("[data-menu=row]"),row.dataset.ctx,row.dataset.id);return;}
+  }
   if(e.key==="Enter"&&e.target.dataset?.name){e.target.blur();return;}
   if(e.key==="Escape"){
     if(e.target.dataset?.name){const o=e.target.dataset.name==="bot"?findBot(S.id):findTeam(S.id);e.target.value=o.name;e.target.blur();return;}
@@ -481,9 +502,9 @@ document.addEventListener("keydown",e=>{
 function preset(name){
   closeMenu();
   Object.assign(S,{draft:null,saveError:false,confirm:null,pending:null,page:""});
-  S.open=true;S.view="bot";S.id=findBot("dimas")?"dimas":"sari";S.chat=S.id;
+  S.open=true;S.view="bot";S.id=findBot("dimas")?"dimas":"sari";S.chat=S.id;S.returnFocus=null;
   if(name==="team"){S.view="team";S.id=findTeam("marketing")?"marketing":teams[0].id;}
-  if(name==="unsaved"){S.page="soul";S.draft=SOUL+"\nUse at most one emoji.";S.pending=()=>{S.open=false;render("head-bot");};S.confirm="unsaved";}
+  if(name==="unsaved"){S.page="soul";S.draft=SOUL+"\nUse at most one emoji.";S.pending=()=>{S.open=false;render("row-"+S.id);};S.confirm="unsaved";}
   if(name==="fail"){S.page="soul";S.draft=SOUL+"\nUse at most one emoji.";S.saveError=true;}
   if(name==="archive")S.confirm="archive-bot";
   if(name==="delete"){S.view="team";S.id="lab";if(!findTeam("lab"))S.id=teams[teams.length-1].id;S.confirm="delete-team";}

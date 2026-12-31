@@ -49,6 +49,13 @@ function segmentsFromRow(row: MessageRow): {
   return { protocolVersion: 1 };
 }
 
+/** `context_log.skills` pada pesan pemilik (38.1b); hanya nama. */
+function skillsFromRow(row: MessageRow): string[] | undefined {
+  const log = (row as { context_log?: { skills?: unknown } | null }).context_log;
+  const names = Array.isArray(log?.skills) ? log.skills.filter((name): name is string => typeof name === "string") : [];
+  return names.length > 0 ? names : undefined;
+}
+
 export function mapRow(row: MessageRow): ChatMessage {
   const segmented = segmentsFromRow(row);
   const stages: unknown = row.stages;
@@ -72,6 +79,7 @@ export function mapRow(row: MessageRow): ChatMessage {
     webSources: (row.web_sources as WebSource[] | null) ?? undefined,
     images: (row.images as ImageResult[] | null) ?? undefined,
     attachments: attachmentsFromRow(row.attachments),
+    skills: row.role === "user" ? skillsFromRow(row) : undefined,
     stages: stageLabels,
     toolActivity: parseToolActivityList(row.tool_activity),
     reasoning: parseReasoningRow(row),

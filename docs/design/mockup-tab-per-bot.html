@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Mockup: tabs per Bot</title>
+<style>
+:root{color-scheme:light;
+  --bg:#fff;--elev:#fff;--elev2:#f5f5f5;--selected:#eaeaea;--shell:#f5f5f5;--chat:#fff;--card:#fff;--side-card:#fff;
+  --fg:#0a0a0a;--muted:#696969;--border:#e5e5e5;--strong:#e5e5e5;--emph:#8e8e93;
+  --link:#0062cc;--primary:#0066d6;--on-primary:#fff;--danger:#d70015;--on-danger:#fff;--danger-text:#ab170e;--danger-bg:rgba(255,59,48,.12);
+  --warn-text:#a84b00;--warn-bg:rgba(255,149,0,.12);--ok-text:#187034;--info-text:#005ab8;
+  --scrim:rgba(0,0,0,.32);--shadow:0 8px 28px rgba(0,0,0,.18);--bubble:#eaeaea;
+}
+html[data-theme=dark]{color-scheme:dark;
+  --bg:#0a0a0a;--elev:#171717;--elev2:#262626;--selected:#353535;--shell:#171717;--chat:#1e1e1e;--card:#1e1e1e;--side-card:#1e1e1e;
+  --fg:#f0f0f0;--muted:#acacac;--border:rgba(255,255,255,.08);--strong:rgba(255,255,255,.16);--emph:#737373;
+  --link:#5aaaff;--primary:#e5e5e5;--on-primary:#171717;--danger:#ff6568;--on-danger:#450a0a;--danger-text:#ff7a72;--danger-bg:rgba(255,69,58,.14);
+  --warn-text:#ff9f0a;--warn-bg:rgba(255,159,10,.14);--ok-text:#30d158;--info-text:#5aaaff;
+  --scrim:rgba(0,0,0,.56);--shadow:0 8px 28px rgba(0,0,0,.5);--bubble:#353535;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:13px/1.45 Geist,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding-bottom:40px}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left}
+button:disabled{cursor:default;opacity:.45}
+.muted{color:var(--muted)}
+.grow{flex:1;min-width:0}
+svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* bilah mockup, di luar aplikasi */
+.mk-bar{position:sticky;top:0;z-index:50;background:var(--elev);border-bottom:1px solid var(--strong);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.mk-group{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mk-group>span{color:var(--muted);font-size:12px;margin-right:4px}
+.mk-chip{border:1px solid var(--strong);border-radius:999px;padding:2px 10px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-note{max-width:1280px;margin:12px auto 0;padding:0 16px;color:var(--muted);font-size:12px}
+.mk-flag{display:inline-block;border:1px dashed var(--warn-text);color:var(--warn-text);border-radius:6px;padding:0 6px;font-size:11px;line-height:18px;font-weight:500}
+body.bare .mk-bar,body.bare .mk-note,body.bare .mk-doc,body.bare .mk-flag{display:none}
+body.bare{padding:0}
+
+/* jendela aplikasi */
+.stage{padding:12px 16px 0;display:flex;justify-content:center}
+.app{position:relative;display:flex;width:1280px;max-width:100%;height:800px;border:1px solid var(--strong);border-radius:12px;overflow:hidden;background:var(--chat)}
+.app.narrow{width:720px}
+body.bare .stage{padding:0}
+body.bare .app{width:100vw;height:100vh;border:0;border-radius:0}
+
+.side{width:260px;flex:none;background:var(--shell);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:10px 8px;gap:2px;overflow:auto}
+.app.narrow .side{width:220px}
+.nav{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 10px;border-radius:8px;width:100%}
+.nav:hover{background:var(--selected)}
+.head{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:500;padding:12px 10px 4px}
+.srow{position:relative;display:flex;align-items:center;border-radius:8px}
+.srow:hover,.srow.on{background:var(--selected)}
+.srow>.pick{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:5px 8px;border-radius:8px}
+.srow .t{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .s{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .more{display:none;margin-right:4px}
+.srow:hover .more,.srow:focus-within .more{display:inline-grid}
+.kids{margin-left:20px;border-left:1px solid var(--border);padding-left:6px;display:flex;flex-direction:column;gap:2px}
+.av{width:28px;height:28px;border-radius:999px;display:inline-grid;place-items:center;flex:none;font-weight:600;font-size:12px;color:#fff;background:#5b6b8c}
+.av.sm{width:22px;height:22px;font-size:11px}
+.av.lg{width:40px;height:40px;font-size:16px}
+.av.sq{border-radius:8px}
+.icon{width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;flex:none;color:var(--muted)}
+.icon:hover{background:var(--selected);color:var(--fg)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-bottom:1px solid var(--border)}
+.tab{display:flex;align-items:center;gap:8px;background:var(--elev2);border-radius:8px;height:28px;padding:0 10px;max-width:240px;white-space:nowrap}
+.tab span:last-child{overflow:hidden;text-overflow:ellipsis}
+.chathead{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.who{display:flex;align-items:center;gap:8px;border-radius:8px;padding:3px 8px 3px 4px}
+.who:hover{background:var(--elev2)}
+.who b{font-size:13px;font-weight:600}
+.thread{flex:1;overflow:auto;padding:24px 20px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.me{align-self:flex-end;background:var(--bubble);border-radius:16px;padding:8px 14px;max-width:80%}
+.bot{font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.6}
+.composer{margin:0 20px 16px;border:1px solid var(--strong);border-radius:16px;padding:10px 12px;background:var(--elev)}
+.composer .ph{color:var(--muted);padding-bottom:10px}
+.composer .bar{display:flex;align-items:center;gap:8px;color:var(--muted)}
+
+/* isi pengaturan, dipakai kedua skenario */
+.cr{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 8px;border-bottom:1px solid var(--border)}
+.cr h2{font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{flex:1;overflow:auto;padding:14px 12px 24px;display:flex;flex-direction:column;gap:18px}
+.group>h3{font-size:12px;font-weight:600;color:var(--muted);padding:0 4px 6px}
+.card{background:var(--side-card);border:1px solid var(--strong);border-radius:12px;padding:0 12px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 0;width:100%}
+.row+.row,.row+.block,.block+.row,.block+.block{border-top:1px solid var(--border)}
+.block{padding:10px 0}
+.row .l{font-weight:500;flex:1;min-width:0}
+.row .v{color:var(--muted);text-align:right;max-width:55%;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:12px}
+.id{display:flex;gap:12px;align-items:center;padding:12px 0}
+.name{display:block;width:100%;border:1px solid transparent;border-radius:8px;background:transparent;padding:4px 8px;font-size:15px;font-weight:600}
+.name:hover{border-color:var(--strong)}
+.name:focus{border-color:var(--emph);outline:0;background:var(--elev)}
+input[type=text],input[type=time],textarea{border:1px solid var(--strong);border-radius:8px;background:var(--elev);padding:6px 8px;width:100%}
+textarea{min-height:150px;resize:vertical}
+input[type=time]{width:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--strong);border-radius:8px;min-height:28px;padding:3px 12px;font-weight:500;background:var(--elev);white-space:nowrap}
+.btn:hover{background:var(--elev2)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
+.btn.plain{border-color:transparent;background:transparent}
+.btn.redtext{color:var(--danger-text)}
+.link{color:var(--link);text-decoration:underline;text-underline-offset:2px;font-size:12px}
+.select{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--strong);border-radius:8px;min-height:28px;padding:2px 8px 2px 10px;background:var(--elev);max-width:60%}
+.sw{width:32px;height:18px;border-radius:999px;background:var(--emph);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:999px;background:var(--elev)}
+.sw[aria-checked=true]{background:var(--primary)}
+.sw[aria-checked=true]::after{left:16px}
+.note{border-radius:8px;padding:8px 10px;font-size:12px}
+.note.bad{background:var(--danger-bg);color:var(--danger-text)}
+.note.warn{background:var(--warn-bg);color:var(--warn-text)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px}
+.empty{text-align:center;padding:18px 8px}
+
+/* skenario 1: panel kanan */
+.panel{width:360px;flex:none;border-left:1px solid var(--border);background:var(--shell);display:flex;flex-direction:column;min-height:0}
+.app.narrow .panel{position:absolute;top:0;right:0;bottom:0;width:360px;box-shadow:var(--shadow);z-index:5}
+/* skenario 2: jendela */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:10;padding:24px}
+.dialog{width:640px;max-width:100%;height:100%;max-height:680px;background:var(--shell);border:1px solid var(--strong);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.dialog .body{padding:16px 24px 28px}
+.dialog .cr{padding:8px 16px;min-height:52px;background:var(--elev)}
+.dialog .card{padding:0 16px}
+.app.narrow .scrim{padding:12px}
+.app.narrow .dialog{max-height:none}
+
+.alert-wrap{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:30;padding:20px}
+.alert{width:380px;max-width:100%;background:var(--elev);border:1px solid var(--strong);border-radius:16px;box-shadow:var(--shadow);padding:18px}
+.alert h4{font-size:15px;font-weight:600;margin-bottom:6px}
+.alert .foot{justify-content:flex-end;padding-top:16px}
+.menu{position:absolute;z-index:40;min-width:190px;background:var(--elev);border:1px solid var(--strong);border-radius:12px;box-shadow:var(--shadow);padding:4px}
+.menu button{display:flex;width:100%;gap:8px;align-items:center;padding:5px 10px;border-radius:6px}
+.menu button:hover,.menu button:focus{background:var(--selected);outline:0}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.menu .sec{font-size:11px;color:var(--muted);padding:4px 10px}
+.sr{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.mk-doc{max-width:1000px;margin:32px auto 0;padding:0 16px}
+.mk-doc h2{font-size:16px;margin:24px 0 8px}
+.mk-doc p,.mk-doc li{margin-bottom:6px}
+.mk-doc ul,.mk-doc ol{padding-left:20px}
+.mk-doc table{width:100%;border-collapse:collapse;margin:8px 0}
+.mk-doc th,.mk-doc td{border:1px solid var(--strong);padding:8px 10px;text-align:left;vertical-align:top}
+.mk-doc th{background:var(--elev2)}
+@media (max-width:760px){.mk-doc table{font-size:12px}.stage{padding:8px 0 0}}
+
+/* tambahan mockup tab per Bot */
+.side .sig{width:8px;height:8px;border-radius:999px;flex:none;margin-right:8px}
+.sig.working{background:var(--info-text);animation:blink 1.2s ease-in-out infinite}
+.sig.unread{background:var(--ok-text)}
+.sig.waiting{background:var(--warn-text)}
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.sig.working{animation:none}}
+.panes{flex:1;min-height:0;display:flex}
+.pane{min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--border)}
+.pane:first-child{border-left:0}
+.pane .tabs{overflow-x:auto}
+.tab{flex:none;gap:4px;padding:0 4px 0 10px;background:none;color:var(--muted)}
+.tab.on{background:var(--elev2);color:var(--fg)}
+.tab>button:first-child{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:28px}
+.tab .icon{width:20px;height:20px}
+.body{flex:1;overflow:auto;padding:20px}
+.term{font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.composer{border:1px solid var(--strong);border-radius:16px;padding:12px 14px;color:var(--muted);background:var(--card)}
+.pane .col{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.pane .col .me{align-self:flex-end}
+.search{width:100%;border:1px solid var(--strong);border-radius:8px;padding:6px 10px;background:none}
+.lhead{color:var(--muted);font-size:12px;font-weight:500;padding:8px 10px 0}
+.crow{display:flex;align-items:center;gap:8px;border-radius:8px;padding:0 6px 0 0}
+.crow:hover{background:var(--elev2)}
+.crow>.pick{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:7px 10px}
+.crow .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow small{color:var(--muted);flex:none}
+.crow .sig{width:8px;height:8px;border-radius:999px;flex:none}
+.menu{position:fixed;z-index:60;background:var(--elev);border:1px solid var(--strong);border-radius:10px;box-shadow:var(--shadow);padding:4px;min-width:180px}
+.menu button{display:block;width:100%;border-radius:6px;padding:6px 10px}
+.menu button:hover,.menu button:focus-visible{background:var(--selected)}
+.mk-note{text-align:center}
+.app.narrow .pane+.pane{display:none}
+</style>
+</head>
+<body>
+<div class="mk-bar">
+  <div class="mk-group"><span>Theme</span><button class="mk-chip" data-mk="light">Light</button><button class="mk-chip" data-mk="dark">Dark</button></div>
+  <div class="mk-group"><span>Width</span><button class="mk-chip" data-mk="wide">1280</button><button class="mk-chip" data-mk="narrow">720</button></div>
+  <div class="mk-group"><button class="mk-chip" data-mk="reset">Reset</button></div>
+</div>
+<p class="mk-note">Coba: klik Nia, lalu Rio, lalu Nia lagi (tab dan split kembali persis). Tombol + membuka chat baru dengan Bot itu. Titik tiga atau klik kanan baris Bot, lalu Chats. Recents tidak memuat chat Bot. Menu lengkap ada di rencana-bot-dari-chat.md.</p>
+<div class="stage"><div class="app" id="app"></div></div>
+<script>
+const BOTS={nia:{name:"Nia",role:"Content",color:"#7a5ea8"},rio:{name:"Rio",role:"Finance",color:"#2f7d6b"},boss:{name:"Boss",role:"General",color:"#5b6b8c"}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fresh(){return{
+  view:"nia",menu:null,q:"",archived:false,n:0,
+  chats:[
+    {id:1,bot:"nia",t:"Weekly content plan",when:"10:42",star:true},
+    {id:2,bot:"nia",t:"Caption ideas from Telegram",when:"09:15",via:"Telegram",sig:"unread"},
+    {id:3,bot:"nia",t:"Daily trend digest",when:"07:00",via:"Schedule",sig:"unread"},
+    {id:4,bot:"nia",t:"Brand voice notes",when:"28 Dec"},
+    {id:5,bot:"nia",t:"Old launch teaser",when:"2 Nov",arch:true},
+    {id:6,bot:"rio",t:"Invoice follow-up",when:"11:03",sig:"working"},
+    {id:7,bot:"rio",t:"December expenses",when:"30 Dec"},
+    {id:8,bot:"boss",t:"Plan next week",when:"29 Dec"},
+    {id:9,bot:null,t:"Trip ideas",when:"08:30"},
+    {id:10,bot:null,t:"Fix my spreadsheet formula",when:"30 Dec"}],
+  layouts:{
+    general:{split:1,panes:[{tabs:[{k:"chat",c:9}],on:0}]},
+    nia:{split:.6,panes:[{tabs:[{k:"chat",c:1},{k:"file",t:"calendar.md"}],on:0},{tabs:[{k:"term",t:"Terminal"}],on:0}]},
+    rio:{split:1,panes:[{tabs:[{k:"chat",c:6},{k:"chat",c:7}],on:0}]},
+    boss:{split:1,panes:[{tabs:[],on:0}]}}
+}}
+let S=fresh(),theme="dark",narrow=false;
+const chat=id=>S.chats.find(c=>c.id===id);
+const tabName=t=>t.k==="chat"?chat(t.c).t:t.k==="home"?"New chat":t.t;
+const botSig=b=>["waiting","working","unread"].find(s=>S.chats.some(c=>c.bot===b&&c.sig===s&&!c.arch));
+function read(t){ if(t&&t.k==="chat"&&chat(t.c).sig==="unread") delete chat(t.c).sig; }
+function go(view){ S.view=view; S.q=""; S.archived=false; const L=S.layouts[view];
+  if(!L.panes.some(p=>p.tabs.length)){ const c=S.chats.find(x=>x.bot===view&&!x.arch); L.panes[0]={tabs:[c?{k:"chat",c:c.id}:{k:"home"}],on:0}; }
+  L.panes.forEach(p=>read(p.tabs[p.on])); }
+function openChat(id){ const c=chat(id); const view=c.bot||"general"; S.view=view; const L=S.layouts[view];
+  for(const p of L.panes){ const i=p.tabs.findIndex(t=>t.c===id); if(i>=0){p.on=i;read(p.tabs[i]);return;} }
+  const p=L.panes[0]; const h=p.tabs.findIndex(t=>t.k==="home");
+  if(h>=0){p.tabs[h]={k:"chat",c:id};p.on=h;} else {p.tabs.push({k:"chat",c:id});p.on=p.tabs.length-1;}
+  read(p.tabs[p.on]); }
+function newChat(bot,pane){ S.view=bot; S.q=""; const p=S.layouts[bot].panes[pane||0]||S.layouts[bot].panes[0]; p.tabs.push({k:"home"}); p.on=p.tabs.length-1; }
+function showChats(bot){ S.view=bot; S.q=""; S.archived=false; const L=S.layouts[bot];
+  for(const p of L.panes){ const i=p.tabs.findIndex(t=>t.k==="home"); if(i>=0){p.on=i;return;} }
+  newChat(bot); }
+const sig=s=>s?`<span class="sig ${s}" role="img" aria-label="${s==="unread"?"Unread":s==="working"?"Working":"Waiting for you"}"></span>`:"";
+function sidebar(){
+  const bots=Object.entries(BOTS).map(([id,b])=>`<div class="srow ${S.view===id?"on":""}" data-row="${id}">
+    <button class="pick" data-bot="${id}" aria-current="${S.view===id}"><span class="av" style="background:${b.color}">${b.name[0]}</span><span class="grow"><span class="t">${b.name}</span><span class="s">${b.role}</span></span></button>
+    <button class="icon more" data-menu="${id}" aria-label="More options for ${b.name}" aria-haspopup="menu">&#8943;</button>${sig(botSig(id))}</div>`).join("");
+  const recents=S.chats.filter(c=>!c.bot&&!c.arch).map(c=>`<button class="nav ${S.view==="general"&&currentChat()===c.id?"on":""}" data-recent="${c.id}">${esc(c.t)}</button>`).join("");
+  return `<nav class="side" aria-label="Sidebar"><button class="nav" data-new>+ New chat</button><button class="nav">Search</button>
+    <div class="head">Teams</div>${bots}<div class="head">Recents</div>${recents}</nav>`;
+}
+function currentChat(){ const p=S.layouts[S.view].panes[0]; const t=p.tabs[p.on]; return t&&t.k==="chat"?t.c:null; }
+function row(c){ return `<div class="crow"><button class="pick" data-open="${c.id}">${sig(c.sig)}<span class="t">${esc(c.t)}</span>${c.via?`<small>${c.via}</small>`:""}<small>${c.when}</small></button><button class="icon" data-chatmenu="${c.id}" aria-label="Options for ${esc(c.t)}">&#8943;</button></div>`; }
+function listRows(){
+  const all=S.chats.filter(c=>c.bot===S.view&&!!c.arch===S.archived&&c.t.toLowerCase().includes(S.q.toLowerCase()));
+  const star=all.filter(c=>c.star), rest=all.filter(c=>!c.star);
+  if(!all.length) return `<p class="muted lhead">${S.q?"No chats match your search.":S.archived?"No archived chats.":"No chats yet."}</p>`;
+  return (star.length?`<div class="lhead">Starred</div>${star.map(row).join("")}`:"")+(rest.length?`<div class="lhead">${S.archived?"Archived":"Chats"}</div>${rest.map(row).join("")}`:"");
+}
+function home(){ const b=BOTS[S.view]; return `<div class="col">
+  <div style="text-align:center"><span class="av lg" style="background:${b.color}">${b.name[0]}</span><h2>${b.name}</h2><p class="muted">${b.role}</p></div>
+  <div class="composer">Message ${b.name}…</div>
+  <section aria-label="Chats with ${b.name}">
+    <input class="search" type="search" aria-label="Search chats" placeholder="Search chats" value="${esc(S.q)}">
+    <div id="rows">${listRows()}</div>
+    <button class="nav muted" data-arch>${S.archived?"Hide archived":"Show archived"}</button>
+  </section></div>`; }
+function content(t){
+  if(!t) return `<div class="body muted">No open tabs.</div>`;
+  if(t.k==="home") return `<div class="body">${home()}</div>`;
+  if(t.k==="term") return `<div class="body term">PS D:\\content&gt; npm run build:captions\nBuilding 24 captions…</div>`;
+  if(t.k==="draft") return `<div class="body"><div class="col"><div class="composer">Message Works…</div></div></div>`;
+  if(t.k==="file") return `<div class="body"><div class="col"><h2>calendar.md</h2><p>Mon: teaser. Wed: carousel. Fri: recap.</p></div></div>`;
+  const c=chat(t.c), who=c.bot?BOTS[c.bot].name:"Works";
+  return `<div class="body"><div class="col"><div class="me">${esc(c.t)}</div><p><b>${who}</b><br>Here is where we left off.</p>${c.sig==="working"?`<p class="muted">Working…</p>`:""}<div class="composer">Message ${who}…</div></div></div>`;
+}
+function main(){
+  const L=S.layouts[S.view];
+  return `<main class="main"><div class="panes">${L.panes.map((p,pi)=>`<div class="pane" style="flex:${L.panes.length===1?1:pi===0?L.split:1-L.split}">
+    <div class="tabs" role="tablist">${p.tabs.map((t,i)=>`<span class="tab ${i===p.on?"on":""}"><button role="tab" aria-selected="${i===p.on}" data-tab="${pi}:${i}">${esc(tabName(t))}</button><button class="icon" data-close="${pi}:${i}" aria-label="Close ${esc(tabName(t))}">&#10005;</button></span>`).join("")}
+      <button class="icon" data-plus="${pi}" aria-label="${S.view==="general"?"New chat":"New chat with "+BOTS[S.view].name}">+</button></div>
+    ${content(p.tabs[p.on])}</div>`).join("")}</div></main>`;
+}
+function menu(){
+  if(!S.menu) return "";
+  const {kind,id,x,y}=S.menu;
+  const items=kind==="bot"?[["chats","Chats"],["newchat","New chat"],["settings","Bot settings"]]:[["star",chat(id).star?"Unstar":"Star"],["archive",chat(id).arch?"Restore":"Archive"]];
+  return `<div class="menu" role="menu" style="left:${x}px;top:${y}px">${items.map(([a,l])=>`<button role="menuitem" data-act="${a}">${l}</button>`).join("")}</div>`;
+}
+function render(){
+  document.documentElement.dataset.theme=theme;
+  document.getElementById("app").className="app"+(narrow?" narrow":"");
+  document.getElementById("app").innerHTML=sidebar()+main()+menu();
+  document.querySelectorAll("[data-mk]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mk===theme||b.dataset.mk===(narrow?"narrow":"wide"))));
+}
+function openMenu(kind,id,x,y){ S.menu={kind,id,x:Math.min(x,innerWidth-190),y}; render(); document.querySelector(".menu button").focus(); }
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b){ if(S.menu){S.menu=null;render();} return; }
+  const d=b.dataset;
+  if(d.menu||d.chatmenu){ const r=b.getBoundingClientRect(); return openMenu(d.menu?"bot":"chat",d.menu||+d.chatmenu,r.left,r.bottom+4); }
+  const m=S.menu; S.menu=null;
+  if(d.mk){ if(d.mk==="reset")S=fresh(); else if(d.mk==="light"||d.mk==="dark")theme=d.mk; else narrow=d.mk==="narrow"; }
+  else if(d.act){ if(d.act==="chats")showChats(m.id); else if(d.act==="newchat")newChat(m.id); else if(d.act==="star")chat(m.id).star=!chat(m.id).star; else if(d.act==="archive")chat(m.id).arch=!chat(m.id).arch; }
+  else if(d.bot) go(d.bot);
+  else if(d.recent) openChat(+d.recent);
+  else if(d.open) openChat(+d.open);
+  else if("new" in d){ S.view="general"; const p=S.layouts.general.panes[0]; p.tabs.push({k:"draft",t:"New chat"}); p.on=p.tabs.length-1; }
+  else if(d.plus!==undefined){ if(S.view==="general"){const p=S.layouts.general.panes[+d.plus];p.tabs.push({k:"draft",t:"New chat"});p.on=p.tabs.length-1;} else newChat(S.view,+d.plus); }
+  else if(d.tab){ const [p,i]=d.tab.split(":").map(Number); const pane=S.layouts[S.view].panes[p]; pane.on=i; read(pane.tabs[i]); }
+  else if(d.close){ const [p,i]=d.close.split(":").map(Number); const L=S.layouts[S.view], pane=L.panes[p]; pane.tabs.splice(i,1); pane.on=Math.max(0,Math.min(pane.on,pane.tabs.length-1)); if(!pane.tabs.length&&L.panes.length>1)L.panes.splice(p,1); }
+  else if("arch" in d) S.archived=!S.archived;
+  render();
+});
+document.addEventListener("contextmenu",e=>{ const r=e.target.closest("[data-row]"); if(!r)return; e.preventDefault(); openMenu("bot",r.dataset.row,e.clientX,e.clientY); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.menu){S.menu=null;render();} });
+document.addEventListener("input",e=>{ if(e.target.matches(".search")){ S.q=e.target.value; document.getElementById("rows").innerHTML=listRows(); } });
+// ?shot: tanpa bilah mockup, untuk gambar. #dark|light,a|b|chats|menu
+const [t,scene]=location.hash.slice(1).split(",");
+if(t){ theme=t; document.body.classList.add("bare"); }
+if(scene==="b") go("rio");
+if(scene==="chats") showChats("nia");
+render();
+if(scene==="menu"){ const r=document.querySelector('[data-menu="nia"]').closest(".srow").getBoundingClientRect(); openMenu("bot","nia",r.right-80,r.bottom); }
+</script>
+</body>
+</html>
