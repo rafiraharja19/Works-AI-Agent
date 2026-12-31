@@ -50,3 +50,20 @@ describe("Halaman Bot satu halaman", () => {
     await waitFor(() => expect(screen.queryByRole("status", { name: "" })?.textContent ?? "").not.toContain("Choose a bot"));
   });
 });
+
+describe("Nama Bot", () => {
+  it("Boss bisa diganti namanya; nama kosong ditolak dengan pesan", async () => {
+    vi.spyOn(botTeamsApi, "botHistory").mockRejectedValue(new Error("history down"));
+    vi.spyOn(botTeamsApi, "getBot").mockResolvedValue({ bot: { ...bot, is_boss: true }, docs: {} } as unknown as typeof got);
+    const update = vi.spyOn(botTeamsApi, "updateBot").mockResolvedValue({});
+    renderWithApp(<BotPage botId="b1" team={team} onMoved={() => {}} onArchived={() => {}} onOpenTeam={() => {}} />, "/settings");
+    const field = await screen.findByRole("textbox", { name: "Name" });
+    fireEvent.change(field, { target: { value: "  " } });
+    fireEvent.blur(field);
+    expect(await screen.findByText("Name cannot be empty.")).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "Ranger" } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(update).toHaveBeenCalledWith("b1", { name: "Ranger" }));
+  });
+});
