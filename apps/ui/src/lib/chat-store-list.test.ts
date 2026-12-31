@@ -70,6 +70,19 @@ describe("daftar riwayat (S2-7)", () => {
     expect(result.current.conversations.find((item) => item.id === "c2")?.title).toBe("Baru");
   });
 
+  it("asks for every starred chat and counts only the recent rows as the page", async () => {
+    const { refreshConversationList, useChatStore } = await import("@/lib/chat-store");
+    const recent = Array.from({ length: 29 }, (_, n) => row(`c${n}`));
+    const old = { ...row("old"), pinned: true, beyond_recent: true };
+    api.listConversations.mockResolvedValueOnce([...recent, old]).mockResolvedValue([...recent, { ...row("old"), pinned: true }]);
+    const { result } = renderHook(() => useChatStore());
+    await act(() => refreshConversationList());
+    expect(api.listConversations).toHaveBeenCalledWith(30, true);
+    expect(result.current.conversationsComplete).toBe(true);
+    await act(() => refreshConversationList());
+    expect(result.current.conversations.at(-1)?.beyond_recent).toBeUndefined();
+  });
+
   it("daftar yang hanya beda work_mode tetap diterapkan (lencana Full access di Recents, 31d.2)", async () => {
     const { refreshConversationList, useChatStore } = await import("@/lib/chat-store");
     api.listConversations.mockResolvedValueOnce([{ ...row("c1"), work_mode: "manual" }]).mockResolvedValue([{ ...row("c1"), work_mode: "full_access" }]);
