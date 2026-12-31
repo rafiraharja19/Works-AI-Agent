@@ -1,4 +1,4 @@
-# Rencana 38.7i–38.7m: jenis Program di Connections
+# Rencana 38.7i–38.7m: Programs di Skills & tools
 
 Status: **draf, menunggu persetujuan pemilik** (2026-12-31). Mockup: [mockup-skills-tools-koneksi.html](mockup-skills-tools-koneksi.html) (tombol "Tambah program" dan "Detail program"). Induk: [rencana-skills-tools-koneksi.md](rencana-skills-tools-koneksi.md).
 
@@ -58,7 +58,8 @@ Jenis isian: File to open, New file, Choice, Number, Text. Semua yang lain tetap
 
 | # | Keputusan |
 |---|---|
-| PR-1 | Program menjadi jenis ketiga di Connections, dengan halaman dan izin yang sama seperti MCP dan API |
+| PR-1 | **Programs menjadi kelompok sendiri di halaman Skills & tools**, tepat di bawah Connections (permintaan pemilik 2026-12-31). Isinya program yang sudah diatur dan program siap pakai yang ditemukan di komputer ("Found, not set up"). Rincian dan izinnya sama seperti MCP dan API |
+| PR-1b | Halaman Add juga menampilkan program yang ditemukan tetapi belum diatur. Pencarian hanya memeriksa lokasi yang dikenal, tanpa menjalankan aplikasi |
 | PR-2 | Mekanisme dan daftar program milik Works; tanpa pembaruan dari CLI-Anything |
 | PR-3 | Rilis pertama: LibreOffice dan FFmpeg, karena keduanya bisa diuji di PC pemilik |
 | PR-4 | Program sendiri ditambah dari satu contoh perintah |
@@ -84,7 +85,7 @@ Urutan: `38.7c 🔒 → 38.7i 🔒 → 38.7j`; tampilan 38.7k setelah 38.7g; lal
 |---|---|---|---|---|---|
 | 38.7i 🔒 | **Format profil dan pelaksana aksi**: cari aplikasi, isian, jalankan, periksa hasil | `local_programs/` *(baru)*, `tool_registry.py`, `approval_policy.py` | Kode keluar 0 tanpa hasil dilaporkan gagal; Stop menghentikan pohon proses | Program palsu; isian berbahaya; matriks mode | S-h |
 | 38.7j | **Profil LibreOffice dan FFmpeg** | `local_programs/profiles/*.json` *(baru)* | Semua aksi lulus dengan aplikasi asli di Windows | Uji nyata; macro; nama berkas sulit | S-m |
-| 38.7k | **Tampilan Program** di Add, tinjau, dan rincian; logo LibreOffice dan FFmpeg | `skills-tools-*.tsx`, `assets/logos/` | Sesuai mockup | Vitest; Electron terang/gelap, 720/1280 | S-m |
+| 38.7k | **Tampilan Programs** di daftar, Add, tinjau, dan rincian; logo LibreOffice dan FFmpeg | `skills-tools-*.tsx`, `assets/logos/` | Sesuai mockup | Vitest; Electron terang/gelap, 720/1280 | S-m |
 | 38.7l 🔒 | **Program sendiri** dari contoh perintah | `lib/parse-example-command.ts` *(baru)*, rute | Interpreter dan peluncur ditolak; tebakan bisa diperbaiki | Tabel contoh perintah | S-m |
 | 38.7m ⏸ 🔒 | **Buatkan profil dengan coding agent**; panduan ringkas milik Works | `agent_context/rules/guides/`, `cli_engine/` | Pemilik menyetujui rancangan, lalu profil baru lulus uji sebelum aktif | Uji live | S-h |
 
