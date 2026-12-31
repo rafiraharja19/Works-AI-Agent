@@ -153,7 +153,8 @@ def _verify_backup(path: Path) -> None:
 
 def _make_backup(folder: Path) -> Path:
     """Backup lewat jalur yang sudah ada; baru mendapat nama ``.db`` setelah lolos pemeriksaan."""
-    for leftover in folder.glob(f"works-*{SUFFIX}.db.partial*"):  # sisa proses yang mati di tengah backup
+    maintenance.sweep_backup_partials(folder)
+    for leftover in [*folder.glob(f"works-*{SUFFIX}.db.partial"), *folder.glob(f"works-*{SUFFIX}.db.partial-journal")]:  # nama lama, tanpa PID
         with contextlib.suppress(OSError):
             leftover.unlink()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -161,15 +162,10 @@ def _make_backup(folder: Path) -> Path:
     while final.exists():
         counter += 1
         final = folder / f"works-{stamp}-{counter}{SUFFIX}.db"
-    partial = final.with_name(final.name + ".partial")
     try:
-        maintenance.backup_database(partial)
-        _verify_backup(partial)
-        os.replace(partial, final)
+        maintenance.backup_database(final, check=_verify_backup)
     except Exception as exc:
         logger.warning("backup before compaction failed: %s", type(exc).__name__)
-        with contextlib.suppress(OSError):
-            partial.unlink(missing_ok=True)
         raise Failed("The safety backup could not be made or checked, so the database was not compacted. Nothing was changed.") from None
     return final
 

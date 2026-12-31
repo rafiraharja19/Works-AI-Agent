@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import Optional
 
 from store import db
-from store.maintenance import RestoreError, backup_database, restore_database
+from store.maintenance import RestoreError, backup_database, restore_database, staged_file
 
 DB_ENTRY = "works.db"
 FILES_PREFIX = "files/"
@@ -31,17 +31,13 @@ def create_bundle(destination: str | Path) -> Path:
     root = db.files_dir()
     with tempfile.TemporaryDirectory(prefix="works-bundle-") as scratch:
         snapshot = backup_database(Path(scratch) / DB_ENTRY)
-        partial = target.with_name(target.name + ".part")
-        try:
+        with staged_file(target) as partial:
             with zipfile.ZipFile(partial, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
                 archive.write(snapshot, DB_ENTRY)
                 if root.is_dir():
                     for path in sorted(root.rglob("*")):
                         if path.is_file() and not path.is_symlink():
                             archive.write(path, FILES_PREFIX + path.relative_to(root).as_posix())
-            partial.replace(target)
-        finally:
-            partial.unlink(missing_ok=True)
     return target
 
 

@@ -73,7 +73,7 @@ from store import agent_runs as agent_run_store
 from store import auto_continue as auto_continue_store
 from store import tasks as task_store
 from store import retention as retention_store
-from store.maintenance import sweep_orphan_blobs
+from store.maintenance import sweep_backup_partials, sweep_orphan_blobs
 from routers.admin import router as admin_router
 from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
@@ -355,6 +355,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
     _prebuild_route_contexts(app)
+
+    # Sebelum membuka DB: sisa cadangan proses yang mati bisa menghabiskan ruang yang dibutuhkan cadangan pra-migrasi.
+    await _guarded_thread("sweep_backup_partials", sweep_backup_partials)
 
     try:
         await asyncio.to_thread(store_db.connection)  # membuka DB + migrasi (dengan backup pra-migrasi)

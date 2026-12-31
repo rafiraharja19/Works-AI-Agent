@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
+import re
 import time
-from collections.abc import Iterator
+import uuid
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from permissions import is_link_like
+from pid_alive import parent_alive
 from store import db
 
 logger = logging.getLogger(__name__)
@@ -19,7 +24,74 @@ AI_GENERATED = "ai-generated"
 INCOGNITO = "incognito"  # dibersihkan terpisah oleh storage_utils.purge_incognito_images
 
 
-def backup_database(destination: str | Path) -> Path:
+# Nama sementara cadangan: <nama akhir>.partial-<pid penulis>-<acak>, beserta berkas pendamping SQLite.
+SIDECARS = ("", "-journal", "-wal", "-shm")
+PARTIAL_NAME = re.compile(
+    r"works-\d{8}-\d{6}(-\d+)*(-before-restore|-before-compact|-pre-migrate-v\d+|-pre-catalog-sync)?\.(db|zip)\.partial-(\d{1,9})-[0-9a-f]{8}(-journal|-wal|-shm)?"
+)
+
+
+@contextlib.contextmanager
+def staged_file(final: Path) -> Iterator[Path]:
+    """Tulis ke nama sementara; nama akhir baru ada bila blok selesai tanpa galat. Tidak menimpa berkas yang ada (``os.rename`` di Windows)."""
+    partial = final.with_name(f"{final.name}.partial-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+    try:
+        yield partial
+        os.rename(partial, final)
+    finally:
+        for suffix in SIDECARS:
+            with contextlib.suppress(OSError):
+                Path(f"{partial}{suffix}").unlink(missing_ok=True)
+
+
+def copy_database(conn, target: Path, check: Callable[[Path], None] | None = None) -> Path:
+    """``VACUUM INTO`` + buang rahasia + periksa, semuanya pada nama sementara. Dipakai semua jalur cadangan database."""
+    with staged_file(target) as partial:
+        with db._lock:  # noqa: SLF001 - VACUUM tidak boleh berjalan di dalam transaksi aplikasi
+            conn.execute("VACUUM INTO ?", (str(partial),))
+        _strip_secrets(partial)
+        _check_copy(partial)
+        if check is not None:
+            check(partial)
+    return target
+
+
+def _check_copy(path: Path) -> None:
+    import sqlite3
+
+    conn = sqlite3.connect(db.readonly_uri(path), uri=True)
+    try:
+        db._load_vec(conn)  # noqa: SLF001 - tabel vec0 ikut diperiksa
+        healthy = [row[0] for row in conn.execute("PRAGMA quick_check")] == ["ok"]
+        carries = conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'secrets'").fetchone() and conn.execute("SELECT 1 FROM secrets LIMIT 1").fetchone()
+        if not healthy or carries:
+            raise sqlite3.DatabaseError("the backup copy did not pass its check")
+    finally:
+        db.VEC_LOADED.discard(id(conn))
+        conn.close()
+
+
+def sweep_backup_partials(folder: Path | None = None) -> int:
+    """Hapus sisa cadangan sementara milik proses yang sudah mati. Hanya nama yang cocok persis; tautan tidak disentuh."""
+    folder = folder or db.data_dir() / "backups"
+    removed = 0
+    try:
+        entries = list(folder.iterdir())
+    except OSError:
+        return 0
+    for entry in entries:
+        match = PARTIAL_NAME.fullmatch(entry.name)
+        if match is None or is_link_like(entry) or not entry.is_file() or parent_alive(int(match.group(4))):
+            continue
+        try:
+            entry.unlink()
+            removed += 1
+        except OSError as exc:
+            logger.warning("sisa cadangan tidak terhapus: %s", type(exc).__name__)
+    return removed
+
+
+def backup_database(destination: str | Path, check: Callable[[Path], None] | None = None) -> Path:
     """Salin database yang konsisten ke ``destination`` (``VACUUM INTO``; aman saat aplikasi berjalan).
 
     Menolak menimpa file yang sudah ada. Hanya database; folder ``files/`` disalin terpisah oleh pemanggil.
@@ -29,10 +101,7 @@ def backup_database(destination: str | Path) -> Path:
     if target.exists():
         raise FileExistsError(f"the backup destination already exists: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
-    with db._lock:  # noqa: SLF001 - VACUUM tidak boleh berjalan di dalam transaksi aplikasi
-        db.connection().execute("VACUUM INTO ?", (str(target),))
-    _strip_secrets(target)
-    return target
+    return copy_database(db.connection(), target, check)
 
 
 def _strip_secrets(target: Path) -> None:
