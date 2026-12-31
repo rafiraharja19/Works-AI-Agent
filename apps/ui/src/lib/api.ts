@@ -442,8 +442,75 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError("http", message, response.status, code, fields);
 }
 
+// Gerbang remote mengunci sumber setelah 10 token salah/kosong per menit, lalu menolak token sah juga (termasuk yang baru dipasangkan).
+// Karena itu browser remote tidak mengirim apa pun tanpa token, dan token yang belum terbukti diperiksa dulu lewat satu permintaan murah.
+const REPROBE_AFTER_MS = 30_000; // tab yang diam (token bisa sudah dicabut) membuktikan token lagi
+const PROBE_PATH = "/api/conversations/latest"; // GET berizin, satu query baca; bukan permintaan pemanggil, jadi yang lambat tidak menahan yang lain
+const PROBE_TIMEOUT_MS = 10_000;
+let accepted = { token: "", at: 0 };
+let probe: { token: string; done: Promise<void> } | null = null;
+
+/** 401 (ditolak), 429 (sumber terkunci), dan 5xx (remote mati atau tunnel putus) tidak membuktikan token. */
+function noteStatus(token: string, status: number): void {
+  if (status < 500 && status !== 401 && status !== 429) accepted = { token, at: Date.now() };
+}
+
+/** Token dicabut/kedaluwarsa: buang, kecuali sudah diganti pairing baru selagi permintaan berjalan. */
+function dropIfRejected(failure: ApiError, token: string): void {
+  if (failure.code === "device_token_required" && getConnection().token === token) clearConnection();
+}
+
+const tokenRequired = () => new ApiError("unauthorized", "device_token_required", 401, "device_token_required");
+const offline = () => new ApiError("offline", "Cannot reach the Works backend.");
+
+async function probeToken(token: string): Promise<void> {
+  // Bukan AbortSignal.timeout: belum ada di Safari lama pada HP.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  try {
+    const response = await fetch(apiUrl(PROBE_PATH), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+    noteStatus(token, response.status);
+    if (!response.ok) dropIfRejected(await errorFrom(response), token);
+  } catch {
+    throw offline();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Menunggu percobaan bersama; pemanggil yang dibatalkan berhenti menunggu tanpa menggagalkan yang lain. */
+function unlessAborted(wait: Promise<void>, signal?: AbortSignal | null): Promise<void> {
+  if (!signal) return wait;
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+    signal.addEventListener("abort", abort, { once: true });
+    void wait.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    if (signal.aborted) abort();
+  });
+}
+
+async function remoteGate(signal?: AbortSignal | null): Promise<void> {
+  const { token } = getConnection();
+  if (!token) throw tokenRequired();
+  if (accepted.token === token && Date.now() - accepted.at < REPROBE_AFTER_MS) return;
+  if (probe?.token !== token) {
+    const current = {
+      token,
+      done: probeToken(token).finally(() => {
+        if (probe === current) probe = null;
+      }),
+    };
+    probe = current;
+  }
+  await unlessAborted(probe.done, signal); // gagal jaringan: semua penunggu gagal bersama
+  if (!getConnection().token) throw tokenRequired();
+}
+
 /** fetch ke backend dengan token sesi. Melempar `ApiError` (offline / unauthorized / http); tidak pernah mengembalikan respons gagal. */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const remote = isRemoteBrowser() && path.startsWith("/api/"); // /health publik: tidak memeriksa token
+  if (remote) await remoteGate(init.signal);
+  const { token } = getConnection();
   const headers = new Headers(init.headers);
   for (const [name, value] of Object.entries(authHeaders())) if (!headers.has(name)) headers.set(name, value);
   let response: Response;
@@ -451,9 +518,14 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     response = await fetch(apiUrl(path), { ...init, headers });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError("offline", "Cannot reach the Works backend.");
+    throw offline();
   }
-  if (!response.ok) throw await errorFrom(response);
+  if (remote && token) noteStatus(token, response.status);
+  if (!response.ok) {
+    const failure = await errorFrom(response);
+    if (remote && token) dropIfRejected(failure, token);
+    throw failure;
+  }
   return response;
 }
 
