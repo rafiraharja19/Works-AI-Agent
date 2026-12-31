@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import storage_utils
 from store import db
 from store.maintenance import backup_database, sweep_orphan_blobs
 
@@ -69,6 +70,58 @@ class MaintenanceTests(unittest.TestCase):
 
     def test_missing_folders_are_fine(self) -> None:
         self.assertEqual(sweep_orphan_blobs(), 0)
+
+
+class LinkedFolderTests(unittest.TestCase):
+    """Pembersih otomatis tidak boleh membaca, menghapus, atau merapikan apa pun di balik junction/symlink."""
+
+    setUp = MaintenanceTests.setUp
+    blob = MaintenanceTests.blob
+
+    def link(self, relative: str) -> tuple[Path, list[Path]]:
+        """Pasang tautan ``files/<relative>`` ke folder korban di luar folder data (junction di Windows: tanpa hak khusus)."""
+        outside = Path(self.tmp.name) / "outside"
+        victims = [outside / "photo.jpg", outside / "Holiday" / "photo.jpg", outside / "Holiday" / "empty"]
+        victims[2].mkdir(parents=True)
+        for path in victims[:2]:
+            path.write_bytes(b"x")
+            old = time.time() - 30 * 86400
+            os.utime(path, (old, old))
+        at = self.files / relative
+        at.parent.mkdir(parents=True, exist_ok=True)
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(outside), str(at))
+        else:
+            os.symlink(outside, at, target_is_directory=True)
+        return at, victims
+
+    def check(self, relative: str) -> None:
+        at, victims = self.link(relative)
+        orphans = [] if relative == "chat-uploads" else [self.blob("chat-uploads/c/orphan")]
+        self.assertEqual(sweep_orphan_blobs(), len(orphans))
+        self.assertEqual(storage_utils.purge_incognito_images(), 0)
+        self.assertEqual([path for path in victims if not path.exists()], [])
+        self.assertTrue(at.exists(), "the link itself must stay")
+        self.assertFalse(any(path.exists() for path in orphans), "ordinary orphans are still cleaned")
+
+    def test_chat_uploads_is_a_link(self) -> None:
+        self.check("chat-uploads")
+
+    def test_link_inside_chat_uploads(self) -> None:
+        self.check("chat-uploads/c/linked")
+
+    def test_ai_generated_is_a_link(self) -> None:
+        self.check("ai-generated")
+
+    def test_dead_conversation_folder_is_a_link(self) -> None:
+        self.check("ai-generated/dead")
+
+    def test_link_inside_dead_conversation_folder(self) -> None:
+        self.check("ai-generated/dead/linked")
+
+    def test_incognito_is_a_link(self) -> None:
+        self.check("ai-generated/incognito")
 
 
 if __name__ == "__main__":
