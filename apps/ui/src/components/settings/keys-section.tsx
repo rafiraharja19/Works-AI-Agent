@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/icon-button";
 import { Badge, CARD_LINE, CardButton, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
+import { CannotOpen, useUnreadable } from "@/components/secret-key-warning";
 import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
@@ -153,6 +154,8 @@ export function ProviderKeysRow({
   const { busy, run } = useAction();
   const [showAll, setShowAll] = useState(false);
   const [replacing, setReplacing] = useState<string | null>(null);
+  const unreadable = useUnreadable();
+  const isBroken = (ref: string) => unreadable.secrets.has(secretNameOf(ref) ?? "");
 
   const hasCoolingInData = provider.keys.some((key) => key.state === "cooldown");
   const nowMs = useCooldownClock(hasCoolingInData);
@@ -202,7 +205,7 @@ export function ProviderKeysRow({
   const subtitleParts: string[] = [];
   if (totalKeys === 0) {
     subtitleParts.push("No keys yet");
-  } else if (!hasAnyKey) {
+  } else if (!hasAnyKey && !provider.keys.some((key) => isBroken(key.ref))) {
     subtitleParts.push("No key");
   } else {
     subtitleParts.push(`${totalKeys} ${totalKeys === 1 ? "key" : "keys"}`);
@@ -289,7 +292,7 @@ export function ProviderKeysRow({
       <div className="flex flex-wrap items-center gap-2 px-5 py-[9px] text-callout">
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 py-0.5">{title}</div>
         {!hasAnyKey ? (
-          <Badge>Not set</Badge>
+          provider.keys.some((key) => isBroken(key.ref)) ? null : <Badge>Not set</Badge>
         ) : allAtLimit ? (
           <Badge tone="warn">All at limit</Badge>
         ) : disabledCount > 0 ? (
@@ -367,7 +370,8 @@ export function ProviderKeysRow({
                   >
                     <span className="inline-flex min-w-40 items-center gap-1.5 text-foreground">
                       <span aria-hidden className={`size-2 shrink-0 rounded-full ${dotClass}`} />
-                      <span>{statusLabel}</span>
+                      {isBroken(key.ref) && !key.has_key ? null : <span>{statusLabel}</span>}
+                      {isBroken(key.ref) ? <CannotOpen /> : null}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground">{hintLabel}</span>
                     <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -445,8 +449,8 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
           {text.hint ? <span className="text-footnote text-muted-foreground">{text.hint}</span> : null}
         </div>
         {secret.source === "gui" && secret.last4 ? <span className="font-mono text-footnote text-muted-foreground">{`…${secret.last4}`}</span> : null}
-        {statusBadge(secret)}
-        {secret.stored && !secret.decryptable ? <Badge tone="bad">Cannot decrypt on this computer</Badge> : null}
+        {secret.stored && !secret.decryptable ? <CannotOpen /> : null}
+        {secret.stored && !secret.decryptable && secret.source === "none" ? null : statusBadge(secret)}
         {dev ? <span className="font-mono text-footnote text-muted-foreground">{secret.name}</span> : null}
         {!secret.stored ? (
           <Button size={24} variant="secondary" aria-expanded={formOpen} aria-label={`Add key for ${text.label}`} onClick={() => setFormOpen((current) => !current)}>

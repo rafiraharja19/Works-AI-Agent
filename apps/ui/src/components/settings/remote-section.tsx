@@ -11,6 +11,7 @@ import { IconButton } from "@/components/icon-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BrandLogo } from "@/components/provider-logo";
+import { CannotOpenRow, useUnreadable } from "@/components/secret-key-warning";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
@@ -234,6 +235,7 @@ function Telegram() {
   const query = useQuery({ queryKey: ["telegram"], queryFn: () => apiJson<TelegramStatus>("/api/telegram"), refetchInterval: 10_000 });
   const { busy, run } = useAction();
   const [token, setToken] = useState("");
+  const unreadable = useUnreadable();
   const [code, setCode] = useState<{ code: string; expires_at: string } | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["telegram"] });
   const data = query.data;
@@ -245,6 +247,7 @@ function Telegram() {
         <PaneQuery query={query}>
           {data ? (
             <>
+              <CannotOpenRow label="Saved bot token" show={unreadable.secrets.has("telegram_bot_token")} />
               <FormRow label="Bot token" description={data.token_set ? "A token is stored (encrypted). Paste a new one to replace it." : "Create a bot with @BotFather and paste its token."} htmlFor="telegram-token">
                 <div className="flex gap-2">
                   <input id="telegram-token" className={paneInput} type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} placeholder={data.token_set ? "••••••••" : "123456:ABC…"} />
@@ -254,7 +257,7 @@ function Telegram() {
                     onClick={async () => {
                       if (await run(() => apiJson("/api/secrets/telegram_bot_token", { method: "PUT", json: { value: token.trim() } }), "Token saved")) {
                         setToken("");
-                        await refresh();
+                        await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["secrets"] })]);
                       }
                     }}
                   >
