@@ -20,7 +20,7 @@ Backend menerima `flowchart TD\n A -->` karena validator memeriksa prefix/strukt
 `gemini_client.py` -- satu-satunya modul yang bicara langsung ke Gemini API. **Berisi 4 jalur generate yang berbeda**, dipakai di konteks berbeda-beda; versi lama dokumen ini hanya menjelaskan yang pertama (`generate`).
 
 ```python
-client = build_client()  # timeout HTTP diatur oleh factory
+client = LiveClient()  # build_client() (timeout HTTP) baru dipanggil saat pertama dipakai
 FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]  # 3 model, bukan 2
 MAX_TOOL_ITERATIONS = 8
 ```
@@ -28,7 +28,7 @@ MAX_TOOL_ITERATIONS = 8
 ## Timeout HTTP (Phase 244)
 
 `build_client()` membuat klien dengan `http_options={"timeout": AI_GEMINI_HTTP_TIMEOUT_MS}`.
-Klien modul `gemini_client.py` dibuat melalui factory ini dan dipakai bersama oleh `chat_pipeline`.
+Klien modul `gemini_client.py` dibuat melalui factory ini saat pertama dipakai (bukan saat impor, karena membaca kunci membuka database) dan dipakai bersama oleh `chat_pipeline`.
 Atribut `gemini_client.client` tetap tersedia untuk pemanggil dan patch pada pengujian.
 
 `AI_GEMINI_HTTP_TIMEOUT_MS` dibaca dari environment saat `gemini_client.py` diimpor, dalam

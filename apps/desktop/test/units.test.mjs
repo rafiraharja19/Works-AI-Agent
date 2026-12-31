@@ -326,6 +326,17 @@ test("waitHealthy: database rusak (db_corrupt) gagal cepat dan membawa daftar ba
   await assert.rejects(backend.waitHealthy(5000, corrupt), (error) => error instanceof BlockedError && error.code === "db_corrupt" && /damaged/.test(error.message) && error.backups[0].startsWith("works-2026"));
 });
 
+test("waitHealthy: pembaruan data gagal menampilkan teks backend dan lokasi log; backend mati memberi teks Inggris", async () => {
+  const logPath = join(tmpdir(), "x.log");
+  const backend = new BackendProcess({ python: "x", agentDir: "x", port: 1, token: "t", env: {}, logPath });
+  for (const code of ["db_disk_full", "db_update_failed"]) {
+    const failed = async () => ({ ok: true, json: async () => ({ status: "blocked", code, message: "Your data is unchanged." }) });
+    await assert.rejects(backend.waitHealthy(5000, failed), (error) => error instanceof BlockedError && error.code === code && error.message.startsWith("Your data is unchanged.") && error.message.includes(logPath));
+  }
+  backend.exitInfo = { code: 3 };
+  await assert.rejects(backend.waitHealthy(5000), (error) => error.message === `Works stopped while starting (exit code 3). Quit Works and open it again. Details are in the log file: ${logPath}`);
+});
+
 test("RotatingLog: lewat batas ukuran saat berjalan memindahkan ke .1 dan terus menulis tanpa kehilangan baris baru", async () => {
   const dir = mkdtempSync(join(tmpdir(), "works-log-"));
   const path = join(dir, "backend.log");

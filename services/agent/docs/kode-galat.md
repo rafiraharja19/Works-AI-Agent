@@ -71,7 +71,9 @@ Kode khusus Explain: `explain_timeout` (504), `explain_model_failed`/`explain_in
 | `conversation_not_found` | 404 | `routers/conversations.py` dkk. |
 | `conversation_or_message_not_found` | — | `routers/side_chat.py` |
 | `db_corrupt` | — | `main.py` |
+| `db_disk_full` | — | `store/db.py` |
 | `db_newer` | — | `main.py` |
+| `db_update_failed` | — | `store/db.py` |
 | `default_profile_in_use` | 409 | `routers/subagents.py` |
 | `deleted_skill_not_found` | 404 | `routers/skills.py` |
 | `device_not_found` | 404 | `routers/remote.py` |

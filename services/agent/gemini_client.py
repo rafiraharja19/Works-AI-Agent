@@ -125,12 +125,15 @@ class LiveClient:
     sudah mengimpor ``client`` langsung memakai kunci baru tanpa restart."""
 
     def __init__(self) -> None:
-        self._real = build_client()
+        # Dibuat saat pertama dipakai: membaca kunci membuka database (dan menjalankan migrasi), yang tidak boleh terjadi saat impor.
+        self._real = None
 
     def rebuild(self) -> None:
         self._real = build_client()
 
     def __getattr__(self, name: str):
+        if self._real is None:
+            self.rebuild()
         return getattr(self._real, name)
 
 
