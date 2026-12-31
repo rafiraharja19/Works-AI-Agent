@@ -29,12 +29,14 @@ Dibuat 2026-12-31. Status: **direncanakan, menunggu perintah mulai**. Kode produ
 
 | Baris | Butir, urut dari atas |
 |---|---|
-| Bot | **Chats** (ditambahkan 38.13f) · New chat · Bot settings · garis · Open in Settings |
-| Team | Team settings · New bot · Pin / Unpin · garis · Open in Settings |
+| Bot | **Chats** (ditambahkan 38.13f) · Bot settings · garis · Customize sidebar… |
+| Team | Team settings · Pin / Unpin · garis · Customize sidebar… |
 
+- Butir mengikuti mockup revisi (#1287). "Customize sidebar…" dipertahankan karena klik kanan di baris ini sekarang hanya memberi butir itu (`sidebar-arrange.tsx`).
+- Titik tiga tidak menggeser nama atau waktu: ia menutupi waktu (baris Team) atau angka "need you" Boss (baris Bot) selama disorot; di layar sentuh keduanya tampil berdampingan.
 - Satu komponen menu, dibuka lewat tiga jalan yang sama isinya: tombol titik tiga, klik kanan, dan Shift+F10 atau tombol Menu.
 - Klik nama Team membuka atau menutup daftar Bot-nya, tidak lagi membuka Settings (seperti mockup). Klik Bot tetap seperti rencana [tab per Bot](rencana-tab-per-bot.md).
-- "Open in Settings" baru muncul setelah panel ada; sebelum itu "Bot settings" dan "Team settings" membuka halaman Settings.
+- Sebelum panel ada (38.14a), "Bot settings" dan "Team settings" membuka halaman Settings.
 
 ### 3.2 Panel
 
@@ -42,7 +44,7 @@ Dibuat 2026-12-31. Status: **direncanakan, menunggu perintah mulai**. Kode produ
 - Keadaannya ada di alamat (`/chat?panel=bot:<id>` atau `team:<id>`). Dengan begitu tutup, ganti Bot, dan pindah halaman semuanya melewati penjaga "belum disimpan" yang sudah ada.
 - Dibuka dari halaman lain: pindah ke Chat lalu panel terbuka.
 - Selagi panel terbuka, klik baris Bot atau Team lain mengganti isi panel ke baris itu.
-- Lebar 360 px. Judul "Bot settings · <nama>" atau "Team settings · <nama>", tombol Open in Settings, tombol tutup. Fokus pindah ke judul saat dibuka, kembali ke pembuka saat ditutup. Esc menutup lapisan teratas.
+- Lebar 360 px. Judul "Bot settings · <nama>" atau "Team settings · <nama>", tombol Open in Settings, tombol tutup. Fokus pindah ke judul saat dibuka, kembali ke baris di sidebar saat ditutup. Esc menutup lapisan teratas.
 
 ### 3.3 Hubungan dengan yang sudah ada
 
