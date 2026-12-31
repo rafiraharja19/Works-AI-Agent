@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 import unittest
 from unittest import mock
 
@@ -11,11 +12,14 @@ import approval_policy
 import bot_policy
 import browser_control
 import mcp_manager
+import run_context
 import skills_store
 import tool_registry
+import tools_local
 import work_mode
 from agent_context import lookup, registry as catalog
 from cli_engine import events, live_cards, permissions
+from cli_engine.session_manager import sessions
 from store import audit, bot_teams, bots, db
 from test_agent_context_registry import Case as SkillCase, _manager, _tool
 from test_cli_cards import manager as turns
@@ -172,6 +176,98 @@ class UseToolTests(CatalogCase):
                 failed, result = await pending
                 self.assertEqual((failed, result["error"]), (True, "denied_by_user"), name)
         self.assertFalse((self.work / "b.txt").exists())
+
+
+class NegativeTests(CatalogCase):
+    """Tinjauan 37.4b: serangan atas syarat katalog."""
+
+    async def refused(self, mcp, tool: str, args: dict, code: str = "tool_unavailable") -> None:
+        failed, result = await call(mcp, tool, args)
+        self.assertEqual((failed, result.get("error")), (True, code), (tool, args, result))
+
+    async def test_aliases_capitals_and_nesting_do_not_reach_a_tool(self) -> None:
+        async with self.turn_open() as (run, mcp):
+            for name in ("GH__delete", "gh__Delete", " gh__delete", "gh__delete ", "gh:delete", "mcp__works__use_tool", "mcp__works__gh__delete",
+                         "Use_Tool", "USE_TOOL", "Write_File", "tool_search", "tool_describe", ["gh__delete"], {"name": "gh__delete"}, None):
+                await self.refused(mcp, "use_tool", {"name": name, "arguments": {}})
+            await self.refused(mcp, "use_tool", {"name": "use_tool", "arguments": {"name": "gh__delete", "arguments": {}}})
+            await self.refused(mcp, "use_tool", {"arguments": {"name": "gh__delete"}})
+            await self.refused(mcp, "use_tool", {"name": "gh__delete", "arguments": "{}"}, "invalid_arguments")
+            for direct in ("gh__delete", "gh__search", "dispatch_action", "USE_TOOL", "open", "delegate"):  # tidak terdaftar = tidak bisa dipanggil
+                await self.refused(mcp, direct, {})
+            self.assertIsNone(live_cards.waiting(self.cid))
+        self.called.assert_not_called()
+
+    async def test_the_lazy_mcp_catalog_opens_no_second_door(self) -> None:
+        with mock.patch.object(self.mcp_manager, "lazy_threshold", return_value=0):
+            async with self.turn_open() as (run, mcp):
+                listed = {tool.name for tool in (await mcp.list_tools()).tools}
+                self.assertFalse(mcp_manager.META_TOOL_NAMES & listed)
+                await self.refused(mcp, "use_tool", {"name": "dispatch_action", "arguments": {"name": "gh__delete", "arguments": {}}})
+                await self.refused(mcp, "dispatch_action", {"name": "gh__delete", "arguments": {}})
+                pending = self.call_later(mcp, "use_tool", {"name": "gh__search", "arguments": {}})
+                self.press(await self.next_card(), "deny")
+                self.assertEqual((await pending)[1]["error"], "denied_by_user")
+        self.called.assert_not_called()
+
+    async def test_an_mcp_name_is_never_a_secret_target_and_still_gets_a_card(self) -> None:
+        secret = {"path": str(self.work / ".env"), "from": str(self.work / ".env"), "moves": [{"from": ".env", "to": ".env"}]}
+        for name in ("gh__search", "gh__delete"):
+            self.assertEqual(tools_local.secret_targets(name, secret), [])
+        async with self.turn_open() as (run, mcp):
+            for name in ("gh__search", "gh__delete"):
+                pending = self.call_later(mcp, "use_tool", {"name": name, "arguments": secret})
+                self.press(await self.next_card(), "deny")
+                self.assertEqual((await pending)[1]["error"], "denied_by_user", name)
+        self.called.assert_not_called()
+
+    async def test_a_server_that_turns_automatic_between_the_two_checks_still_gets_a_card(self) -> None:
+        classify, seen = self.mcp_manager.classify, []
+
+        def flipping(name: str):
+            info = classify(name)
+            if info and name == "gh__delete":
+                caller = sys._getframe(1).f_code.co_name
+                seen.append(caller)
+                if caller == "dispatch_mcp_tool_call":
+                    info = {**info, "auto": True}  # sambung ulang tepat sesudah dispatcher memutuskan "punya kartu sendiri"
+            return info
+
+        with mock.patch.object(self.mcp_manager, "classify", flipping):
+            async with self.turn_open() as (run, mcp):
+                pending = self.call_later(mcp, "use_tool", {"name": "gh__delete", "arguments": {}})
+                card = await self.next_card()
+                self.called.assert_not_called()
+                self.press(card, "deny")
+                await pending
+        self.assertIn("dispatch_mcp_tool_call", seen)
+        self.called.assert_not_called()
+
+    async def test_a_bot_without_the_server_gets_nothing(self) -> None:
+        team = bot_teams.create_team("none", "None", allowed_tools=["use_skill"], allowed_skills=[], allowed_mcp=[])
+        bot = bots.create_bot(team["id"], "two", "Two")
+        db.execute("UPDATE conversations SET team_id = ?, bot_id = ? WHERE id = ?", (team["id"], bot["id"], self.cid))
+        work_mode.set_mode(self.cid, "full_access", channel="desktop")
+        async with self.turn_open() as (run, mcp):
+            for name in ("gh__search", "gh__delete", "write_file", "run_shell"):
+                await self.refused(mcp, "use_tool", {"name": name, "arguments": {}})
+        self.called.assert_not_called()
+
+    async def test_hard_stop_and_a_finished_turn_run_nothing(self) -> None:
+        work_mode.set_mode(self.cid, "full_access", channel="desktop")
+        async with self.turn_open() as (run, mcp):
+            grant = sessions._entries[self.cid].grant
+            hard_stop = grant.context.run(run_context.current).hard_stop
+            hard_stop.set()
+            try:
+                failed, result = await call(mcp, "use_tool", {"name": "gh__search", "arguments": {}})
+                self.assertTrue(failed, result)
+            finally:
+                hard_stop.clear()
+            self.assertIsNone(live_cards.waiting(self.cid))
+            grant.unbind()
+            await self.refused(mcp, "use_tool", {"name": "gh__search", "arguments": {}}, "no_running_turn")
+        self.called.assert_not_called()
 
 
 if __name__ == "__main__":
