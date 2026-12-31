@@ -112,6 +112,7 @@ class ChannelLayer:
         team_id: Optional[str] = None,
         bot_id: Optional[str] = None,
         skills: Optional[Sequence[str]] = None,
+        plugins: Optional[Sequence[str]] = None,
     ) -> Run:
         """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
         with full_speed.active():
@@ -134,6 +135,7 @@ class ChannelLayer:
                 team_id=team_id,
                 bot_id=bot_id,
                 skills=skills,
+                plugins=plugins,
             )
             new_id = (prepared.get("conversation") or {}).get("id")
             if new_id and not conversation_id and not incognito:  # percakapan baru dari kanal ini: kebijakan mode per kanal (Fase 18.5)

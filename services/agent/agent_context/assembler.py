@@ -27,6 +27,7 @@ CLASSIC: tuple[tuple[str, bool], ...] = (
     ("learning", True),
     ("skills", False),  # dipilih menurut pesan bila daftarnya melebihi batas
     ("chosen_skills", False),  # isi skill pilihan pemilik untuk pesan ini (38.1b)
+    ("chosen_plugins", False),  # skill dan connector plugin pilihan pemilik (38.2o)
     ("side_chat", False),
     ("side_chat_no_calc", False),
     ("repair", False),
@@ -37,7 +38,7 @@ _LEAN_STABLE = ("core", "role", "style", "language", "features", "soul", "person
 _LEAN_CHANGING = (
     "interview", "plan", "side_chat",  # mode
     "prepared",  # panduan fitur yang disiapkan kata kunci (31e.7b)
-    "goal", "global_memory", "team_notes", "bot_memory", "skills", "chosen_skills", "coding_rules", "terse", "calc",
+    "goal", "global_memory", "team_notes", "bot_memory", "skills", "chosen_skills", "chosen_plugins", "coding_rules", "terse", "calc",
     "summary", "stored_files", "file", "current_search", "git", "work_folder", "repair",
     "datetime",  # selalu paling akhir
 )

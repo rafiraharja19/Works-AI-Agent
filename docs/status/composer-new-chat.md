@@ -20,3 +20,11 @@
 - Selesai: field `work_folder` pada `POST /api/chat/stream` (hanya percakapan baru, hanya desktop; diabaikan untuk incognito dan Bot) dan `GET /api/work-folders/recent`. PR menunggu persetujuan pemilik; jangan merge tanpa itu.
 - Untuk 38.2m: folder di daftar terakhir yang hanya pernah dikonfirmasi lewat kartu Environment (tidak masuk Settings › Access) ditolak 403 `folder_confirmation_required`; UI menambahkannya lewat jalur Settings › Access yang ada lalu mengirim ulang.
 - Uji: `services/agent/test_work_folder_new_chat.py`.
+
+## 38.2o 🔒 (branch `plugin-pilihan`)
+
+- Selesai (backend): field `plugins` (maks 3) pada `POST /api/chat/stream`, `PUT .../goal`, dan `POST /api/background`; rinciannya di `services/agent/docs/plugins.md`. PR menunggu persetujuan pemilik; jangan merge tanpa itu.
+- Uji: `services/agent/test_plugin_choice.py`. Tanpa migrasi.
+- Token (§7 rencana): perkiraan 4 karakter per token dari bingkai dan data contoh (2 skill, 5 nama tool per plugin): sekitar 220 token untuk 1 plugin, 460 untuk 3. Belum termasuk skema tool connector, yang hanya bertambah bila katalog MCP malas.
+- Untuk 38.2p: backend menerima pilihan dari web remote pemilik; tabel keadaan di rencana §3 meredupkan pemilih Plugins di web remote.
+
