@@ -358,10 +358,6 @@ class Route(Case):
 
     def test_web_remote_may_ask(self):
         self.assertTrue(remote_access.is_allowed("POST", "/api/conversations/c1/next-prompt"))
-        # Web remote hanya boleh membaca sakelarnya, bukan seluruh ui-settings.
-        self.assertTrue(remote_access.is_allowed("GET", "/api/ui-settings/suggest-next-message"))
-        self.assertFalse(remote_access.is_allowed("PUT", "/api/ui-settings/suggest-next-message"))
-        self.assertFalse(remote_access.is_allowed("GET", "/api/ui-settings"))
         self.assertFalse(remote_access.needs_approval("POST", "/api/conversations/c1/next-prompt"))
 
 

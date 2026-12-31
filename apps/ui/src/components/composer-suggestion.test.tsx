@@ -96,7 +96,7 @@ const SUGGESTION = "Run the tests again";
 const send = (id: string) => sendChatMessage({ runtimeKey: id, text: "lagi", userName: "A", errorText: "x" });
 
 function backend(ids: string[], extra: Record<string, unknown> = {}) {
-  const handlers: Record<string, unknown> = { "GET /api/ui-settings/suggest-next-message": { enabled: true } };
+  const handlers: Record<string, unknown> = { "GET /api/ui-settings": { suggest_next_message: true } };
   for (const id of ids) {
     handlers[`GET /api/conversations/${id}/mode`] = { mode: "manual", last_mode: "manual", modes: ["manual", "plan", "auto"] };
     handlers[`GET /api/conversations/${id}/model`] = { model: null, available: [] };
@@ -232,24 +232,28 @@ describe("saran pesan di composer (38.2r)", () => {
   });
 
   it("sakelar mati: tidak ada permintaan sama sekali", async () => {
-    const calls = backend(["s10"], { "GET /api/ui-settings/suggest-next-message": { enabled: false } });
+    const calls = backend(["s10"], { "GET /api/ui-settings": { suggest_next_message: false } });
     await finishTurn("s10");
     const { container } = renderWithApp(composer("s10"));
     await screen.findByRole("textbox");
-    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/ui-settings/suggest-next-message")).toBe(true));
+    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/ui-settings")).toBe(true));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(asked(calls)).toHaveLength(0);
     expect(ghost(container)).toBeNull();
   });
 
-  it("sakelar tidak terbaca (mis. galat): tidak meminta saran", async () => {
-    const calls = backend(["s18"], { "GET /api/ui-settings/suggest-next-message": () => new Response("{}", { status: 403 }) });
+  it("setelan gagal terbaca (web remote): tetap meminta, jawaban null tidak menampilkan apa pun", async () => {
+    const calls = backend(["s18"], {
+      "GET /api/ui-settings": () => new Response("{}", { status: 403 }),
+      "POST /api/conversations/s18/next-prompt": { suggestion: null },
+    });
     await finishTurn("s18");
-    renderWithApp(composer("s18"));
+    const { container } = renderWithApp(composer("s18"));
     await screen.findByRole("textbox");
-    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/ui-settings/suggest-next-message")).toBe(true));
+    await waitFor(() => expect(asked(calls)).toHaveLength(1));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(asked(calls)).toHaveLength(0);
+    expect(ghost(container)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use suggestion" })).toBeNull();
   });
 
   it("chat tidak terlihat: permintaan menunggu sampai dokumen terlihat", async () => {
