@@ -108,6 +108,8 @@ def run_in_scope(channel: str, fn, /, *args, team_id: Optional[str] = None, bot_
 TAINT_KEY = "tainted_by"
 EXTERNAL_TAINT = "ext:"
 WEBHOOK_TAINT = "webhook"  # isi giliran datang dari sistem luar (G1, ADR 31d)
+ENGINE_TAINT = "cli_engine"  # teks dan hasil alat milik mesin CLI
+BESIDE_ENGINE_KEY = "tainted_beside_engine"
 
 
 def mark_tainted(source: str) -> None:
@@ -117,6 +119,15 @@ def mark_tainted(source: str) -> None:
     held = context.outcome.get(TAINT_KEY)
     if held is None or (held.startswith(EXTERNAL_TAINT) and not str(source).startswith(EXTERNAL_TAINT)):  # nilai kuat menimpa "ext:"
         context.outcome[TAINT_KEY] = str(source)[:80]
+    # 37.4b: teks mesin CLI menempati TAINT_KEY dan diabaikan gerbang tool bawaan CLI; sumber lain dicatat terpisah supaya tidak hilang di baliknya.
+    beside = context.outcome.get(BESIDE_ENGINE_KEY)
+    if str(source) != ENGINE_TAINT and (beside is None or (strong_taint(beside) is None and strong_taint(str(source)))):
+        context.outcome[BESIDE_ENGINE_KEY] = str(source)[:80]
+
+
+def outside_beside_engine() -> Optional[str]:
+    """Sumber isi luar pertama giliran ini selain teks mesin CLI."""
+    return current().outcome.get(BESIDE_ENGINE_KEY)
 
 
 def merge_taint(outcome: dict, source: str) -> None:

@@ -253,6 +253,20 @@ class NegativeTests(CatalogCase):
                 await self.refused(mcp, "use_tool", {"name": name, "arguments": {}})
         self.called.assert_not_called()
 
+    async def test_an_mcp_result_counts_as_outside_content_for_the_cli_own_tools(self) -> None:
+        for engine_first in (True, False):  # teks mesin sebelum dan sesudah hasil tool
+            async with self.turn_open() as (run, mcp):
+                grant = sessions._entries[self.cid].grant
+                say = lambda: grant.context.run(run_context.mark_tainted, events.UNTRUSTED_SOURCE)
+                if engine_first:
+                    say()
+                self.assertIsNone(grant.context.run(grant.taint))
+                pending = self.call_later(mcp, "use_tool", {"name": "gh__search", "arguments": {}})
+                self.press(await self.next_card())
+                self.assertFalse((await pending)[0])
+                say()
+                self.assertEqual(grant.context.run(grant.taint), "ext:mcp:gh", engine_first)
+
     async def test_hard_stop_and_a_finished_turn_run_nothing(self) -> None:
         work_mode.set_mode(self.cid, "full_access", channel="desktop")
         async with self.turn_open() as (run, mcp):

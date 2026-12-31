@@ -264,7 +264,7 @@ Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
 * **Di dalam folder kerja atau folder izin:** `Read` jalan tanpa kartu. `Edit`, `Write`, dan perintah mengikuti gate: aturan izinkan, izin sesi, smart approval (bila dinyalakan), dan mode Auto bisa meloloskan perintah tanpa kartu. Mode Auto tidak pernah menulis berkas tanpa kartu (CLI menulis sendiri, jadi tidak ada salinan Roll back), tetapi aturan izinkan dan izin sesi bisa.
 * **Di luar folder itu:** kartu akses luar folder, hanya bila fitur itu dinyalakan; selain itu ditolak. Jalur `~` dan alat yang tidak dikenal (termasuk subagen dan MCP selain `mcp__works__*`) selalu berkartu. Perintah shell ditolak bila folder kerja sesi bukan folder yang boleh ditulis. Percakapan tanpa folder kerja memakai `engine-workspace` di folder data; berkas rahasia di sana ditolak.
 * **Settings proyek tidak boleh ditulis agen:** `Edit`/`Write` ke `.claude/settings*.json` ditolak, begitu juga perintah shell yang menyebut berkas itu, termasuk yang hanya membacanya.
-* **Isi luar:** alat di luar daftar lokal (MCP selain `works`, subagen, tak dikenal) dan `Read`/`Edit`/`Write` atas berkas unduhan menandai giliran, dengan akibat yang sama seperti di loop Works.
+* **Isi luar:** alat di luar daftar lokal (MCP selain `works`, subagen, tak dikenal) dan `Read`/`Edit`/`Write` atas berkas unduhan menandai giliran, dengan akibat yang sama seperti di loop Works. Hasil tool lewat listener `works` (web, MCP, skill) juga dihitung untuk gerbang tool bawaan CLI, juga sesudah mesin mengeluarkan teks (37.4b; dicatat terpisah di `run_context.outside_beside_engine`).
 
 ### Tool Works lewat MCP sesi (37.4)
 

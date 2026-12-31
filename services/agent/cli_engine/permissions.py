@@ -399,7 +399,7 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
             flag = flag or "download"
 
     def outside() -> Optional[str]:
-        values = [value for value in (flag, before, run_context.turn_taint()) if value and value != UNTRUSTED_SOURCE]
+        values = [value for value in (flag, before, run_context.turn_taint(), run_context.outside_beside_engine()) if value and value != UNTRUSTED_SOURCE]
         return next((value for value in values if run_context.strong_taint(value)), values[0] if values else None)
 
     async def handler(event: EngineEvent) -> str:
