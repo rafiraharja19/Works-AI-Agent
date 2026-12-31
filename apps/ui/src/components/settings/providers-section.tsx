@@ -23,7 +23,7 @@ import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { PANE_SELECT } from "@/components/settings/pane-form";
-import { SecretKeyWarning } from "@/components/secret-key-warning";
+import { CannotOpen, SecretKeyRecovery, useUnreadable } from "@/components/secret-key-warning";
 import { KeysSection, ProviderKeysRow, isLocalWithoutKeys, ownedSecretNames } from "@/components/settings/keys-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
@@ -168,6 +168,7 @@ function ProvidersCard({ autoOpen = false, onOpen }: { autoOpen?: boolean; onOpe
   const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
   const localStatus = useLocalStatus(Boolean(query.data?.some((provider) => isLocalId(provider.id))));
+  const unreadable = useUnreadable();
   const [adding, setAdding] = useState(autoOpen);
   const connected = query.data?.filter((provider) => provider.enabled && provider.has_key && !providerRejected(provider)).length ?? 0;
   const allModels = modelsQuery.data ?? [];
@@ -177,6 +178,7 @@ function ProvidersCard({ autoOpen = false, onOpen }: { autoOpen?: boolean; onOpe
       <QueryState query={query}>
         {query.data?.map((provider) => {
           const rejected = providerRejected(provider);
+          const broken = [...ownedSecretNames([provider])].some((name) => unreadable.secrets.has(name));
           const count = provider.keys.length;
           const isLocal = isLocalId(provider.id);
           const runtime = isLocal ? localStatus.data?.find((item) => item.preset_id === provider.id) : undefined;
@@ -202,7 +204,12 @@ function ProvidersCard({ autoOpen = false, onOpen }: { autoOpen?: boolean; onOpe
               key={provider.id}
               icon={<ProviderLogo providerId={provider.id} />}
               label={provider.name}
-              description={<span className={rejected ? "text-destructive-text" : undefined}>{detail}</span>}
+              description={
+                <span className={rejected ? "text-destructive-text" : undefined}>
+                  {broken && !provider.has_key ? null : detail}
+                  {broken ? <>{provider.has_key ? " · " : null}<CannotOpen /></> : null}
+                </span>
+              }
               onClick={() => onOpen(provider.id)}
             >
               {rejected ? <Badge tone="bad">Failed</Badge> : null}
@@ -1018,7 +1025,7 @@ export function ProvidersSection({ at, openAdd = false, providerId, onProviderCh
   if (providerId) {
     return (
       <div className="flex flex-col gap-3">
-        <SecretKeyWarning />
+        <SecretKeyRecovery />
         <ProviderPage key={providerId} id={providerId} ui={ui} onRemoved={() => onProviderChange?.()} catalog={providerId === "ollama" ? ollamaCatalog : null} />
       </div>
     );
@@ -1026,7 +1033,7 @@ export function ProvidersSection({ at, openAdd = false, providerId, onProviderCh
 
   return (
     <div className="flex flex-col gap-3">
-      <SecretKeyWarning />
+      <SecretKeyRecovery />
       <RolesCard onSetPrice={showModel} />
       <ProvidersCard autoOpen={openAdd} onOpen={(id) => onProviderChange?.(id)} />
       <ModelsCard ui={ui} />
