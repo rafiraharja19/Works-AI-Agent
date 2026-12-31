@@ -93,6 +93,7 @@ export {
   applyWorkspacePreset,
   closeOtherWorkspaceTabs,
   closeWorkspaceTab,
+  renameBotWorkspaceTabs,
   collectAllLiveTabs,
   collectLiveTabsByTeam,
   commitWorkspaceTabMru,
