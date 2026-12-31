@@ -18,3 +18,14 @@ Memakai kuota langganan. Model terkecil yang tersedia.
 2. **Katalog:** satu giliran yang meminta model mencari lalu memanggil satu tool baca MCP tiruan lewat `use_tool`; kartu harus muncul. Sekitar 3 panggilan.
 
 Bila uji 1 menjawab B, blok tetap sampai (hanya tidak direkam); klaim "resume tidak mengirim ulang" di dokumen yang perlu dibetulkan.
+
+## Serah terima (2026-12-31, batas compact 3 tercapai)
+
+Kode, tes, dan dokumen sudah di-commit dan di-push; `origin/main` sudah digabung tanpa konflik. Sisa:
+
+1. Selesaikan tinjauan `securitymaxxing:diff` atas `git diff origin/main...HEAD` (bagian `services/agent`). Diff produksi dan jalur `lookup.resolve`, `lookup.dispatch`, `registry._behind_mcp_door`, `dispatch_mcp_tool_call`, `tool_has_own_approval` sudah dibaca.
+2. Buka PR ke `main` (🔒, jangan merge), kawal sampai `ci-ok` hijau pada SHA terakhir.
+3. Kirim `worker_done`.
+
+Setelah merge `origin/main`, `test_docs_sync`, `test_route_inventory`, dan tes terfokus belum dijalankan ulang di lokal.
+
