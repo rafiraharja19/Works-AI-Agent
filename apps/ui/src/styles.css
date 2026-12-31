@@ -1504,6 +1504,11 @@ button:not(:disabled):active {
     transition-duration: 0.01ms !important;
   }
 }
+/* Mermaid mengukur teksnya di div sementara `#d<id>` tepat sesudah menulis gaya; transisi 0.01ms di atas membuat ukuran lama
+   yang terbaca (viewBox salah, diagram tampak kosong). */
+[id^="dmermaid-"] * {
+  transition-property: none !important;
+}
 
 /*
  * Chat markdown typography tokens (AI Text Rendering Style Specification).
