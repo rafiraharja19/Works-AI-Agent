@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BrandLogo } from "@/components/provider-logo";
+import { CannotOpenRow, useUnreadable } from "@/components/secret-key-warning";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
@@ -29,6 +30,7 @@ export function EmailCard() {
     refetchInterval: (state) => (state.state.data?.google.login_in_progress ? 3_000 : 10_000),
   });
   const { busy, run } = useAction();
+  const unreadable = useUnreadable();
   const [code, setCode] = useState<{ code: string; expires_at: string; address: string } | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["email"] });
   const data = query.data;
@@ -40,6 +42,7 @@ export function EmailCard() {
       <PaneQuery query={query}>
         {data ? (
           <>
+            <CannotOpenRow label="Saved Gmail sign-in" show={unreadable.secrets.has("gmail_refresh_token") && !data.google.connected} />
             {!data.google.client_configured ? (
               <Row
                 label={<span className="inline-flex items-center gap-2">

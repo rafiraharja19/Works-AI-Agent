@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Users } from "lucide-react";
 import { BrandLogo } from "@/components/provider-logo";
+import { CannotOpenRow, useUnreadable } from "@/components/secret-key-warning";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/progress-updates";
@@ -60,6 +61,7 @@ export function WhatsAppCard() {
   });
   const { busy, run } = useAction();
   const [number, setNumber] = useState("");
+  const unreadable = useUnreadable();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["whatsapp"] });
   const data = query.data;
 
@@ -82,6 +84,7 @@ export function WhatsAppCard() {
                   onChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_acknowledged: value } }))) && (await refresh())}
                 />
               </PaneBlock>
+              <CannotOpenRow label="WhatsApp session" show={unreadable.whatsapp && data.state !== "connected"} />
               <Row label="Component">
                 {data.component_installed ? <Badge tone="good">Component installed</Badge> : <Badge tone="neutral">Component not installed</Badge>}
                 {!data.component_installed ? (
