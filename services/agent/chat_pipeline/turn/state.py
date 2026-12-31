@@ -79,6 +79,7 @@ class TurnState:
     auto_continue_user_message_id: Any
     auto_continue_task_id: Any
     chosen_skills: Any  # 38.1b: hasil ``tools_skills.prepare_chosen`` untuk pesan ini
+    chosen_plugins: Any  # 38.2o: hasil ``tools_skills.prepare_plugins`` untuk pesan ini
     account_preferences_text: Any = None
     artifacts_list: Any = None
     assistant_message_id: Any = None

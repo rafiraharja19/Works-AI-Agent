@@ -29,6 +29,16 @@ Subset format plugin Claude Code (dari dokumentasi publik; belum diverifikasi ul
 * Skill dan plugin tidak menambah izin; tool server MCP tetap lewat persetujuan (`trust=ask`). Zip: penjagaan zip-slip, symlink, jumlah/ukuran (dipakai bersama skill). Git: hanya `https://`, tanpa hook.
 * Rute `/api/plugins*` tidak ada di daftar putih akses jarak jauh, dan agent tidak punya tool untuk memasang plugin.
 
+## Plugin pilihan per pesan (38.2o)
+Field `plugins` pada `POST /api/chat/stream`, `PUT .../goal`, dan `POST /api/background` menyebut paling banyak 3 nama plugin (`tools_skills.py`). Belum ada UI pemilihnya (38.2p).
+
+- Diperiksa di server, satu gagal menolak seluruh pesan: terpasang dan disetujui (`plugin_not_found`), folder plugin dan skill-nya sama dengan yang disetujui (`plugin_tampered`; `__pycache__` tidak dihitung), ada skill atau connector yang aktif (`plugin_disabled`), semua komponen aktifnya diizinkan untuk Bot (`plugin_not_allowed`; Bot hanya mengenal connector yang tersambung).
+- Hanya pesan pemilik dari desktop atau web remote (`plugins_owner_only`, `plugins_others_conversation`); tidak di incognito atau chat yang memakai agen eksternal (`plugins_unavailable_here`). Lebih dari 3, ganda, atau kosong: `plugins_invalid`.
+- Efeknya untuk satu giliran: daftar nama skill (dengan deskripsi) dan nama tool connector masuk prompt, dan tool connector itu dideklarasikan walau katalog malas. Skill tetap dimuat lewat `use_skill`; skill yang dimatikan atau `disable-model-invocation` tidak disebut.
+- Side chat: bisa dipakai, juga bila chat induknya memakai agen eksternal (side chat selalu loop Works). Diperiksa terhadap percakapan induk (kebijakan Bot dan pembuka percakapan). Side chat dari chat incognito mengikuti aturan incognito. Composer side chat belum punya menunya.
+- Tidak memberi izin apa pun: Plan, kebijakan Bot, kartu persetujuan, dan pemeriksaan lain tetap berlaku.
+- Nama plugin dicatat di `messages.context_log.plugins` (side chat: pada pesan pemilik di `side_chats.messages`); ulang jawaban dan coba lagi otomatis memeriksanya ulang (side chat tidak punya keduanya).
+
 ## Plugin bawaan repo
 `plugins/playwright` (Fase 12, D10): alat browser lewat server MCP resmi Playwright (`@playwright/mcp`, versi dikunci, Edge headless, profil terisolasi) plus skill `browser-use` berisi aturan pakai. Dipasang dari Settings > Plugins > folder; perintah `npx.cmd` terlihat apa adanya di kartu persetujuan dan setiap panggilan tool tetap `trust=ask`. Uji nyata: `scripts/manual/live_plugin_playwright.py` (lulus 7/7 pada 2026-10-22).
 

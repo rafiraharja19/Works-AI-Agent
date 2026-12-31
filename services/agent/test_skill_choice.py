@@ -18,6 +18,7 @@ import goal as goals
 import main
 import offline_stubs
 import run_context
+import side_chat
 import skills_store as ss
 import tools_skills
 from chat_pipeline import engine_turn, stream_response
@@ -167,11 +168,40 @@ class RejectionTests(Base):
             with self.subTest(origin):
                 self.refused("skills_others_conversation", ["pdf-tools"], conversation_id=cid)
 
-    def test_side_chat_has_no_skill_choice(self) -> None:
-        self.install()
-        self.turn(None)
+    def side_tab(self, **scope) -> tuple[str, str]:
+        self.turn(None, **scope)
         cid = self.prepared["conversation"]["id"]
-        self.refused("skills_unavailable_here", ["pdf-tools"], conversation_id=cid, side_chat_of=cid)
+        answer = db.scalar("SELECT id FROM messages WHERE conversation_id = ? AND role = 'assistant'", (cid,))
+        return cid, side_chat.create_tab(cid, answer, [])["id"]
+
+    def test_a_side_chat_takes_a_skill_and_records_it_on_its_own_message(self) -> None:
+        self.install()
+        cid, tab = self.side_tab()
+        self.assertIn(BODY, self.turn(["pdf-tools"], side_chat_id=tab))
+        messages = json.loads(db.scalar("SELECT messages FROM side_chats WHERE id = ?", (tab,)))
+        self.assertEqual(self.recorded(messages[0]), ["pdf-tools"])
+        self.assertEqual(ss.get("pdf-tools")["use_count"], 1)
+
+    def test_a_side_chat_of_an_incognito_chat_takes_a_skill_and_writes_no_message(self) -> None:
+        self.install()
+        cid, tab = self.side_tab()
+        self.assertIn(BODY, self.turn(["pdf-tools"], side_chat_of=cid, incognito="true"))
+        self.assertEqual(db.scalar("SELECT messages FROM side_chats WHERE id = ?", (tab,)), "[]")
+
+    def test_a_side_chat_keeps_the_parent_checks(self) -> None:
+        self.install("boleh")
+        self.install("terlarang")
+        team_id = bot_teams.list_teams()[0]["id"]
+        bot_teams.update_team(team_id, allowed_tools=["use_skill"], allowed_skills=["boleh", "terlarang"])
+        bot_id = bots.create_bot(team_id, "pena", "Pena", allowed_tools_override=["use_skill"], allowed_skills_override=["boleh"])["id"]
+        cid, tab = self.side_tab(team_id=team_id, bot_id=bot_id)
+        for where in ({"side_chat_id": tab}, {"side_chat_of": cid}, {"side_chat_of": cid, "incognito": "true"}):
+            with self.subTest(**where):
+                self.refused("skill_not_allowed", ["terlarang"], **where)
+        db.execute("UPDATE conversations SET origin_channel = 'webhook' WHERE id = ?", (cid,))
+        for where in ({"side_chat_id": tab}, {"side_chat_of": cid, "incognito": "true"}):
+            with self.subTest("webhook", **where):
+                self.refused("skills_others_conversation", ["boleh"], **where)
 
     def test_a_bot_only_uses_its_allowed_skills(self) -> None:
         self.install("boleh")

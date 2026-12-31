@@ -14,6 +14,7 @@ import learning
 import plan_mode
 import run_context
 import side_chat
+import tool_registry
 import tools_open
 import tools_plan
 import tools_skills
@@ -83,6 +84,12 @@ async def run(st: TurnState, deps: TurnDeps):
     if st.side_chat_mode and st.side_chat_id and not st.incognito:
         st.base_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
 
+    plugin_tools: set[str] = set()
+    if st.chosen_plugins:  # connector plugin pilihan dideklarasikan juga bila katalog malas; disaring Plan dan kebijakan seperti tool lain
+        plugin_tools = tools_skills.plugin_tool_names(st.chosen_plugins)
+        st.base_tools += tools_skills.plugin_declarations(plugin_tools, st.base_tools)
+        run_context.current().outcome[tool_registry.PLUGIN_TOOLS_KEY] = sorted(plugin_tools)
+
     blocks: dict[str, str] = {}  # urutannya milik ``agent_context/assembler.py``
     if st.policy is not None and st.policy.bot_id:
         blocks["interview"] = await asyncio.to_thread(bot_kickoff.prompt_block, st.policy.bot_id, run_context.current().conversation_id)
@@ -107,6 +114,9 @@ async def run(st: TurnState, deps: TurnDeps):
     if st.chosen_skills:
         blocks["chosen_skills"] = tools_skills.chosen_block(st.chosen_skills)
         tools_skills.note_chosen(st.chosen_skills)
+    if st.chosen_plugins:
+        blocks["chosen_plugins"] = tools_skills.plugins_block(st.chosen_plugins)
+        tools_skills.note_plugins(st.chosen_plugins)
     if st.side_chat_mode:
         blocks["side_chat"] = side_chat.SIDE_CHAT_INSTRUCTION
     # Perbaikan diagram di tempat: instruksi hanya untuk giliran ini; pesan user yang disimpan tetap teks asli.
@@ -120,6 +130,7 @@ async def run(st: TurnState, deps: TurnDeps):
         tools_open.bind(offered)
         st.shown_names = await asyncio.to_thread(
             tools_open.turn_names, st.message, run_context.current().conversation_id, bool(blocks.get("interview")), db.rows)
+        st.shown_names |= plugin_tools
     st.prompt = deps.build_prompt(
         tool_names=tool_names,
         message=st.message,

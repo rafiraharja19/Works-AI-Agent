@@ -204,6 +204,8 @@ def save_pending_tool_call(
         state[assembler.PROFILE_KEY] = assembler.context_profile()
     if (shown := run_context.current().outcome.get(tool_registry.SHOWN_KEY)) is not None:
         state[tool_registry.SHOWN_KEY] = shown  # lanjutan mendeklarasikan daftar yang sama (31e.8c2)
+    if (chosen_tools := run_context.current().outcome.get(tool_registry.PLUGIN_TOOLS_KEY)) is not None:
+        state[tool_registry.PLUGIN_TOOLS_KEY] = chosen_tools
     if task_id and not state.get("task_id"):
         state = {**state, "task_id": task_id}  # resume memakai id tugas yang sama (21.7-7, AB-07-14)
     tainted_by = run_context.turn_taint()

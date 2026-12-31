@@ -200,6 +200,7 @@ FEATURE_TOOLS: dict[str, tuple[str, ...]] = {
 
 # Kunci di ``RunContext.outcome`` dan state kartu izin: nama yang dideklarasikan ke model (31e.8c2, ``tools_open.narrow``).
 SHOWN_KEY = "shown_tools"
+PLUGIN_TOOLS_KEY = "plugin_tools"  # tool connector plugin pilihan yang dideklarasikan giliran itu (38.2o)
 
 
 def marked(mark: str) -> tuple[str, ...]:

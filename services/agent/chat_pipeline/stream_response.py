@@ -434,6 +434,7 @@ async def _stream_chat_response(
     auto_continue_user_message_id: Optional[str] = None,
     auto_continue_task_id: Optional[str] = None,
     chosen_skills: Optional[list] = None,
+    chosen_plugins: Optional[list] = None,
 ):
     """
     side_chat_mode=True (Fase 34.1 KS-1): memakai konteks induk sampai anchor + riwayat tab side chat, mewarisi mode & folder kerja
@@ -467,6 +468,7 @@ async def _stream_chat_response(
         auto_continue_user_message_id=auto_continue_user_message_id,
         auto_continue_task_id=auto_continue_task_id,
         chosen_skills=chosen_skills or [],
+        chosen_plugins=chosen_plugins or [],
     )
     deps = _turn_deps()
 
@@ -621,7 +623,8 @@ def _check_chat_request(
 def _side_chat_context(
     conversation_id: Optional[str], side_chat_of: Optional[str], side_chat_id: Optional[str],
     side_anchor: Optional[str], side_history: Optional[str], requested_incognito: bool,
-) -> tuple[dict, list, Optional[str]]:
+) -> tuple[dict, list, Optional[str], dict]:
+    """(percakapan giliran, riwayat, id tab, percakapan induk). Yang terakhir dipakai untuk memeriksa pilihan skill dan plugin."""
     # Fase 34.1: verifikasi kepemilikan percakapan induk dan tab side_chats (anti-IDOR).
     tab = None
     if side_chat_id:
@@ -650,10 +653,11 @@ def _side_chat_context(
         )
     side_turns = side_chat.parse_side_history(side_history) if (requested_incognito or tab is None) else side_chat.tab_history(tab)
     client_history = parent_history[-FETCH_TURNS:] + side_turns
+    parent = conversation
     if requested_incognito:
         conversation = {"id": None, "running_summary": None}
         side_chat_id = None
-    return conversation, client_history, side_chat_id
+    return conversation, client_history, side_chat_id, parent
 
 
 def _request_bot_policy(conversation: dict) -> Any:
@@ -702,6 +706,7 @@ def _prepare_chat_stream(
     bot_id: Optional[str] = None,
     work_folder: Optional[str] = None,
     skills: Optional[list[str]] = None,
+    plugins: Optional[list[str]] = None,
     recorded_message: Optional[dict] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
@@ -713,7 +718,7 @@ def _prepare_chat_stream(
     is_incognito = requested_incognito
     conversation: dict = {"id": None, "running_summary": None}
     if side_chat_mode:
-        conversation, client_history, side_chat_id = _side_chat_context(
+        conversation, client_history, side_chat_id, side_parent = _side_chat_context(
             conversation_id, side_chat_of, side_chat_id, side_anchor, side_history, requested_incognito)
     elif is_incognito:
         client_history = parse_history(history)
@@ -775,23 +780,34 @@ def _prepare_chat_stream(
     if work_folder and not (conversation_id or is_incognito or side_chat_mode or bot_id or run_context.current().bot_id):
         new_work_folder = _new_chat_work_folder(work_folder)
 
-    # 38.1b: ditolak di sini, sebelum berkas diunggah dan percakapan dibuat. Pesan yang diketik tetap ada di composer.
-    recorded_skills = [] if skills else tools_skills.recorded_chosen(recorded_message)
+    # 38.1b/38.2o: ditolak di sini, sebelum berkas diunggah dan percakapan dibuat. Pesan yang diketik tetap ada di composer.
+    recorded_skills, recorded_plugins = [], []
+    if not (skills or plugins):  # pilihan baru menggantikan seluruh catatan pesan lama
+        recorded_skills = tools_skills.recorded_chosen(recorded_message)
+        recorded_plugins = tools_skills.recorded_chosen(recorded_message, "plugins", tools_skills.MAX_PLUGINS)
     goal_skills: list[str] = []
-    if not (skills or recorded_skills) and conversation.get("id") and not side_chat_mode and tools_skills.is_owner_channel():
-        goal_skills = goals.pending_skills(conversation["id"])
+    goal_plugins: list[str] = []
+    if not (skills or plugins or recorded_skills or recorded_plugins) and conversation.get("id") and not side_chat_mode and tools_skills.is_owner_channel():
+        goal_skills = goals.pending_choice(conversation["id"], "skills")
+        goal_plugins = goals.pending_choice(conversation["id"], "plugins")
     chosen_names = skills or recorded_skills or goal_skills
+    plugin_names = plugins or recorded_plugins or goal_plugins
     chosen_skills: list = []
-    if chosen_names:
-        if side_chat_mode:
-            raise HTTPException(status_code=400, detail={"code": "skills_unavailable_here", "message": "Skills cannot be chosen in a side chat."})
-        target = conversation if conversation_id or is_incognito else {"id": None, "team_id": team_id, "bot_id": bot_id}
-        try:
+    chosen_plugins: list = []
+    target = conversation if conversation_id or is_incognito else {"id": None, "team_id": team_id, "bot_id": bot_id}
+    if side_chat_mode:  # diperiksa terhadap induk (kebijakan Bot, pembuka percakapan); giliran side chat selalu loop Works, bukan agen eksternal
+        target = {**side_parent, "engine_id": None}
+    try:
+        if plugin_names:  # plugin dulu: skill menaikkan use_count begitu dimuat
+            if is_incognito:  # incognito tidak punya tool skill maupun connector
+                raise HTTPException(status_code=400, detail={"code": "plugins_unavailable_here", "message": "Plugins cannot be chosen in an incognito chat."})
+            chosen_plugins = tools_skills.prepare_plugins(plugin_names, conversation=target, replay=not plugins)
+        if chosen_names:
             chosen_skills = tools_skills.prepare_chosen(chosen_names, conversation=target, replay=not skills)
-        except HTTPException:
-            if goal_skills:  # tolak sekali; kiriman berikutnya jalan tanpa skill, bukan terkunci sampai /goal clear
-                goals.drop_skills(conversation["id"])
-            raise
+    except HTTPException:
+        if goal_skills or goal_plugins:  # tolak sekali; kiriman berikutnya jalan tanpa pilihan, bukan terkunci sampai /goal clear
+            goals.drop_choices(conversation["id"])
+        raise
 
     temporary_file_paths: list[str] = []
     uploaded_file_refs: list = []
@@ -878,6 +894,7 @@ def _prepare_chat_stream(
             side_chat_id=side_chat_id,
             active_bot_policy=active_bot_policy,
             chosen_skills=chosen_skills,
+            chosen_plugins=chosen_plugins,
         )
     except BaseException:
         for path in temporary_file_paths:
