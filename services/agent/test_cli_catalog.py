@@ -15,7 +15,7 @@ import skills_store
 import tool_registry
 import work_mode
 from agent_context import lookup, registry as catalog
-from cli_engine import live_cards, permissions
+from cli_engine import events, live_cards, permissions
 from store import audit, bot_teams, bots, db
 from test_agent_context_registry import Case as SkillCase, _manager, _tool
 from test_cli_cards import manager as turns
@@ -149,6 +149,16 @@ class UseToolTests(CatalogCase):
         logged = json.dumps([dict(row) for row in db.rows("SELECT * FROM audit_log")], default=str)
         self.assertIn("gh__search", logged)
         self.assertNotIn("use_tool", logged)
+
+    async def test_a_memory_cut_off_on_the_card_waits_even_before_the_engine_says_anything(self) -> None:
+        with mock.patch.object(events, "run_context"):  # teks pertama mesin belum menandai giliran
+            async with self.turn_open() as (run, mcp):
+                pending = self.call_later(mcp, "use_tool", {"name": "memory_save", "arguments": {"content": "rapat " * 80}})
+                self.press(await self.next_card())
+                failed, result = await pending
+        self.assertFalse(failed, result)
+        self.assertEqual(result.get("status"), "pending_owner_approval", result)
+        self.assertEqual(db.rows("SELECT id FROM agent_memories"), [])
 
     async def test_the_target_rules_apply_to_a_built_in_tool(self) -> None:
         (self.work / ".env").write_text("RAHASIA=isi-sangat-rahasia", encoding="utf-8")

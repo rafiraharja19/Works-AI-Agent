@@ -439,9 +439,6 @@ class CardCase(PipelineCase):
             async with asyncio.timeout(20):
                 while len(self.engine.specs) == before or not sessions._entries[self.cid].grant.dispatch:
                     await asyncio.sleep(0.05)
-                # Baris pertama mesin ("stall") menandai giliran tercemar; tanpa menunggunya, tool bisa mendahului tanda itu.
-                while not sessions._entries[self.cid].grant.context.run(run_context.tainted_by):
-                    await asyncio.sleep(0.05)
             spec = self.engine.specs[-1]
             async with client(spec.mcp_endpoint, spec.mcp_token) as mcp:
                 yield run, mcp

@@ -34,6 +34,7 @@ import tools_local
 import tools_memory
 from agent_context import lookup
 from cli_engine import live_cards
+from cli_engine.events import UNTRUSTED_SOURCE
 from mcp_serve import Gate, _QuietServer
 from providers.tools import Tool
 from secret_redaction import redact_secrets
@@ -219,6 +220,8 @@ async def _execute(grant: Grant, dispatch: Callable, name: str, args: dict) -> t
         name, args, refusal = await asyncio.to_thread(lookup.resolve, args, offered)
         if refusal is not None:
             return True, refusal
+    if name == "memory_save":  # §27 B1: isinya dari mesin CLI; jangan menunggu teks pertamanya terbaca pipeline
+        run_context.mark_tainted(UNTRUSTED_SOURCE)
     gate = contextlib.nullcontext() if name in _NO_CARD else tools_local.requiring_card(grant.taint)
     with gate:  # ``to_thread`` menyalin konteks, jadi gerbang di thread ikut melihatnya
         response, _staged = await asyncio.to_thread(dispatch, name, args)
