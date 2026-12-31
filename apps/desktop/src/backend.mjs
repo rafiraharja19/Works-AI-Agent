@@ -103,14 +103,14 @@ function rotateLog(path) {
 
 /** Backend hidup tetapi menolak membuka data (mis. database dibuat versi Works yang lebih baru). */
 export class BlockedError extends Error {
-  /** @param {string} code @param {{ backups?: string[] }} [details] */
+  /** @param {string} code @param {{ backups?: string[], message?: string }} [details] */
   constructor(code, details = {}) {
     super(
       code === "db_newer"
         ? "Your data was created by a newer version of Works. Install the latest version of Works to open it. Nothing was changed."
         : code === "db_corrupt"
           ? "Works cannot read its database because the file is damaged. Nothing was deleted."
-          : `Works cannot open your data (${code ?? "unknown"}).`,
+          : (details.message ?? `Works cannot open your data (${code ?? "unknown"}).`),
     );
     this.code = code;
     this.backups = Array.isArray(details.backups) ? details.backups : [];
@@ -163,12 +163,12 @@ export class BackendProcess extends EventEmitter {
   async waitHealthy(timeoutMs = 120_000, fetchImpl = fetch) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
-      if (this.exitInfo) throw new Error(`Backend berhenti saat dimulai (kode ${this.exitInfo.code ?? "?"}). Lihat ${this.logPath}`);
+      if (this.exitInfo) throw new Error(`Works stopped while starting (exit code ${this.exitInfo.code ?? "?"}). Quit Works and open it again. Details are in the log file: ${this.logPath}`);
       try {
         const response = await fetchImpl(`${this.origin}/health`, { signal: AbortSignal.timeout(2000) });
         if (response.ok) {
           const body = await response.json().catch(() => ({}));
-          if (body?.status === "blocked") throw new BlockedError(body.code, body);
+          if (body?.status === "blocked") throw new BlockedError(body.code, body.message ? { ...body, message: `${body.message}\n\nDetails are in the log file: ${this.logPath}` } : body);
           return;
         }
       } catch (error) {

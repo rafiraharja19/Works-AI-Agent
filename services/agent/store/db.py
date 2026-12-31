@@ -9,7 +9,10 @@ lintas thread (``asyncio.to_thread``); ini juga membuat ``:memory:`` dapat dipak
 
 from __future__ import annotations
 
+import errno
+import hashlib
 import json
+import logging
 import os
 import sqlite3
 import sys
@@ -21,9 +24,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Optional, Sequence
 
-from store.migrate import SchemaTooNew, current_version, has_pending, migrate
+from store.migrate import SchemaTooNew, applied_versions, current_version, has_pending, migrate
 
 MEMORY = ":memory:"
+logger = logging.getLogger(__name__)
 
 # Kolom yang disimpan sebagai teks JSON / INTEGER boolean dan didekode otomatis saat dibaca.
 JSON_COLUMNS = frozenset({
@@ -192,23 +196,79 @@ def _open(path: str) -> sqlite3.Connection:
         conn.close()
         raise
     _load_vec(conn)
+    before: Optional[set[int]] = None  # terisi hanya bila sedang memperbarui data yang sudah ada
+    size = 0
     try:
         if path != MEMORY and has_pending(conn):
+            before = applied_versions(conn)
+            size = sum(f.stat().st_size for f in (Path(path), Path(f"{path}-wal")) if f.is_file())
             pre_migration_backup(conn, Path(path))
         migrate(conn)
-    except BaseException:
+    except BaseException as exc:
+        if before is not None and isinstance(exc, Exception):
+            exc.update_blocked = _update_failure(exc, size, applied_versions(conn) != before)  # type: ignore[attr-defined]
         conn.close()
         raise
     return conn
 
 
+def _update_failure(exc: Exception, size: int, partly: bool) -> dict[str, str]:
+    """Kode dan teks layar pembuka untuk pembaruan data yang gagal; tanpa isi galat mentah."""
+    data = "Your data is safe, but the update is only partly done." if partly else "Your data is unchanged."
+    if "disk is full" in str(exc).lower() or getattr(exc, "errno", None) == errno.ENOSPC:
+        # Puncak pemakaian saat membuat cadangan: salinan + VACUUM salinan (berkas sementara + journal) = 3x ukuran data.
+        megabytes = max(1, -(-3 * size // (1024 * 1024)))
+        return {"code": "db_disk_full", "message": f"Not enough disk space to update your data. Make sure at least {megabytes} MB is free, then quit Works and open it again. {data}"}
+    return {"code": "db_update_failed", "message": f"Works could not update your data. Quit Works and open it again to retry. {data}"}
+
+
+def _digest(conn: sqlite3.Connection) -> str:
+    """Sidik isi logis: skema dan semua baris. ``secrets`` dibuang dari cadangan jadi tidak ikut; isi tabel virtual ada di tabel bayangannya."""
+    digest = hashlib.sha256(str(current_version(conn)).encode())
+    for kind, name, sql in [tuple(found) for found in conn.execute("SELECT type, name, sql FROM sqlite_master ORDER BY type, name")]:
+        digest.update(repr((kind, name, sql)).encode())
+        if kind == "table" and name != "secrets" and not (sql or "").upper().startswith("CREATE VIRTUAL"):
+            for found in conn.execute(f'SELECT * FROM "{name}" NOT INDEXED'):
+                digest.update(repr(tuple(found)).encode("utf-8", "surrogatepass"))
+    return digest.hexdigest()
+
+
+def _reusable_backup(conn: sqlite3.Connection, folder: Path) -> Optional[Path]:
+    """Cadangan pra-migrasi yang pasti utuh, tanpa rahasia, dan isinya sama dengan data sekarang. Ragu sedikit pun = None."""
+    wanted: Optional[str] = None
+    for candidate in sorted(folder.glob(f"works-*-pre-migrate-v{current_version(conn)}.db"), reverse=True):
+        if any(Path(f"{candidate}{suffix}").exists() for suffix in ("-journal", "-wal")):
+            continue  # penulisan terputus
+        try:
+            copy = sqlite3.connect(readonly_uri(candidate), uri=True)
+            try:
+                _load_vec(copy)
+                if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                    continue
+                if copy.execute("SELECT 1 FROM sqlite_master WHERE name = 'secrets'").fetchone() and copy.execute("SELECT 1 FROM secrets LIMIT 1").fetchone():
+                    continue  # mati sebelum rahasia dibuang
+                wanted = wanted or _digest(conn)
+                if _digest(copy) == wanted:
+                    return candidate
+            finally:
+                VEC_LOADED.discard(id(copy))
+                copy.close()
+        except Exception as exc:  # noqa: BLE001 - tidak bisa dipastikan: buat cadangan baru
+            logger.warning("cadangan %s tidak dipakai ulang: %s", candidate.name, type(exc).__name__)
+    return None
+
+
 def pre_migration_backup(conn: sqlite3.Connection, path: Path) -> Path:
     """Salinan pengaman DB sebelum migrasi (``<data>/backups/works-<stamp>-pre-migrate-v<N>.db``, tanpa rahasia).
 
+    Cadangan yang sudah ada untuk versi dan isi yang sama dipakai ulang: peluncuran yang gagal berulang tidak menumpuk salinan.
     Gagal membuat salinan = migrasi dibatalkan (lebih baik tidak mulai daripada mengubah data tanpa jalan kembali).
     """
     folder = path.parent / "backups"
     folder.mkdir(parents=True, exist_ok=True)
+    existing = _reusable_backup(conn, folder)
+    if existing:
+        return existing
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     target = folder / f"works-{stamp}-pre-migrate-v{current_version(conn)}.db"
     counter = 1
