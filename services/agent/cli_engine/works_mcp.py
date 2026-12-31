@@ -99,7 +99,7 @@ class Grant:
         return None if task.cancelled() else task.result()
 
 
-def _declarations() -> list:
+def declarations() -> list:
     """Tool yang ditawarkan ke percakapan ini, disaring seperti chat. Dipanggil di dalam konteks giliran."""
     import bot_policy
     import capabilities
@@ -166,7 +166,7 @@ async def _card(grant: Grant, approval: dict) -> tuple[bool, Any]:
 
 
 async def _execute(grant: Grant, dispatch: Callable, name: str, args: dict) -> tuple[bool, Any]:
-    if name not in {decl.name for decl in await asyncio.to_thread(_declarations)}:
+    if name not in {decl.name for decl in await asyncio.to_thread(declarations)}:
         return True, "tool_unavailable"
     gate = contextlib.nullcontext() if name in tool_registry.READ_ONLY else tools_local.requiring_card(grant.taint)
     with gate:  # ``to_thread`` menyalin konteks, jadi gerbang di thread ikut melihatnya
@@ -185,9 +185,9 @@ def build_server():
 
     async def list_tools(ctx: Any, params: Any) -> types.ListToolsResult:
         grant = ctx.request.scope["works_grant"]
-        declarations = await grant.run(lambda: asyncio.to_thread(_declarations))
+        offered = await grant.run(lambda: asyncio.to_thread(declarations))
         return types.ListToolsResult(tools=[types.Tool(name=decl.name, description=decl.description, input_schema=decl.json_schema)
-                                            for decl in declarations or []])
+                                            for decl in offered or []])
 
     async def call_tool(ctx: Any, params: Any) -> types.CallToolResult:
         grant = ctx.request.scope["works_grant"]

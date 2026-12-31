@@ -516,7 +516,7 @@ def _run(argv: list[str], env: dict[str, str]) -> str:
 
 class ClaudeEngine(AgentEngine):
     info = EngineInfo(id="claude-code", label="Claude Code", protocol="agent-sdk", min_version=MIN_VERSION, policy_checked_on="2026-12-22")
-    capabilities = EngineCapabilities(permission_callback=True, resume=True, interrupt=True, mcp_tools=True)
+    capabilities = EngineCapabilities(permission_callback=True, resume=True, interrupt=True, mcp_tools=True, append_instructions=True)
     session_class = ClaudeSession
 
     def __init__(self, client_factory: Callable = SdkClient, *, find: Callable[[], Optional[str]] = _find_cli,

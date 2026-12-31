@@ -13,6 +13,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Callable, Optional
 
+from agent_context import delivery
 from cli_engine import auth_env, permissions, project_hooks, works_mcp
 from cli_engine.base import EngineError, EngineSession, SessionSpec
 from cli_engine.events import EngineEvent
@@ -207,6 +208,11 @@ class SessionManager:
             entry.grant = self.works.issue(conversation_id)  # sinkron: Hard Stop selagi start harus sudah melihatnya
             entry.grant.bind(text, getattr(handler, "outside", None))  # sebelum start: CLI mengambil daftar tool saat menyambung
             spec = replace(spec, mcp_endpoint=await self.works.url(entry.grant), mcp_token=entry.grant.token)
+        if engine.capabilities.append_instructions:
+            # Giliran hanya-baca menolak semua tool ``mcp``, jadi tidak disebut. Resume juga diberi blok: CLI memakai rekaman system
+            # prompt sesi itu dan baru membaca teks ini sesudah pemadatan.
+            offered = None if spec.read_only or entry.grant is None else await entry.grant.run(lambda: asyncio.to_thread(works_mcp.declarations))
+            spec = replace(spec, append_instructions=delivery.engine_rules([decl.name for decl in offered or []]))
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
         entry.session = session
         if self._entries.get(conversation_id) is not entry:  # dibatalkan atau aplikasi ditutup selagi start
