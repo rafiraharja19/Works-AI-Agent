@@ -109,3 +109,20 @@ describe("chat limit and waiting chats (36.11, F2)", () => {
     expect(sections[0]!.groups[0]![1].map((row) => row.id)).toEqual([1, 3, 4, 5, 6, 7]);
   });
 });
+
+describe("older starred chats", () => {
+  const chat = (id: number, extra: object = {}) => ({ id, origin_channel: "desktop" as const, pinned: false, last_message_at: `2026-12-0${id}T00:00:00Z`, updated_at: `2026-12-0${id}T00:00:00Z`, ...extra });
+  const rows = [chat(3), chat(2), chat(1, { pinned: true, beyond_recent: true })];
+  const listed = (result: ReturnType<typeof arrangeRecents<(typeof rows)[number]>>) => result.sections.flatMap((section) => section.groups.flatMap(([, group]) => group.map((row) => row.id)));
+
+  it("shows them under Starred only", () => {
+    const result = arrangeRecents(rows, parseSidebarLayout(null), "all");
+    expect(result.pinned.map((row) => row.id)).toEqual([1]);
+    expect(listed(result)).toEqual([3, 2]);
+  });
+
+  it("leaves Recents as it was when Starred is off or the chat was just unstarred", () => {
+    expect(listed(arrangeRecents(rows, parseSidebarLayout('{"version":1,"starred":false}'), "all"))).toEqual([3, 2]);
+    expect(listed(arrangeRecents([rows[0]!, { ...rows[2]!, pinned: false }], parseSidebarLayout(null), "all"))).toEqual([3]);
+  });
+});

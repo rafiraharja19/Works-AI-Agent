@@ -140,11 +140,13 @@ function dateLabel(dateIso: string | null): string {
 const DATE_ORDER = ["Today", "Yesterday", "Previous 7 days", "Older", ""];
 
 /** Isi Recents (SB-8), dipakai sidebar asli dan pratinjaunya: Starred, saringan kanal, jumlah chat, dan grup tanggal. */
-export function arrangeRecents<T extends Pick<ConversationRow, "origin_channel" | "pinned" | "last_message_at" | "updated_at"> & Partial<Pick<ConversationRow, "ai_status">>>(
-  rows: T[],
+export function arrangeRecents<T extends Pick<ConversationRow, "origin_channel" | "pinned" | "last_message_at" | "updated_at"> & Partial<Pick<ConversationRow, "ai_status" | "beyond_recent">>>(
+  all: T[],
   { chatGroup, chatLimit, starred, channelFilter }: SidebarLayout,
   filter: "all" | ChannelGroup,
 ) {
+  // Chat berbintang di luar halaman terbaru hanya untuk Starred: isi Recents tidak bertambah.
+  const rows = all.filter((row) => !row.beyond_recent || (starred !== false && row.pinned));
   const channels = groupByChannel(rows);
   // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
   const multiChannel = channels.length > 1;

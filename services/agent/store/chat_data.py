@@ -51,10 +51,12 @@ def get_conversation(conversation_id: str) -> Optional[dict[str, Any]]:
     return _with_waiting_kind([row])[0] if row else None
 
 
-def list_conversations(*, archived: bool = False, query: str = "", limit: int = 30, offset: int = 0, channel: Optional[str] = None) -> dict[str, Any]:
+def list_conversations(*, archived: bool = False, query: str = "", limit: int = 30, offset: int = 0, channel: Optional[str] = None, include_pinned: bool = False) -> dict[str, Any]:
     """Terbaru dulu (``updated_at``, lalu ``id``). ``has_more`` memakai satu baris cadangan. ``channel`` menyaring ``origin_channel``.
 
-    Percakapan tanpa satu pesan pun disembunyikan (14b.B1e): data 1.9.x bisa memuat baris kosong; barisnya tidak dihapus."""
+    Percakapan tanpa satu pesan pun disembunyikan (14b.B1e): data 1.9.x bisa memuat baris kosong; barisnya tidak dihapus.
+
+    ``include_pinned`` (sidebar): di halaman pertama daftar aktif, chat berbintang di luar ``limit`` ikut, ditandai ``beyond_recent``."""
     limit = _limit(limit)
     sql = "SELECT * FROM conversations WHERE archived = ? AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = conversations.id)"
     params: list[Any] = [1 if archived else 0]
@@ -64,10 +66,13 @@ def list_conversations(*, archived: bool = False, query: str = "", limit: int = 
     if query.strip():
         sql += " AND title LIKE ? ESCAPE '\\'"
         params.append(_like(query.strip()))
-    sql += " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?"
-    params += [limit + 1, max(0, int(offset))]
-    rows = db.rows(sql, params)
-    return {"conversations": _with_waiting_kind(rows[:limit]), "has_more": len(rows) > limit}
+    order = " ORDER BY updated_at DESC, id DESC"
+    rows = db.rows(sql + order + " LIMIT ? OFFSET ?", [*params, limit + 1, max(0, int(offset))])
+    page = rows[:limit]
+    if include_pinned and not archived and not offset and len(rows) > limit:
+        shown = {row["id"] for row in page}
+        page += [{**row, "beyond_recent": True} for row in db.rows(sql + " AND pinned = 1" + order, params) if row["id"] not in shown]
+    return {"conversations": _with_waiting_kind(page), "has_more": len(rows) > limit}
 
 
 def latest_conversation() -> Optional[dict[str, Any]]:
