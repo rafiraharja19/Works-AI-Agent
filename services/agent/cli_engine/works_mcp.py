@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import contextvars
+import dataclasses
 import hmac
 import json
 import logging
@@ -24,12 +25,17 @@ import uvicorn
 
 import approval_card
 import approval_policy
+import browser_control
+import mcp_manager
 import run_context
+import skills_store
 import tool_registry
 import tools_local
 import tools_memory
+from agent_context import lookup
 from cli_engine import live_cards
 from mcp_serve import Gate, _QuietServer
+from providers.tools import Tool
 from secret_redaction import redact_secrets
 
 logger = logging.getLogger(__name__)
@@ -42,6 +48,10 @@ _REFUSALS = {
     "approval_timeout": "The approval card expired, so the action was not run.",
     "tool_failed": "The tool failed.",
 }
+_NO_CARD = tool_registry.READ_ONLY | {"find", "find_skill"}
+# Teks ``find`` milik chat menyebut panduan (``open``), yang tidak ada di mesin CLI.
+_FIND = dataclasses.replace(lookup.FIND_DECLARATION, description="Search Works tools, MCP tools and skills by a few keywords (English or Indonesian). Returns names only; it does not run or load anything.")
+_FIND_HINT = "Skills: use_skill(name). Tools: call by name if listed, otherwise use_tool(name, arguments); wrong arguments return the tool's schema."
 
 
 @dataclass(eq=False)
@@ -99,8 +109,11 @@ class Grant:
         return None if task.cancelled() else task.result()
 
 
-def declarations() -> list:
-    """Tool yang ditawarkan ke percakapan ini, disaring seperti chat. Dipanggil di dalam konteks giliran."""
+def _offer() -> tuple[list, dict]:
+    """``(yang didaftarkan, tujuan use_tool: nama -> deklarasi)``, disaring seperti chat. Dipanggil di dalam konteks giliran.
+
+    Tool MCP pihak ketiga tidak didaftarkan satu per satu: hanya lewat ``find`` lalu ``use_tool``.
+    """
     import bot_policy
     import capabilities
     import plan_mode
@@ -113,7 +126,38 @@ def declarations() -> list:
     if policy is not None:
         offered = bot_policy.filter_tool_objects(offered, policy)
     selectable = tool_registry.names(tool_registry.SELECTABLE)
-    return list({decl.name: decl for tool in offered for decl in tool.function_declarations if decl.name in selectable}.values())
+    declared = {decl.name: decl for tool in offered for decl in tool.function_declarations}
+    targets = {name: decl for name, decl in declared.items() if name in selectable}
+    listed = list(targets.values())
+    servers = mcp_manager.manager.tool_names() - mcp_manager.META_TOOL_NAMES
+    third_party = {}
+    for name, decl in lookup.reachable(offered).items():  # disuntikkan main.py, jadi tidak menambah lingkaran impor
+        # Nama yang menabrak tool Works ambigu. Server browser punya jalur otomatis tanpa kartu, jadi tidak dibuka di sini.
+        if name in servers and name not in tool_registry.TOOLS and (mcp_manager.manager.classify(name) or {}).get("server") not in (None, browser_control.SERVER_ID):
+            third_party[name] = decl
+    skills = "use_skill" in targets
+    if skills and "find_skill" in declared:
+        listed.append(declared["find_skill"])
+    if skills or third_party:
+        listed.append(_FIND)
+    if third_party:
+        listed.append(lookup.USE_DECLARATION)
+    return listed, {**targets, **third_party}
+
+
+def declarations() -> list:
+    """Tool yang didaftarkan untuk percakapan ini. Dipanggil di dalam konteks giliran."""
+    return _offer()[0]
+
+
+def _callable_skills_only(name: str, response: Any) -> Any:
+    """Skill yang masih menunggu sambungan connector tidak bisa dipakai mesin CLI (tidak ada ``request_connection``)."""
+    key = "results" if name == "find" else "skills"
+    if not isinstance(response, dict) or key not in response:
+        return response
+    waiting = {row["name"] for row in skills_store.model_visible_skills() if row.get("needs_connect")}
+    kept = [row for row in response[key] if row["name"] not in waiting or row.get("kind", "skill") != "skill"]
+    return {**response, key: kept, **({"hint": _FIND_HINT} if name == "find" else {})}
 
 
 def _redact(value: Any) -> Any:
@@ -166,14 +210,23 @@ async def _card(grant: Grant, approval: dict) -> tuple[bool, Any]:
 
 
 async def _execute(grant: Grant, dispatch: Callable, name: str, args: dict) -> tuple[bool, Any]:
-    if name not in {decl.name for decl in await asyncio.to_thread(declarations)}:
+    listed, targets = await asyncio.to_thread(_offer)
+    if name not in {decl.name for decl in listed}:
         return True, "tool_unavailable"
-    gate = contextlib.nullcontext() if name in tool_registry.READ_ONLY else tools_local.requiring_card(grant.taint)
+    offered = (Tool(function_declarations=list(targets.values())),)
+    run_context.set_current(dataclasses.replace(run_context.current(), offered=offered))  # hanya di salinan konteks panggilan ini
+    if name == "use_tool":  # diurai sebelum SEMUA pemeriksaan: sesudah ini hanya nama dan argumen tool tujuan yang ada
+        name, args, refusal = await asyncio.to_thread(lookup.resolve, args, offered)
+        if refusal is not None:
+            return True, refusal
+    gate = contextlib.nullcontext() if name in _NO_CARD else tools_local.requiring_card(grant.taint)
     with gate:  # ``to_thread`` menyalin konteks, jadi gerbang di thread ikut melihatnya
         response, _staged = await asyncio.to_thread(dispatch, name, args)
     failed = False
     if isinstance(response, dict) and "__approval__" in response:  # juga baca yang berkartu: berkas rahasia, di luar folder, hook "ask"
         failed, response = await _card(grant, response["__approval__"])
+    if name in ("find", "find_skill"):
+        response = await asyncio.to_thread(_callable_skills_only, name, response)
     if isinstance(response, dict):
         response = {key: value for key, value in response.items() if key not in ("__images__", "__artifact__")}
     return failed, response

@@ -167,9 +167,9 @@ class MatrixTests(Case):
         self.assertEqual([e for e in registry.build(self.offered(lean=False)) if e.kind == "guide"], [])
 
     def test_cli_engine(self):
-        declarations = works_mcp._declarations()
+        declarations = works_mcp.declarations()
         entries = self.check([Tool(function_declarations=declarations)], mcp=set(), skills={"alpha", "beta"})
-        self.assertLessEqual({e.name for e in entries if e.kind == "tool"}, tool_registry.names(tool_registry.SELECTABLE))
+        self.assertLessEqual({e.name for e in entries if e.kind == "tool"}, tool_registry.names(tool_registry.SELECTABLE) | set(tool_registry.CLI_CATALOG))
 
     def test_subagent(self):
         subagent_store.ensure_defaults()

@@ -249,7 +249,7 @@ class CallTests(Case):
         async with self.running(self.a) as (url, token), client(url, token) as mcp:
             listed = {tool.name for tool in (await mcp.list_tools()).tools}
             self.assertLessEqual({"read_file", "list_dir", "search_files", "calculate", "web_search", "run_shell"}, listed)
-            self.assertLessEqual(listed, tool_registry.names(tool_registry.SELECTABLE))
+            self.assertLessEqual(listed, tool_registry.names(tool_registry.SELECTABLE) | set(tool_registry.CLI_CATALOG))
             failed, result = await call(mcp, "read_file", {"path": str(self.work / "a.txt")})
             self.assertFalse(failed, result)
             self.assertIn("halo", json.dumps(result))
@@ -438,6 +438,9 @@ class CardCase(PipelineCase):
         try:
             async with asyncio.timeout(20):
                 while len(self.engine.specs) == before or not sessions._entries[self.cid].grant.dispatch:
+                    await asyncio.sleep(0.05)
+                # Baris pertama mesin ("stall") menandai giliran tercemar; tanpa menunggunya, tool bisa mendahului tanda itu.
+                while not sessions._entries[self.cid].grant.context.run(run_context.tainted_by):
                     await asyncio.sleep(0.05)
             spec = self.engine.specs[-1]
             async with client(spec.mcp_endpoint, spec.mcp_token) as mcp:

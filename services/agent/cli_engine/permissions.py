@@ -67,8 +67,8 @@ ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn
 LOCAL_TOOLS = frozenset({"Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
 
 
-# Nama persis, bukan awalan: server ``works`` hanya melayani ``SELECTABLE``, dan CLI dijalankan dengan ``strict_mcp_config``.
-WORKS_TOOLS = frozenset(f"mcp__works__{name}" for name in tool_registry.names(tool_registry.SELECTABLE))
+# Nama persis, bukan awalan: server ``works`` hanya melayani ``SELECTABLE`` dan ``CLI_CATALOG``, dan CLI dijalankan dengan ``strict_mcp_config``.
+WORKS_TOOLS = frozenset(f"mcp__works__{name}" for name in (*tool_registry.names(tool_registry.SELECTABLE), *tool_registry.CLI_CATALOG))
 
 
 class StopTurn(Exception):
