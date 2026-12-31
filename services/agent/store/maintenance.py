@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 from store import db
@@ -53,6 +55,20 @@ def _strip_secrets(target: Path) -> None:
         conn.close()
 
 
+def linked(path: Path | str) -> bool:
+    """Symlink atau junction Windows (``is_symlink`` saja tidak mengenali junction)."""
+    return os.path.islink(path) or os.path.isjunction(path)
+
+
+def walk(folder: Path) -> Iterator[tuple[Path, list[str], list[str]]]:
+    """``os.walk`` yang tidak pernah melewati tautan, termasuk bila ``folder`` sendiri tautan; tautan juga tidak didaftar."""
+    if linked(folder):
+        return
+    for current, dirs, names in os.walk(folder):
+        dirs[:] = [name for name in dirs if not linked(os.path.join(current, name))]
+        yield Path(current), dirs, [name for name in names if not linked(os.path.join(current, name))]
+
+
 def sweep_orphan_blobs(now: float | None = None, grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
     """Hapus blob di ``files/`` yang tidak lagi dirujuk database. Mengembalikan jumlah file terhapus; tidak pernah melempar.
 
@@ -69,7 +85,7 @@ def sweep_orphan_blobs(now: float | None = None, grace_seconds: float = ORPHAN_G
             if path.relative_to(root).as_posix() not in live_uploads:
                 removed += _remove_if_old(path, cutoff)
         ai_root = root / AI_GENERATED
-        if ai_root.is_dir():
+        if ai_root.is_dir() and not linked(ai_root):
             for folder in ai_root.iterdir():
                 if folder.is_dir() and folder.name != INCOGNITO and folder.name not in live_conversations:
                     for path in _blobs(folder):
@@ -82,7 +98,7 @@ def sweep_orphan_blobs(now: float | None = None, grace_seconds: float = ORPHAN_G
 
 
 def _blobs(folder: Path) -> list[Path]:
-    return [path for path in folder.rglob("*") if path.is_file()] if folder.is_dir() else []
+    return [path for current, _, names in walk(folder) for name in names if (path := current / name).is_file()]
 
 
 def _remove_if_old(path: Path, cutoff: float) -> int:
@@ -96,9 +112,7 @@ def _remove_if_old(path: Path, cutoff: float) -> int:
 
 
 def _prune_empty_dirs(folder: Path) -> None:
-    if not folder.is_dir():
-        return
-    for path in sorted((p for p in folder.rglob("*") if p.is_dir() and p.name != INCOGNITO), reverse=True):
+    for path in sorted((current / name for current, dirs, _ in walk(folder) for name in dirs if name != INCOGNITO), reverse=True):
         try:
             path.rmdir()  # hanya berhasil bila kosong
         except OSError:
