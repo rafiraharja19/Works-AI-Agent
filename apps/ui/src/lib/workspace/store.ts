@@ -277,7 +277,15 @@ export function closeWorkspaceTab(
   tabId: string,
   options?: CloseTabOptions,
 ): WorkspaceLayoutModel {
-  return commitClose(() => closeTab(getWorkspaceLayout(), groupId, tabId, options));
+  return commitClose(() => {
+    const current = getWorkspaceLayout();
+    const next = closeTab(current, groupId, tabId, options);
+    if (next === current || next.groups[groupId]?.tabs.length) return next;
+    // Panel kosong ikut ditutup; `closeGroup` membiarkan panel terakhir.
+    const collapsed = closeGroup(next, groupId);
+    if (collapsed === next || current.activeGroupId === groupId) return collapsed;
+    return { ...collapsed, activeGroupId: current.activeGroupId };
+  });
 }
 
 /** `closed` jalan sesudah tab benar-benar tertutup, juga bila sempat ditahan penjaga. */
@@ -427,6 +435,31 @@ export function applyWorkspacePreset(preset: WorkspaceBuiltInPreset): WorkspaceL
 
 export function resetWorkspaceProportions(): WorkspaceLayoutModel {
   return commitModel(resetProportions(getWorkspaceLayout()));
+}
+
+/** Judul tab Bot disimpan saat tab dibuka: ganti yang masih otomatis, di Team yang termuat dan Team Bot itu. */
+export function renameBotWorkspaceTabs(botId: string, from: string, to: string, teamId?: string): void {
+  ensureInitialized();
+  if (teamId) ensureTeamLoaded(teamId);
+  const titles = new Map([from, `${from} chat`, `${from} settings`].map((title) => [title, to + title.slice(from.length)]));
+  for (const [id, model] of [...layoutsByTeam]) {
+    let changed = false;
+    const groups = Object.fromEntries(
+      Object.entries(model.groups).map(([groupId, group]) => [
+        groupId,
+        {
+          ...group,
+          tabs: group.tabs.map((tab) => {
+            const title = tab.botId === botId ? titles.get(tab.title) : undefined;
+            if (!title) return tab;
+            changed = true;
+            return { ...tab, title };
+          }),
+        },
+      ]),
+    );
+    if (changed) commitModel({ ...model, groups }, true, id);
+  }
 }
 
 export function updateWorkspaceTabMeta(

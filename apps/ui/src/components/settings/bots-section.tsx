@@ -27,6 +27,7 @@ import {
   type PolicyField,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
+import { renameBotWorkspaceTabs } from "@/lib/workspace";
 
 type Props = {
   botId: string;
@@ -74,6 +75,17 @@ function BotSettings({
   const teamName = teamDisplayName(team);
   const others = teams.filter((item) => item.id !== team.id).map((item) => ({ value: item.id, label: teamDisplayName(item) }));
 
+  async function rename(next: string) {
+    const name = next.trim();
+    if (!name) {
+      fail("name", "Name cannot be empty.");
+      return false;
+    }
+    const saved = await patch("name", { name });
+    if (saved) renameBotWorkspaceTabs(bot.id, bot.name, name, team.id);
+    return saved;
+  }
+
   async function archive() {
     const ok = await confirmAction("The bot is hidden from its team. Chat history stays.", { title: `Archive ${bot.name}?`, confirmLabel: "Archive bot", destructive: true });
     if (ok && (await save("archive", () => botTeamsApi.archiveBot(bot.id)))) onArchived();
@@ -114,6 +126,10 @@ function BotSettings({
           </Button>
         </Row>
         <SaveError message={errors.photo} />
+        <Row label="Name" htmlFor="bot-name">
+          <DraftText id="bot-name" className="w-60 max-sm:w-40" value={bot.name} maxLength={80} onCommit={rename} />
+        </Row>
+        <SaveError message={errors.name} />
         {bot.is_boss ? (
           <Row label="Team" description="The Boss stays with its team." />
         ) : (
