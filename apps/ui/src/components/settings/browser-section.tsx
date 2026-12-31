@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BrandLogo } from "@/components/provider-logo";
+import { CannotOpen, useUnreadable } from "@/components/secret-key-warning";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, KeyRound } from "lucide-react";
@@ -263,7 +264,8 @@ function VaultCard() {
   const [domain, setDomain] = useState("");
   const [value, setValue] = useState("");
   const list = useListSearch(query.data ?? [], (entry) => `${entry.name} ${entry.domain}`, "vault");
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["vault"] });
+  const unreadable = useUnreadable();
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["vault"] }), queryClient.invalidateQueries({ queryKey: ["secrets"] })]);
 
   async function save() {
     const saved = await run(() => vaultApi.put(name.trim(), domain.trim(), value), "Saved to the vault");
@@ -283,7 +285,7 @@ function VaultCard() {
         {list.empty ? NO_RESULTS : null}
         {query.data && query.data.length > 0 ? (
           list.shown.map((entry) => (
-            <Row key={entry.name} label={entry.name} description={entry.domain}>
+            <Row key={entry.name} label={entry.name} description={unreadable.vault.has(entry.name) ? <>{entry.domain} · <CannotOpen /></> : entry.domain}>
               <Button
                 size={24}
                 variant="secondary"

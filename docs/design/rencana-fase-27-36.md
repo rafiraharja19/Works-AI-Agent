@@ -23,6 +23,7 @@ Path backend tanpa awalan berada di `services/agent/`; path UI tanpa awalan bera
 | KP-4 | Side chat tetap bisa dilepas ke jendela OS lewat ContextMenu tab ("Pop out to window"); `apps/desktop/src/side-chat-window.mjs` dipertahankan. |
 | KP-5 | Lebar `AppSidebar` bawaan **245 px**, rentang tarik **190–360 px**; Bots dan Recents terbuka bawaan. *Diubah pemilik 2026-12-09 (semula 280 px, 200–440 px) mengikuti mockup Obsidian `mockup-works-unified.html` (baris 68-73, 242-244, 1125-1134).* |
 | KP-6 | Bot memakai **3 lapis**: Bot (profil + kebijakan) → `dispatch_bot` (sesi worktree, memperluas Fase 39) → subagent. `nestedWorkerMaxDepth=1`. Kebijakan Bot `inherit_global=0`: Bot hanya memakai tool, skill, dan MCP yang di-whitelist. |
+| KP-6a *(disetujui pemilik 2026-12-31)* | **Pengganti sebagian KP-6**, mengikuti perintah pemilik 2026-12-31 (tiru Orca saat Boss mendelegasikan): `dispatch_bot` membuka **chat tugas** di Bot penerima, bukan sesi worktree. Sesi worktree tetap ada untuk perubahan kode di repo, dimulai dari chat tugas lewat `start_session`. Tiga lapis, `nestedWorkerMaxDepth=1`, dan `inherit_global=0` tetap. Rincian: [rencana-tab-per-bot.md](rencana-tab-per-bot.md) bagian 6. |
 | KP-7 | Kartu Editor & Diff masuk `Settings > Appearance` (I2). |
 | KP-8 | `mockup-works-unified.html` menjadi acuan visual utama; `mockup-bot-works-v5.html` basi untuk tata letak (masih memakai drawer 290 px). |
 

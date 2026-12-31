@@ -1,0 +1,111 @@
+{
+  "checks": {
+    "api: broken secrets, Works can still answer": {
+      "ok": true,
+      "detail": {
+        "state": "missing",
+        "can_answer": true,
+        "unreadable": [
+          "groq_api_key",
+          "tavily_api_key",
+          "telegram_bot_token"
+        ]
+      }
+    },
+    "api: no secret values": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: models page shows marks": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: models has two marks and no card": {
+      "ok": true,
+      "detail": {
+        "marks": 2,
+        "cards": []
+      }
+    },
+    "dark: remote shows Telegram mark": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: remote has one mark and no card": {
+      "ok": true,
+      "detail": []
+    },
+    "dark: chat has no banner while Works can answer": {
+      "ok": true,
+      "detail": []
+    },
+    "light: models page shows marks": {
+      "ok": true,
+      "detail": null
+    },
+    "light: models has two marks and no card": {
+      "ok": true,
+      "detail": {
+        "marks": 2,
+        "cards": []
+      }
+    },
+    "light: remote shows Telegram mark": {
+      "ok": true,
+      "detail": null
+    },
+    "light: remote has one mark and no card": {
+      "ok": true,
+      "detail": []
+    },
+    "light: chat has no banner while Works can answer": {
+      "ok": true,
+      "detail": []
+    },
+    "themes differ": {
+      "ok": true,
+      "detail": {
+        "dark": "rgb(10, 10, 10)",
+        "light": "rgb(255, 255, 255)"
+      }
+    },
+    "720x800 models: no horizontal scroll": {
+      "ok": true,
+      "detail": []
+    },
+    "720x800 remote: no horizontal scroll": {
+      "ok": true,
+      "detail": []
+    },
+    "720x600 models: no horizontal scroll": {
+      "ok": true,
+      "detail": []
+    },
+    "720x600 remote: no horizontal scroll": {
+      "ok": true,
+      "detail": []
+    },
+    "provider page marks the key row": {
+      "ok": true,
+      "detail": null
+    },
+    "dark: one secret banner, no setup banner": {
+      "ok": true,
+      "detail": [
+        "The encryption key for your saved secrets is missing. Review"
+      ]
+    },
+    "light: one secret banner, no setup banner": {
+      "ok": true,
+      "detail": [
+        "The encryption key for your saved secrets is missing. Review"
+      ]
+    },
+    "Review opens Models & keys": {
+      "ok": true,
+      "detail": "#/settings?section=models"
+    }
+  },
+  "consoleErrors": [],
+  "masterKeyState": "missing"
+}

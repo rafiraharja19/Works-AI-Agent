@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/provider-logo";
+import { CannotOpenRow, useUnreadable } from "@/components/secret-key-warning";
 import { GoogleDriveIcon } from "@/components/files/google-drive-icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -94,8 +95,10 @@ export function GoogleSection() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["google-settings"] }),
       queryClient.invalidateQueries({ queryKey: ["email"] }),
+      queryClient.invalidateQueries({ queryKey: ["secrets"] }),
     ]);
 
+  const unreadable = useUnreadable();
   const data = query.data;
   const clientSet = Boolean(data?.oauth_client.configured);
   const driveSet = Boolean(data?.drive.configured);
@@ -177,6 +180,7 @@ export function GoogleSection() {
     <div className="flex flex-col gap-3">
       <PaneCard title="Google sign-in" icon={<BrandLogo name="google" />}>
         <PaneQuery query={query}>
+          <CannotOpenRow label="Saved OAuth client" show={unreadable.secrets.has("gmail_oauth_client_id") || unreadable.secrets.has("gmail_oauth_client_secret")} />
           {data ? (
             clientSet ? (
               <>
@@ -291,6 +295,8 @@ export function GoogleSection() {
           drive.file).
         </PaneNote>
         <PaneQuery query={query}>
+          <CannotOpenRow label="Saved Google Drive sign-in" show={unreadable.secrets.has("drive_refresh_token") && !driveConnected} />
+          <CannotOpenRow label="Saved Picker API key" show={unreadable.secrets.has("google_picker_api_key")} />
           {data ? (
             !driveSet ? (
               <form onSubmit={saveInitialDrive}>
