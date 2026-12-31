@@ -340,7 +340,7 @@ Model yang tidak memenuhi syarat tetap memakai `classic` sampai diperbaiki. Peng
 
 | Irisan | Perubahan |
 |---|---|
-| 37.4b | 31e.4 dan 31e.12 sudah merge. `cli_engine/instructions.py` diganti `agent_context/delivery.py`; isinya dari `rules/`. Catatan penerimaan per sesi tetap berlaku. **Daftar tool Works MCP untuk mesin CLI (dulu 31e.8) juga di sini**, tersaring per sesi, dengan `use_tool` mengikuti §5 butir 6. Alasan (keputusan pemilik 2026-12-30): Works MCP hanya menawarkan 13 tool (sekitar 3.000 token), 11 di antaranya inti, jadi tidak menghemat; manfaatnya akses ke skill, panduan, dan tool MCP, dan itu menambah izin |
+| 37.4b | 31e.4 dan 31e.12 sudah merge. `cli_engine/instructions.py` diganti `agent_context/delivery.py`; isinya dari `rules/`. Catatan penerimaan per sesi dipegang Claude Code sendiri (2026-12-31: blok dikirim setiap sesi dimulai, tanpa catatan Works). **Daftar tool Works MCP untuk mesin CLI (dulu 31e.8) juga di sini**, tersaring per sesi, dengan `use_tool` mengikuti §5 butir 6. Alasan (keputusan pemilik 2026-12-30): Works MCP hanya menawarkan 13 tool (sekitar 3.000 token), 11 di antaranya inti, jadi tidak menghemat; manfaatnya akses ke skill, panduan, dan tool MCP, dan itu menambah izin |
 | 37.4c, 37.6a | Memakai `delivery.py` yang sama |
 | 37.11i | Aturan subagen dari `roles/subagent.md` |
 | 35.7d | Tujuan `memory_save` tidak berubah; operasi, sematan, dan batas mengikuti 31e.9b dan 31e.9c. Tidak dikerjakan bersamaan dengan 31e.9b |
