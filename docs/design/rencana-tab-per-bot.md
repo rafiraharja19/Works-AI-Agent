@@ -90,7 +90,7 @@ Chat Bot yang dulu dibuka lewat Recents tidak punya `botId`, jadi tetap di susun
 
 ## 4. Irisan
 
-Urutan wajib: **38.9 → 38.13a → 38.13b → 38.13c**, lalu 38.13d setelah 38.12a2. Jangan jalankan 38.13b bersamaan dengan 38.12a2 atau 38.12c (berkas sama: `team-list.tsx`, `sidebar-recents.tsx`). Bila PR #1282 (Starred di sidebar) masuk lebih dulu, 38.13b berangkat dari main terbaru. Mockup PR #1281 (ubah Bot dari chat, panel kanan) tidak bertabrakan: panel apa pun yang dibuka dari chat Bot masuk ke susunan Bot itu.
+Urutan wajib: **38.9 → 38.13a → 38.13b → 38.13c**, lalu 38.13d setelah 38.12a2. Jangan jalankan 38.13b bersamaan dengan 38.12a2 atau 38.12c (berkas sama: `team-list.tsx`, `sidebar-recents.tsx`). PR #1282 (Starred di sidebar) sudah merge, jadi 38.13b berangkat dari main terbaru. Mockup PR #1281 (ubah Bot dari chat, panel kanan) tidak bertabrakan: panel apa pun yang dibuka dari chat Bot masuk ke susunan Bot itu.
 
 Semua irisan: tes ditulis lebih dulu dan gagal sebelum perbaikan; `npm run typecheck -w @works/ui`, `npm run lint -w @works/ui`, Vitest berkas terdampak (`--maxWorkers=2`), dan uji Electron nyata terang + gelap dengan screenshot untuk yang mengubah tampilan.
 
