@@ -35,6 +35,8 @@ import {
 import {
   DEFAULT_TEAM_ID,
   WORKSPACE_LAYOUT_STORAGE_KEY,
+  botLayoutKey,
+  isBotLayoutKey,
   loadActiveTeamId,
   loadWorkspaceLayout,
   normalizeTeamId,
@@ -67,6 +69,8 @@ let initialized = false;
 let activeTeamId: string = DEFAULT_TEAM_ID;
 const layoutsByTeam = new Map<string, WorkspaceLayoutModel>();
 const savedTeams = new Set<string>();
+/** Daftar percakapan lengkap dari pembersihan terakhir, untuk susunan Bot yang baru dimuat sesudahnya. */
+let knownConversationIds: ExistingWorkspaceTargets["conversationIds"];
 
 function detectSavedLayout(teamId: string): boolean {
   try {
@@ -86,7 +90,8 @@ function ensureTeamLoaded(teamId: string): WorkspaceLayoutModel {
   if (existing) return existing;
   if (detectSavedLayout(id)) savedTeams.add(id);
   else savedTeams.delete(id);
-  const loaded = loadWorkspaceLayout(undefined, id);
+  let loaded = loadWorkspaceLayout(undefined, id);
+  if (isBotLayoutKey(id)) loaded = pruneMissingTargets(loaded, { conversationIds: knownConversationIds });
   layoutsByTeam.set(id, loaded);
   return loaded;
 }
@@ -133,7 +138,8 @@ export function switchTeam(teamId: string): WorkspaceLayoutModel {
   const nextModel = ensureTeamLoaded(nextTeamId);
   if (nextTeamId === activeTeamId) return nextModel;
   activeTeamId = nextTeamId;
-  saveActiveTeamId(nextTeamId);
+  // Kunci Bot tidak ditulis: versi 1.13.2 membaca nilai ini sebagai id Team.
+  if (!isBotLayoutKey(nextTeamId)) saveActiveTeamId(nextTeamId);
   notifyListeners();
   return nextModel;
 }
@@ -192,12 +198,22 @@ export function reloadWorkspaceLayoutFromStorage(): WorkspaceLayoutModel {
   activeTeamId = loadActiveTeamId();
   layoutsByTeam.clear();
   savedTeams.clear();
+  knownConversationIds = undefined;
   const loaded = ensureTeamLoaded(activeTeamId);
   notifyListeners();
   return loaded;
 }
 
 export function pruneWorkspaceMissingTargets(existing: ExistingWorkspaceTargets): WorkspaceLayoutModel {
+  ensureInitialized();
+  // Hanya percakapan: id side chat dikumpulkan dari susunan yang tampil saja, jadi tidak berlaku di susunan lain.
+  const { conversationIds } = existing;
+  if (conversationIds) {
+    knownConversationIds = conversationIds;
+    for (const [key, model] of [...layoutsByTeam]) {
+      if (isBotLayoutKey(key)) commitModel(pruneMissingTargets(model, { conversationIds }), true, key);
+    }
+  }
   return commitModel(pruneMissingTargets(getWorkspaceLayout(), existing));
 }
 
@@ -207,6 +223,7 @@ export function resetWorkspaceStore(model?: WorkspaceLayoutModel): WorkspaceLayo
     activeTeamId = DEFAULT_TEAM_ID;
     layoutsByTeam.clear();
     savedTeams.clear();
+    knownConversationIds = undefined;
     layoutsByTeam.set(activeTeamId, model);
     saveWorkspaceLayout(model, undefined, activeTeamId);
     notifyListeners();
@@ -249,6 +266,27 @@ export function openNewChatWorkspaceTab(
 
 export function activateWorkspaceTab(groupId: string, tabId: string): WorkspaceLayoutModel {
   return commitModel(activateTab(getWorkspaceLayout(), groupId, tabId));
+}
+
+/**
+ * Menampilkan susunan pemilik tab lalu mengaktifkannya. `fallbackKey` didahulukan (id bawaan `tab-1`
+ * ada di banyak susunan) dan tetap ditampilkan bila tab tidak ditemukan.
+ */
+export function focusTab(tabId: string, fallbackKey: string): boolean {
+  ensureInitialized();
+  const owns = (model: WorkspaceLayoutModel) => Boolean(findGroupIdForTab(model, tabId));
+  const owner = owns(ensureTeamLoaded(fallbackKey)) ? undefined : [...layoutsByTeam].find(([, model]) => owns(model));
+  const model = switchTeam(owner?.[0] ?? fallbackKey);
+  const groupId = findGroupIdForTab(model, tabId);
+  if (groupId) activateWorkspaceTab(groupId, tabId);
+  return Boolean(groupId);
+}
+
+/** Susunan Bot yang termuat atau tersimpan; `undefined` bila Bot itu belum punya susunan. */
+export function getSavedBotLayout(botId: string): WorkspaceLayoutModel | undefined {
+  ensureInitialized();
+  const key = botLayoutKey(botId);
+  return layoutsByTeam.has(key) || detectSavedLayout(key) ? ensureTeamLoaded(key) : undefined;
 }
 
 /** `true` = penutupan ditahan (mis. suntingan belum disimpan); panggil `proceed` untuk mengulanginya. */
@@ -437,10 +475,11 @@ export function resetWorkspaceProportions(): WorkspaceLayoutModel {
   return commitModel(resetProportions(getWorkspaceLayout()));
 }
 
-/** Judul tab Bot disimpan saat tab dibuka: ganti yang masih otomatis, di Team yang termuat dan Team Bot itu. */
+/** Judul tab Bot disimpan saat tab dibuka: ganti yang masih otomatis, di susunan yang termuat, Team Bot itu, dan susunan Bot itu. */
 export function renameBotWorkspaceTabs(botId: string, from: string, to: string, teamId?: string): void {
   ensureInitialized();
   if (teamId) ensureTeamLoaded(teamId);
+  getSavedBotLayout(botId);
   const titles = new Map([from, `${from} chat`, `${from} settings`].map((title) => [title, to + title.slice(from.length)]));
   for (const [id, model] of [...layoutsByTeam]) {
     let changed = false;
