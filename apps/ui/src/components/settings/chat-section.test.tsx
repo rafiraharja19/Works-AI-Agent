@@ -21,9 +21,15 @@ type Pref = { key: string; label: string; value: string; version: number; update
 function setup(initial: "collapsed" | "expanded", pref?: Pref, enabled = true) {
   let current = pref;
   let view = initial;
+  let suggest = false;
   const calls = stubBackend({
-    "GET /api/ui-settings": () => ({ tool_activity_view: view }),
-    "PUT /api/ui-settings": (init?: RequestInit) => ((view = JSON.parse(String(init?.body)).tool_activity_view), { tool_activity_view: view }),
+    "GET /api/ui-settings": () => ({ tool_activity_view: view, suggest_next_message: suggest }),
+    "PUT /api/ui-settings": (init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      view = body.tool_activity_view ?? view;
+      suggest = body.suggest_next_message ?? suggest;
+      return { tool_activity_view: view, suggest_next_message: suggest };
+    },
     "GET /api/memory/preferences": () => ({ enabled, preferences: current ? [current] : [], allowed_keys: [] }),
     "PUT /api/memory/preferences/response_length": (init?: RequestInit) => {
       const value = JSON.parse(String(init?.body)).value;
@@ -36,13 +42,14 @@ function setup(initial: "collapsed" | "expanded", pref?: Pref, enabled = true) {
 }
 
 describe("ChatSection (L3.4)", () => {
-  it("Suggest next message menyala secara bawaan dan bisa dimatikan (38.2r)", async () => {
+  it("Suggest next message mati secara bawaan; dinyalakan lalu tersimpan (38.2r, SP-1)", async () => {
     const calls = setup("collapsed");
     const toggle = await screen.findByRole("switch", { name: "Suggest next message" });
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
-    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ suggest_next_message: false }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ suggest_next_message: true }));
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
     expect(screen.getByRole("link", { name: "Change model" })).toBeTruthy();
   });
 

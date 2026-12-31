@@ -55,7 +55,7 @@ export function ChatSection() {
     if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { tool_activity_view: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
   };
   const uiSettings = useQuery({ queryKey: ["ui-settings"], queryFn: () => apiJson<{ suggest_next_message?: boolean }>("/api/ui-settings"), staleTime: 60_000 });
-  const suggest = uiSettings.data?.suggest_next_message !== false;
+  const suggest = uiSettings.data?.suggest_next_message === true;
   const saveSuggest = async (next: boolean) => {
     if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { suggest_next_message: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
   };

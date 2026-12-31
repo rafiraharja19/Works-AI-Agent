@@ -242,6 +242,20 @@ describe("saran pesan di composer (38.2r)", () => {
     expect(ghost(container)).toBeNull();
   });
 
+  it("setelan gagal terbaca (web remote): tetap meminta, jawaban null tidak menampilkan apa pun", async () => {
+    const calls = backend(["s18"], {
+      "GET /api/ui-settings": () => new Response("{}", { status: 403 }),
+      "POST /api/conversations/s18/next-prompt": { suggestion: null },
+    });
+    await finishTurn("s18");
+    const { container } = renderWithApp(composer("s18"));
+    await screen.findByRole("textbox");
+    await waitFor(() => expect(asked(calls)).toHaveLength(1));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(ghost(container)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use suggestion" })).toBeNull();
+  });
+
   it("chat tidak terlihat: permintaan menunggu sampai dokumen terlihat", async () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
     const calls = backend(["s11"]);
