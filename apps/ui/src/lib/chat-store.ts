@@ -2753,6 +2753,7 @@ export async function sendChatMessage(options: {
         createdAt: Date.now(),
         fileNames: attachmentNames.length > 0 ? attachmentNames : undefined,
         attachments: messageAttachments.length > 0 ? messageAttachments : undefined,
+        skills: options.skills?.length ? options.skills : undefined,
       },
       {
         id: botMessageId,
@@ -3133,7 +3134,7 @@ async function resendTreeMessage(options: {
       messages: [
         ...prefix,
         ...(options.edit
-          ? [{ ...user, id: userMessageId, text, createdAt: Date.now(), createdAtIso: undefined }]
+          ? [{ ...user, id: userMessageId, text, skills: undefined, createdAt: Date.now(), createdAtIso: undefined }]
           : []),
         {
           id: botMessageId,
