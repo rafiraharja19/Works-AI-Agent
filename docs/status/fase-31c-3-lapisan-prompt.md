@@ -1,10 +1,8 @@
 # Fase 31c.3: lapisan prompt
-- Status: menunggu CI dan persetujuan merge (PR #1102)
+- Status: merge (PR #1102)
 - Diperbarui: sesi penutup, claude-sonnet-5-6 effort medium
 - Branch / worktree: fase-31c-3-lapisan-prompt di D:\Works-AI-Agent\fase-31c-3-lapisan-prompt
 - Langkah terakhir selesai: merge origin/main, 480 tes fokus OK, PR #1102
-- Langkah berikutnya: `ci-ok` hijau, lalu pemilik memutuskan merge
-- Menunggu: CI
 - Rencana disetujui: docs/design/adr-31c-konteks-prompt.md bagian 2.3
 - Bahan: services/agent/test_prompt_layers.py
 - Aturan khusus alur: backend saja, tanpa UI; jangan merge; jangan force push

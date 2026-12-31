@@ -1,9 +1,8 @@
 # 🔒 Fix: celah ejaan alamat pada jalur terlarang
-- Status: menunggu review PR
+- Status: merge (PR #1188)
 - Diperbarui: 2026-12-29 (sesi worker `task_54383d52403e`, Sonnet 5.6)
 - Branch / worktree: `fix-ejaan-alamat` di `D:\Works-AI-Agent\fase-34-19c-simpan`
 - Langkah terakhir selesai: perbaikan, simpanan jalur tetap, tes, tinjauan keamanan, merge `origin/main`.
-- Langkah berikutnya: PR hijau (`ci-ok`), lalu keputusan merge oleh pemilik/koordinator. Worker tidak merge.
 - Rencana disetujui: pemilik 2026-12-26, penutupan celah ejaan alamat
 - Bahan: `docs/security-model.md` bagian 28, `services/agent/test_path_spellings.py`
 - Aturan khusus alur: matriks izin tidak direkam ulang; jangan ubah `docs/PLAN.md`, `stream_response.py`, `resume_response.py`; PR bertanda 🔒; jangan merge.

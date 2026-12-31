@@ -1,10 +1,8 @@
 # Status 31e.12: peran serta format tugas dan laporan
-- Status: serah terima (batas 2 compact), perbaikan tinjauan belum dikerjakan. JANGAN merge PR #1185 dulu
+- Status: merge (PR #1185)
 - Diperbarui: 2026-12-26 13:55 WIB (sesi 549e0dd9, claude-sonnet-5-6)
 - Branch / worktree: fase-31e-12-format-tugas di D:\Works-AI-Agent\kartu-berkas-rahasia
 - Langkah terakhir selesai: implementasi, tes terfokus lokal (402 lulus), PR dibuka
-- Langkah berikutnya: worker baru mengerjakan "Sisa: tampilan laporan untuk pemilik" di bawah
-- Menunggu: main chat menugaskan worker baru
 - Rencana disetujui: docs/design/rencana-agent-context.md (§4.1, §4.7, baris 31e.12 §6)
 
 ## Catatan

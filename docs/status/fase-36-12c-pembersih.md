@@ -1,5 +1,7 @@
 # Status 36.12c bagian 1: pembersih penyimpanan
 
+- Status: merge (PR #1256)
+
 Branch `pembersih-penyimpanan`. Rencana: `docs/design/rencana-storage.md` §2-§5. Cakupan: backend pembersih saja. Belum: pemadatan basis data (bagian 2), UI (36.12d), pembersihan otomatis (36.12e). PR 🔒: merge hanya oleh pemilik.
 
 ## Yang dibuat

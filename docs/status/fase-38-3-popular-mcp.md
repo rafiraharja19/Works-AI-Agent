@@ -1,5 +1,7 @@
 # Fase 38.3: Popular MCPs
 
+- Status: merge (PR #1240)
+
 Branch `popular-mcp`. Baris 38.3 di `docs/design/rencana-fase-25-34.md`.
 
 ## Selesai

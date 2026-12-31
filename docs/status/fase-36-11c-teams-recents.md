@@ -1,11 +1,9 @@
 # 36.11c: pilihan Teams dan Recents, klik kanan, menyeret di sidebar
 
-- Status: kode dan verifikasi layar selesai; [PR #1156](https://github.com/rafiraharja19/Works-AI-Agent/pull/1156) dibuka, belum merge.
+- Status: merge (PR #1156)
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11c-teams-recents` / `D:\Works-AI-Agent\fase-36-11a-sidebar` (dipakai ulang)
 - Langkah terakhir selesai: implementasi SB-7, SB-8, SB-10, SB-11, titik awal Teams first/Compact, satu area gulir.
-- Langkah berikutnya: tinjauan dan merge PR.
-- Menunggu: `ci-ok` dan peninjau.
 - Rencana disetujui: ya, 2026-12-25 ([rencana-sidebar-kustom.md](../design/rencana-sidebar-kustom.md)).
 - Bahan: [mockup-sidebar-kustom.html](../design/mockup-sidebar-kustom.html); dasar [36.11b](fase-36-11b-settings-sidebar.md).
 

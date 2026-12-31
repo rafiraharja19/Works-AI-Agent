@@ -1,6 +1,6 @@
 # Mode jawaban dalam bubble (38.2x), tindak lanjut PR #1268
 
-- Status: enam butir selesai; menunggu ci-ok dan tinjauan koordinator
+- Status: merge (PR #1268)
 - Diperbarui: 2026-12-31 (Orca task_3be8a78d6446, dispatch ctx_6cc4ea39e2a1, Claude Sonnet 5.6)
 - Branch / worktree: `jawaban-bubble` di `D:/Works-AI-Agent/kartu-berkas-rahasia`
 - Rencana disetujui: baris 38.2x di [rencana-fase-25-34.md](../design/rencana-fase-25-34.md), [mockup-jawaban-bubble.html](../design/mockup-jawaban-bubble.html)

@@ -1,11 +1,9 @@
 # Navigasi baru Settings > Teams & bots (irisan N1)
 
-- Status: sesi 3 dari 3 selesai (celah N-9 editor daftar, skrip Electron, screenshot); PR menunggu `ci-ok` dan persetujuan pemilik
+- Status: merge (PR #1107)
 - Diperbarui: 2026-12-24 (claude-sonnet-5-6 effort medium)
 - Branch / worktree: `navigasi-teams-bots` di `D:\Works-AI-Agent\navigasi-teams-bots` (`origin/main` sudah di-merge sampai 9d202a07)
 - Langkah terakhir selesai: `apps/desktop/test/navigasi-teams-bots-interaksi.mjs` 37/37; screenshot di `docs/design/screenshots/navigasi-teams-bots/`.
-- Langkah berikutnya: pemilik memeriksa screenshot, lalu merge PR.
-- Menunggu: pemilik
 - Rencana disetujui: `docs/design/audit-navigasi-settings.md` (N1: baris 44, 54-56, 73), `docs/design/mockup-navigasi-teams-bots.html`, `docs/design/works-design.md` §9 (N-1 sampai N-9)
 - Aturan khusus alur: satu PR ke `main`, JANGAN merge; tidak mengubah backend, isi kartu halaman Bot, atau halaman Settings lain. Tombol segmen pemilih nilai (Answer style, Permission mode) tidak diubah di sini; itu irisan terpisah.
 

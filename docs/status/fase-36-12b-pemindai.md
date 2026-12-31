@@ -1,5 +1,7 @@
 # Status 36.12b: pemindai penyimpanan
 
+- Status: merge (PR #1252)
+
 Branch `pemindai-penyimpanan`. Rencana: `docs/design/rencana-storage.md` §1-§5. Cakupan: backend saja (tanpa pembersih 36.12c, tanpa UI 36.12d).
 
 ## Yang dibuat

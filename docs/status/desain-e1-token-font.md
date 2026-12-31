@@ -1,6 +1,6 @@
 # Desain baru, tahap E1: token warna dan font Geist
 
-- Status: sesi B terhenti pada batas 2 kali compact (2026-12-23). Komponen, dokumen, dan Electron "sesudah" selesai.
+- Status: merge (PR #1091)
   PR #1091 terbuka; `ci-ok` dipantau.
 - Branch: `desain-e1-token-font` · Worktree: `D:\Works-AI-Agent\desain-e1-token-font` · PR: #1091.
 - Sesi A: `983ea143` token, `f718ca69` font, `e0b42b78` desktop; skrip Electron dan screenshot "sebelum" `c0c3d9bb`.

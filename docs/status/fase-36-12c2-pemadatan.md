@@ -1,5 +1,7 @@
 # Status 36.12c2: pemadatan basis data
 
+- Status: merge (PR #1260)
+
 Branch `pemadatan-basis-data`. Rencana: `docs/design/rencana-storage.md` (ST-5). Cakupan: backend saja. Belum: UI (36.12d), jadwal otomatis. PR 🔒: merge hanya oleh pemilik.
 
 ## Yang dibuat

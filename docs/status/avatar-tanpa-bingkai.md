@@ -1,6 +1,7 @@
 # 35.6h — Empat puluh avatar bergerak
 
-Status: PR ke `main` dibuka dari `avatar-bergerak`; menunggu persetujuan gambar oleh pemilik. Jangan merge sebelum itu.
+- Status: 35.6g merge (PR #1228), 35.6h merge (PR #1255)
+
 Rencana: [rencana-avatar-tanpa-bingkai.md §8](../design/rencana-avatar-tanpa-bingkai.md).
 
 ## Hasil

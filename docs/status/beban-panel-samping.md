@@ -1,10 +1,9 @@
 # Panel samping memakai prosesor saat diam
 
-- Status: menunggu pemilik (PR #1264 ke `main`, jangan merge sendiri)
+- Status: merge (PR #1264)
 - Diperbarui: 2026-12-30 (Orca task_cc2e88de947f, Claude Sonnet 5.6)
 - Branch / worktree: `beban-panel-samping` di `D:/Works-AI-Agent/avatar-tanpa-bingkai`
 - Langkah terakhir selesai: ukur ulang pada `main` yang sudah memuat 38.2s, perbaikan ikon status, gerbang lokal
-- Langkah berikutnya: persetujuan pemilik
 - Bahan: `apps/desktop/test/beban-panel-samping.mjs`, `docs/design/screenshots/beban-panel-samping/`
 
 ## Catatan

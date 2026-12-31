@@ -1,10 +1,8 @@
 # Hard Stop ikut menghentikan program latar Full access, dan F4
-- Status: menunggu merge
+- Status: merge (PR #1110)
 - Diperbarui: 2026-12-24 (worker Orca, Sonnet)
 - Branch / worktree: fix-31d-hard-stop-proses-lepas di D:\Works-AI-Agent\fix-31d-hard-stop-proses-lepas
 - Langkah terakhir selesai: kode, tes, teks, dokumen, dan screenshot; PR dibuka
-- Langkah berikutnya: merge oleh main chat setelah `ci-ok` hijau
-- Menunggu: main chat (merge)
 
 ## Hasil
 - Lokal (lewat `run_offline_tests.py -k`) lulus: process_manager 25, tools_local 76 (1 dilewati), coding_agent 52, external_agents 58, automation_pause 19, run_manager 21, full_access 69, work_mode 13, remote_access 37, schedule 41, workflows 23, subagents 49. Vitest `automations-section.test.tsx` 4/4.
