@@ -15,20 +15,21 @@ Permintaan ketujuh (berpindah ke Team dan Bot dari chat) dikerjakan terpisah seb
 | 38.9 | Menutup tab terakhir ikut menutup panel | S | | S-m |
 | 38.10 | Nama Bot bisa diganti | S | | S-m |
 | 38.11 | Jarak atas di kartu Models dan Get Ollama models | S | | S-m |
-| 38.12a | Tombol hapus Bot dan teks dampak yang jujur | M | | S-h |
+| 38.12a | Ringkasan dampak hapus Bot dan Team (hanya membaca) | S | | S-h |
+| 38.12a2 | Hapus Bot dan Team beserta chatnya, dengan dialog | M | 🔒 | S-h |
 | 38.12b | General dan Boss General bisa dihapus (backend) | M | 🔒 | S-h |
-| 38.12c | Tampilan tanpa General | M | | S-h |
+| 38.12c | Tampilan tanpa General | M | 🔒 | S-h |
 | 38.12d | Pemasangan baru dimulai kosong | M | 🔒 | S-h |
 
 Satu irisan satu PR, paling banyak sekitar 10 berkas produksi. Tes ditulis lebih dulu dan harus gagal sebelum perbaikan. Irisan UI butuh screenshot yang disetujui pemilik sebelum merge.
 
-Urutan wajib: 38.8a sebelum 38.8b; 38.12a → 38.12b → 38.12c → 38.12d. Sisanya bebas.
+Urutan wajib: 38.8a sebelum 38.8b; 38.12a → 38.12a2 → 38.12b → 38.12c → 38.12d. Sisanya bebas.
 
 Tidak boleh berjalan bersamaan (berkas sama):
 
 - `providers-section.tsx`: 38.8a, 38.8b, 38.11.
-- `bots-section.tsx`: 38.10, 38.12a, 38.12c.
-- `store/bots.py`, `store/bot_teams.py`: 38.12a, 38.12b, 38.12d.
+- `bots-section.tsx`: 38.10, 38.12a2, 38.12c.
+- `store/bots.py`, `store/bot_teams.py`: 38.12a2, 38.12b, 38.12d.
 - Pekerjaan navigasi Team dan Bot (mockup, permintaan ketujuh) berpotensi menyentuh `sidebar-recents.tsx` dan `team-list.tsx`: jangan bersamaan dengan 38.12c.
 
 ## 1. Banner "Some saved secrets cannot be opened"
@@ -57,7 +58,7 @@ Bila banner rahasia tampil, `SetupBanner` (`chat-pane-content.tsx:1155`) disembu
 
 ### Rahasia lain yang rusak
 
-Tidak boleh diam-diam. Tanda kecil teks "Cannot be opened. Enter it again." hanya di baris yang bersangkutan: baris penyedia, Telegram dan WhatsApp di Settings › Remote, bagian Google, dan daftar brankas. Aksi pemulihan ("Start with a new key", reset notifikasi HP) tetap harus terjangkau sebagai satu baris kecil di Models & keys. Lihat Keputusan 1.
+Tidak boleh diam-diam. Tanda kecil teks "Cannot be opened. Enter it again." hanya di baris yang bersangkutan: baris penyedia, Telegram dan WhatsApp di Settings › Remote, bagian Google, dan daftar brankas. Aksi pemulihan ("Start with a new key", reset notifikasi HP) tetap harus terjangkau sebagai satu baris kecil di Models & keys. Tidak ada kartu kuning di Settings (Keputusan 1).
 
 ### 38.8a 🔒: tanda di baris
 
@@ -164,43 +165,86 @@ Boss General dihapus seperti Bot biasa sesudah konfirmasi, dan tidak dibuat ulan
 
 **Pengguna lama**: tidak ada yang berubah sampai pemilik menekan hapus.
 
+### Cara hapus chat sekarang
+
+Diperiksa di `origin/main` `f2a5a8712` (hanya baca).
+
+- **Langsung permanen.** `DELETE /api/conversations/{id}` (`routers/conversations.py:432`) → `chat_data.delete_conversation` (`store/chat_data.py:220`) menjalankan `DELETE FROM conversations`. Tidak ada tempat sampah atau pemulihan per chat; satu-satunya jalan kembali adalah memulihkan backup seluruh database. Arsip chat adalah hal lain dan tidak menghapus.
+- **Dialog**: "will be permanently deleted and cannot be undone" (`sidebar-recents.tsx:445`, `chat-archive-dialog.tsx:262`).
+- **Chat yang sedang berjalan**: endpoint ini tidak menolak dan tidak menghentikan tugas. UI hanya membatalkan aliran miliknya (`abortRunsForConversation`). "Delete all" memanggil `runs.stop_all()`; hapus pesan menolak dengan 409 (`conversations.py:463`).
+
+| Bagian chat | Sesudah chat dihapus |
+|---|---|
+| Pesan semua cabang, umpan balik, catatan penjelasan, bab | Terhapus (cascade) |
+| Side chat dan antreannya, todo, goal, auto-continue, item Bot, sesi mesin CLI, kartu yang menunggu | Terhapus (cascade) |
+| Pencarian pesan | Terhapus (trigger `messages_fts_ad`); teks yang antre ditinjau pembelajaran ikut dibuang (migrasi 0095) |
+| Lampiran unggahan | **Tidak ikut saat itu juga**: baris `chat_files` hanya dilepas (`SET NULL`, `store/schema.sql:110`). Isi berkas dibuang saat kedaluwarsa (bawaan 7 hari); nama dan digest tetap tersimpan |
+| Berkas buatan chat di data dir (`files/ai-generated/<chat>/`) | Dibuang saat aplikasi menyala berikutnya (`sweep_orphan_blobs`, umur minimal 1 jam) |
+| Berkas di folder kerja pengguna | **Tidak disentuh** |
+| Checkpoint | Tetap sampai retensinya (undo berkas 30 hari / 2 GB; retry tool 7 hari) |
+| Memori agen yang berasal dari chat itu | Baris tetap, tetapi **tidak terbaca lagi** (`bot_memory.py:147`) |
+| Catatan pemakaian, audit, notifikasi | Tetap |
+
+### Batas chat yang ikut terhapus (Keputusan 2)
+
+- **Hanya chat dengan `bot_id` milik Bot yang dihapus.** Chat tanpa Bot di lingkup `umum` (termasuk semua chat dari sebelum Fase 35, `bot_id` kosong) **tidak pernah** ikut terhapus saat General dihapus. Chat dengan Boss General punya `bot_id`, jadi ikut terhapus.
+- **Menghapus Team**: chat semua Bot yang saat itu ada di Team itu, termasuk Boss dan Bot yang diarsipkan. Pilihannya lewat `bot_id`, bukan `team_id`, jadi chat Bot yang sudah dipindah ke Team lain aman. Bot aktif selain Boss tetap menghalangi hapus Team seperti sekarang.
+- **Chat Team tanpa Bot** bisa ada (mis. dari kanal yang diarahkan ke Team): **tidak dihapus** dan `team_id`-nya tidak diubah. 38.12a2 memeriksa apakah chat itu masih bisa dibuka dan dilanjutkan; bila tidak bisa dilanjutkan, tampil hanya-baca dengan alasan.
+- **Sedang berjalan** (chat utama atau side chat): **tolak** hapus dengan 409 sebelum apa pun dihapus; pemilik menghentikannya dulu.
+- **Jalur**: `chat_data.delete_conversation` yang sudah ada, per chat, dalam satu transaksi bersama hapus Bot. Tidak ada jalur hapus baru; sisa di tabel atas berlaku sama.
+
 ### Nasib data
 
 Tidak ada penghapusan diam-diam: semua yang hilang disebut di dialog konfirmasi beserta jumlahnya.
 
 | Data | Bot dihapus | Team dihapus |
 |---|---|---|
-| Chat | Tetap, bisa dibaca; lihat Keputusan 2 | Sama |
-| SOUL, memori, dan riwayat revisinya | **Terhapus permanen** (cascade) | Terhapus, termasuk milik **Bot yang diarsipkan** di Team itu |
-| Catatan Team | Tidak berubah | **Terhapus permanen** (General: lihat Keputusan 4) |
-| Usulan dan item milik Bot atau Team | Terhapus | Terhapus |
+| Chat milik Bot | 🔒 **Terhapus permanen** | 🔒 **Terhapus permanen**, termasuk milik Bot yang diarsipkan |
+| Chat tanpa Bot | Tidak berubah | Tidak berubah |
+| SOUL, memori, dan riwayat revisinya | 🔒 **Terhapus permanen** (cascade) | 🔒 Terhapus, termasuk milik Bot yang diarsipkan |
+| Catatan Team | Tidak berubah | 🔒 **Terhapus permanen**, termasuk General |
+| Usulan dan item milik Bot atau Team | 🔒 Terhapus | 🔒 Terhapus |
 | Jadwal, webhook, workflow | Tetap, berhenti dengan alasan (`scope_error`, `team_runtime.py:63`) sampai dipindah | Sama |
-| Memori agen dengan lingkup itu | Tetap tersimpan, tidak terbaca lingkup lain | Sama |
-| Catatan pemakaian dan notifikasi | Tetap; tampil sebagai "Deleted" | Sama |
+| Memori agen dari chat yang terhapus | Tersimpan, tidak terbaca | Sama |
+| Berkas di folder kerja pengguna | Tidak disentuh | Tidak disentuh |
+| Catatan pemakaian, audit, dan notifikasi | Tetap; tampil sebagai "Deleted" | Sama |
 | Rute kanal dan anggaran milik Team | Tidak berubah | Ikut hilang bersama Team; kanal kembali ke "tanpa Team" |
 
 Pekerjaan otomatis **tidak** dipindah sendiri ke "tanpa Team", karena izin di sana bisa berbeda dari izin Bot.
 
-### 38.12a: hapus Bot dan teks dampak
+### Dialog hapus dan backup
 
-- **Isi**: tombol "Delete bot" (selain Boss) dan dialog yang menyebut jumlah chat, jadwal, webhook, dan memori yang terdampak, serta menawarkan Archive. Dialog hapus Team (`team-section.tsx:178`) menyebut catatan dan memori Bot, termasuk yang diarsipkan; teks sekarang tidak menyebutnya.
-- **Berkas** (±6): `routers/bots.py` (ringkasan dampak), `store/bots.py`, `lib/bot-teams-api.ts`, `bots-section.tsx`, `team-section.tsx`, `docs/api-endpoints.md`.
-- **Selesai bila**: tidak ada hapus tanpa konfirmasi yang menyebut apa yang hilang; chat tetap terbuka; pekerjaan terkait tampil berhenti dengan alasan.
-- **Verifikasi**: unittest backend (ringkasan, hapus, pekerjaan berhenti); Vitest dialog; screenshot.
+- Menyebut jumlah **chat** dan **ingatan** yang dihapus, jumlah **jadwal** dan **webhook** yang berhenti, menyatakan permanen, dan menawarkan **Archive** (chat dan ingatan tetap ada).
+- Lampiran tidak dijanjikan hilang seketika (lihat tabel di atas).
+- **Usulan backup otomatis**: jalurnya sudah ada (`create_backup()`, `routers/backups.py:40`). Panggil sebelum hapus Bot atau Team; bila gagal, tidak ada yang dihapus. Dialog lalu menyebut bahwa salinan tetap ada di backup sampai dibuang retensi, dan memulihkannya mengembalikan **seluruh** database ke saat itu.
+
+### 38.12a: ringkasan dampak
+
+- **Isi**: endpoint baca untuk jumlah chat, ingatan, jadwal, dan webhook per Bot dan per Team (termasuk Bot diarsipkan). Belum mengubah perilaku hapus.
+- **Berkas** (±5): `routers/bots.py`, `routers/bot_teams.py`, `store/bots.py`, `lib/bot-teams-api.ts`, `docs/api-endpoints.md`.
+- **Selesai bila**: jumlahnya cocok dengan batas di atas; chat tanpa Bot tidak terhitung.
+- **Verifikasi**: unittest backend.
+
+### 38.12a2 🔒: hapus Bot dan Team beserta chatnya
+
+- **Isi**: hapus Bot dan Team ikut menghapus chat milik Bot; tombol "Delete bot" (selain Boss); dialog seperti di atas untuk Bot dan Team (`team-section.tsx:178`); daftar chat di UI ikut bersih. Penghapusan dan dialog dalam **satu PR**, karena tombol hapus Team sudah ada dan tidak boleh menghapus chat tanpa menyebutnya.
+- **Berkas** (±9): `store/bots.py`, `store/bot_teams.py`, `routers/bots.py`, `routers/bot_teams.py`, `bots-section.tsx`, `team-section.tsx`, `lib/bot-teams-api.ts`, `lib/chat-store.ts`, `docs/api-endpoints.md`.
+- **Selesai bila**: hanya chat milik Bot yang terhapus; chat tanpa Bot utuh; chat berjalan membuat hapus ditolak utuh; folder kerja tidak disentuh; backup (bila disetujui) dibuat lebih dulu; pekerjaan terkait tampil berhenti dengan alasan.
+- **Verifikasi**: unittest backend (batas chat, Bot diarsipkan, Bot dipindah, chat berjalan, gagal di tengah membatalkan semua); Vitest dialog; screenshot.
 
 ### 38.12b 🔒: backend untuk General dan Boss General
 
-- **Isi**: penanda "General dihapus"; hapus Boss General diizinkan; `ensure_all_team_bosses` melewati General yang ditandai; daftar Team tidak memuatnya; `umum` tetap sah sebagai lingkup.
+- **Isi**: penanda "General dihapus"; hapus Boss General diizinkan; `ensure_all_team_bosses` melewati General yang ditandai; daftar Team tidak memuatnya; `umum` tetap sah sebagai lingkup. Karena barisnya tetap ada, cascade tidak berjalan: catatan General dikosongkan, usulan Team-nya dihapus, dan chat Boss General serta Bot diarsipkan di General dihapus lewat jalur 38.12a2. Sesudahnya chat biasa **tidak lagi membaca catatan itu** (`bot_memory.py:187-197`). Bot aktif selain Boss menghalangi hapus, sama seperti Team lain.
 - **Berkas** (±6): `store/bot_teams.py`, `store/bots.py`, `routers/bot_teams.py`, `routers/bots.py`, `docs/api-endpoints.md`.
 - **Periksa dulu**: chat, kanal, dan jadwal tanpa Boss General berjalan di jalur biasa; `dispatch_bot` di lingkup `umum`.
-- **Selesai bila**: sesudah hapus dan nyala ulang, General dan Boss General tidak muncul lagi; chat baru, jadwal, webhook, dan kanal tanpa Team tetap berjalan; data lain tidak berubah.
+- **Selesai bila**: sesudah hapus dan nyala ulang, General dan Boss General tidak muncul lagi; chat baru, jadwal, webhook, dan kanal tanpa Team tetap berjalan; catatan General tidak lagi masuk prompt; chat tanpa Bot dan data lain tidak berubah.
 - **Verifikasi**: unittest baru untuk tiap jalur di atas; tes Team dan Bot yang ada.
 
-### 38.12c: tampilan tanpa General
+### 38.12c 🔒: tampilan tanpa General
 
-- **Isi**: tombol hapus untuk General dan Boss General; UI berfungsi dengan nol Team dan nol Bot (tanpa Team cadangan `DEFAULT_GENERAL_TEAM`); keadaan kosong dengan ajakan membuat Team.
+- **Isi**: tombol hapus untuk General dan Boss General; UI berfungsi dengan nol Team dan nol Bot (tanpa Team cadangan `DEFAULT_GENERAL_TEAM`); keadaan kosong dengan ajakan membuat Team. Dialog hapus General memakai dialog 38.12a2 dan menyebut bahwa catatan bersama terhapus dan chat biasa tidak lagi membacanya.
 - **Berkas** (±9): `lib/bot-teams-api.ts`, `sidebar-recents.tsx`, `team-list.tsx`, `create-bot-modal.tsx`, `team-section.tsx`, `bots-section.tsx`, `lib/cross-team-signals.ts`, `bot-first-screen.tsx`, `lib/chat-store.ts`.
-- **Selesai bila**: chat lama General tampil di daftar Chats; tidak ada galat atau Team hantu saat daftar kosong.
+- **Selesai bila**: chat lama tanpa Bot tetap tampil di daftar Chats; dialog General menyebut jumlah yang hilang dan catatan bersama; tidak ada galat atau Team hantu saat daftar kosong.
 - **Verifikasi**: Vitest keadaan kosong; typecheck; lint; screenshot.
 
 ### 38.12d 🔒: pemasangan baru dimulai kosong
@@ -211,24 +255,12 @@ Pekerjaan otomatis **tidak** dipindah sendiri ke "tanpa Team", karena izin di sa
 - **Selesai bila**: pemasangan baru menampilkan nol Team dan nol Bot dan bisa langsung chat; naik versi dari 1.13.2 tidak mengubah Team atau Bot.
 - **Verifikasi**: unittest database baru vs database lama; suite penuh di CI; uji data dir kosong di Electron.
 
-## Keputusan untuk pemilik
+## Keputusan pemilik
 
-**1. Saat Works masih bisa menjawab, apa yang tampil di Settings untuk rahasia yang rusak?**
-- A. Tidak ada kartu kuning. Hanya tanda di baris yang rusak, plus satu baris kecil untuk memulai kunci baru. **(Saran)**
-- B. Kartu besar tetap ada di Settings; yang hilang hanya banner di atas chat.
-
-**2. Sebuah Bot dihapus. Chat lama dengan Bot itu bagaimana?**
-- A. Bisa dibaca saja, dengan tombol untuk memulai chat baru. **(Saran: paling aman, sesuai perilaku sekarang)**
-- B. Bisa dilanjutkan tanpa Bot. Jawabannya tidak lagi memakai sifat dan batasan Bot itu.
-
-**3. Ingatan Bot saat dihapus?**
-- A. Terhapus sesudah peringatan yang jelas, dengan pilihan "Archive" sebagai gantinya. **(Saran)**
-- B. Works mengunduhkan SOUL dan ingatannya ke berkas dulu, baru menghapus.
-
-**4. Menghapus General: catatan bersamanya bagaimana? (Catatan ini juga dibaca chat biasa.)**
-- A. Tetap disimpan dan dipakai chat tanpa Team, dan masih bisa diubah di Settings. **(Saran)**
-- B. Ikut terhapus sesudah peringatan.
-
-**5. Boss di Team lain (bukan General) boleh dihapus sendiri?**
-- A. Tidak; ia terhapus bersama Teamnya (sudah berlaku sekarang). **(Saran)**
-- B. Boleh; Team bisa ada tanpa Boss. Pekerjaannya lebih besar dan perlu irisan tambahan.
+| Tanggal | No. | Hal | Keputusan |
+|---|---|---|---|
+| 2026-12-31 | 1 | Rahasia rusak saat Works masih bisa menjawab | Tanda kecil di baris yang rusak; tanpa kartu kuning di Settings. |
+| 2026-12-31 | 2 | Chat lama dengan Bot yang dihapus | **Ikut terhapus** (berbeda dari saran). |
+| 2026-12-31 | 3 | Kepribadian dan ingatan Bot | Ikut terhapus sesudah peringatan; Archive ditawarkan sebagai gantinya. |
+| 2026-12-31 | 4 | Catatan bersama General | **Ikut terhapus** sesudah peringatan (berbeda dari saran); chat biasa tidak lagi membacanya. |
+| 2026-12-31 | 5 | Boss Team lain | Hanya terhapus bersama Teamnya. |
