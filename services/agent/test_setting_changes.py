@@ -47,6 +47,13 @@ class SettingChanges(unittest.TestCase):
         self.assertEqual(changes[0]["at"], changes[1]["at"])
         self.assertLessEqual(changes[0]["at"], changes[2]["at"])
 
+    def test_baseline_never_after_first_change(self) -> None:
+        # Audit menyimpan milidetik, percakapan mikrodetik: perubahan di milidetik yang sama tampak lebih dulu.
+        db.execute("UPDATE conversations SET created_at = '2999-01-01T00:00:00.000001+00:00' WHERE id = ?", (self.cid,))
+        self.record("conversation:mode", self.cid, "manual", "plan")
+        changes = self.client.get(f"/api/conversations/{self.cid}/setting-changes").json()["changes"]
+        self.assertLessEqual(changes[0]["at"], changes[1]["at"])
+
     def test_none_and_missing_conversation(self) -> None:
         self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/setting-changes").json(), {"changes": []})
         self.assertEqual(self.client.get("/api/conversations/00000000-0000-0000-0000-000000000000/setting-changes").status_code, 404)

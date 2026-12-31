@@ -457,11 +457,13 @@ def _setting_changes(conversation: dict) -> list[dict]:
         (conversation["id"],),
     )
     start: dict[str, dict] = {}  # nilai sebelum perubahan pertama tiap jenis, bertanggal percakapan dibuat
+    # Audit hanya milidetik, percakapan mikrodetik: tanggal awal tidak boleh sesudah perubahan pertama.
+    born = min([conversation["created_at"], *(row["created_at"] for row in rows[:1])])
     changes = []
     for row in rows:
         kind = row["tool"].split(":")[1]
         detail = json.loads(row["detail"])
-        start.setdefault(kind, {"kind": kind, "value": detail.get("from"), "at": conversation["created_at"]})
+        start.setdefault(kind, {"kind": kind, "value": detail.get("from"), "at": born})
         changes.append({"kind": kind, "value": detail.get("to"), "at": row["created_at"]})
     return [*start.values(), *changes]
 
