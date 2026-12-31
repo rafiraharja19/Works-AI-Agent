@@ -211,6 +211,21 @@ describe("computeCrossTeamSignals", () => {
     expect(res.activityItems[0]?.status).toBe("waiting");
     expect(res.activityItems.some((i) => i.id === "bg-1" && i.stoppable)).toBe(true);
     expect(res.activityItems.some((i) => i.source === "terminal" && i.teamId === "umum")).toBe(true);
+
+    // 38.13a: terminal di susunan Bot dihitung untuk Team pemilik Bot itu.
+    const botOwned = computeCrossTeamSignals({
+      teams,
+      conversations: [],
+      liveConversationIds: [],
+      viewingConversationId: null,
+      inboxItems: [],
+      activityItems: [],
+      terminalStatuses,
+      liveTabsByTeam: new Map([["bot:b-nar", liveTabsByTeam.get("umum")!]]),
+      nowMs,
+    });
+    expect(botOwned.activityItems.find((i) => i.source === "terminal")?.teamId).toBe("video");
+    expect(botOwned.byTeam.has("bot:b-nar")).toBe(false);
   });
 });
 

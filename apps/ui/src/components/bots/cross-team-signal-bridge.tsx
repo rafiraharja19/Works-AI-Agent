@@ -7,9 +7,7 @@ import {
 } from "@/lib/cross-team-signals";
 import { notify } from "@/lib/notify";
 import {
-  activateWorkspaceTab,
-  findGroupIdForTab,
-  getTeamLayout,
+  focusTab,
   openOrFocusWorkspaceTab,
   switchTeam,
 } from "@/lib/workspace";
@@ -22,18 +20,13 @@ function focusTeamTarget(params: {
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const { teamId, botId, conversationId, tabId, navigate } = params;
-  switchTeam(teamId);
   markTeamConversationsRead(teamId);
 
-  if (tabId) {
-    const layout = getTeamLayout(teamId);
-    const groupId = findGroupIdForTab(layout, tabId);
-    if (groupId) {
-      activateWorkspaceTab(groupId, tabId);
-      void navigate({ to: "/chat" });
-      return;
-    }
+  if (tabId && focusTab(tabId, teamId)) {
+    void navigate({ to: "/chat" });
+    return;
   }
+  switchTeam(teamId);
   if (conversationId) {
     openOrFocusWorkspaceTab(
       {

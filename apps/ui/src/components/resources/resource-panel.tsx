@@ -32,7 +32,7 @@ import {
 } from "@/lib/resources";
 import { terminalTabByPty } from "@/lib/terminal/session";
 import { cn } from "@/lib/utils";
-import { activateWorkspaceTab, collectLiveTabsByTeam, findGroupIdForTab, getTeamLayout, switchTeam } from "@/lib/workspace";
+import { collectLiveTabsByTeam, focusTab, teamIdOfLayout } from "@/lib/workspace";
 
 const POLL_MS = 2000; // rencana §5: angka diperbarui tiap 2 detik selama panel terbuka
 const SMALL_PROGRAM = 100 * 1024 ** 2;
@@ -174,7 +174,8 @@ const Empty = ({ title, children, role }: { title: string; children: ReactNode; 
 function useWorkspaceTargets() {
   const { teams } = useBotTeams();
   const tabs = new Map<string, { teamId: string; title: string }>();
-  for (const [teamId, list] of collectLiveTabsByTeam()) {
+  for (const [layoutKey, list] of collectLiveTabsByTeam()) {
+    const teamId = teamIdOfLayout(layoutKey, teams);
     for (const tab of list) tabs.set(tab.id, { teamId, title: tab.customTitle || tab.title });
   }
   return (row: ResourceRow) => {
@@ -236,9 +237,7 @@ function WorksView({ data, refresh, onNavigate }: { data: WorksData; refresh: ()
   };
 
   const open = (target: { tabId: string; teamId: string }) => {
-    switchTeam(target.teamId);
-    const groupId = findGroupIdForTab(getTeamLayout(target.teamId), target.tabId);
-    if (groupId) activateWorkspaceTab(groupId, target.tabId);
+    focusTab(target.tabId, target.teamId);
     void navigate({ to: "/chat" });
     onNavigate?.();
   };

@@ -175,6 +175,22 @@ describe("TeamSection", () => {
     confirm.mockRestore();
   });
 
+  it("Delete team is refused while a tab in its Bot's own layout has unsaved changes", async () => {
+    const calls = backend({ "DELETE /api/bot-teams/video": {} }, { ...TEAM, non_boss_count: 0, bot_count: 0, bots: [{ ...TEAM.bots[0]!, id: "boss-1" }] });
+    const layout = openWorkspaceTab({ kind: "file-preview", filePath: "D:/a.docx", title: "a.docx" }, { teamId: "bot:boss-1" });
+    const file = Object.values(layout.groups).flatMap((group) => group.tabs).find((tab) => tab.kind === "file-preview");
+    const dirty = vi.spyOn(edit, "isDirty").mockImplementation((tabId) => tabId === file?.id);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderTeam();
+
+    await clickReady("Delete team");
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Save or discard your file changes first");
+    expect(calls.some((call) => call.key.startsWith("DELETE"))).toBe(false);
+    dirty.mockRestore();
+    confirm.mockRestore();
+  });
+
   it("locks every mode above the team limit on the bot", async () => {
     backend({}, { ...TEAM, default_work_mode: "plan" });
     await openBot();

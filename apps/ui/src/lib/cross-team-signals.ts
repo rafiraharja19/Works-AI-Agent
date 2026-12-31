@@ -30,6 +30,7 @@ import {
 import {
   DEFAULT_TEAM_ID,
   collectLiveTabsByTeam,
+  teamIdOfLayout,
   useActiveTeamId,
   useWorkspaceLayout,
   type WorkspaceTab,
@@ -601,7 +602,8 @@ export function computeCrossTeamSignals(input: {
 
   // 4. Terminal agent hook statuses across live tabs in all teams
   if (input.terminalStatuses && input.liveTabsByTeam) {
-    for (const [teamId, tabs] of input.liveTabsByTeam.entries()) {
+    for (const [layoutKey, tabs] of input.liveTabsByTeam.entries()) {
+      const teamId = teamIdOfLayout(layoutKey, input.teams);
       for (const tab of tabs) {
         if (tab.kind !== "terminal") continue;
         const st = input.terminalStatuses.get(tab.id);

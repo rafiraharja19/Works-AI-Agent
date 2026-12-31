@@ -45,6 +45,18 @@ export function workspaceLayoutStorageKey(teamId?: string | null): string {
   return `${WORKSPACE_LAYOUT_STORAGE_KEY}:${normalizeTeamId(teamId)}`;
 }
 
+const BOT_LAYOUT_PREFIX = "bot:";
+
+/** Kunci susunan milik Bot di peta susunan, di samping id Team (38.13a). */
+export const botLayoutKey = (botId: string) => `${BOT_LAYOUT_PREFIX}${botId}`;
+export const isBotLayoutKey = (key: string) => key.startsWith(BOT_LAYOUT_PREFIX);
+
+/** Team pemilik sebuah susunan; Bot yang tidak dikenal jatuh ke Team bawaan. */
+export function teamIdOfLayout(key: string, teams: readonly { id: string; bots: readonly { id: string }[] }[]): string {
+  if (!isBotLayoutKey(key)) return key;
+  return teams.find((team) => team.bots.some((bot) => botLayoutKey(bot.id) === key))?.id ?? DEFAULT_TEAM_ID;
+}
+
 export type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
 const VALID_KINDS = new Set<string>(WORKSPACE_TAB_KINDS);
