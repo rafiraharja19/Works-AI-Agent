@@ -45,13 +45,13 @@ Ini jalur lain (`orchestration worker start`), bukan kiriman ke bot.
 
 | # | Usul | Orca | Yang dipakai Works |
 |---|---|---|---|
-| 1 | Setiap tugas menjadi tab baru di Bot penerima | Tab baru hanya dengan `--chat new`; tanpa itu masuk Home Chat | Lihat keputusan di rencana: Works tidak punya Home Chat |
+| 1 | Setiap tugas menjadi tab baru di Bot penerima | Tab baru hanya dengan `--chat new`; tanpa itu masuk Home Chat | Tanpa Home Chat: tanpa id chat selalu chat tugas baru (rencana bagian 6.3) |
 | 2 | Tugas lanjutan memakai tab yang sama | Sama, tetapi pengirim yang menyebut chatnya; tidak otomatis | Ikuti Orca: lanjutan menyebut id chat tugas |
 | 3 | Working lalu belum dibaca | Sama; ditambah Needs you yang lebih diutamakan | Ikuti Orca |
 | 4 | Chat tugas di daftar chat Bot, bisa dibuka setelah tab ditutup | Sama | Sama |
 | 5 | Chat Boss memuat tautan | Sama; kartu juga untuk penolakan ("Not sent to") | Ikuti Orca |
 | 6 | Tidak disebut: hasil kembali | Pesan balik ke chat pengirim yang membangunkannya, termasuk saat gagal atau tanpa jawaban | Ikuti Orca |
 | 7 | Tidak disebut: penerima sibuk | Antre sebagai giliran berikutnya | Ikuti Orca |
-| 8 | Tidak disebut: izin | Mode milik bot penerima | **Tidak diikuti** (keamanan): mode chat tugas tidak boleh lebih longgar dari mode chat pengirim |
+| 8 | Tidak disebut: izin | Mode milik bot penerima | Ikuti Orca: kebijakan dan mode Bot penerima; kartu oper menampilkan modenya |
 | 9 | Tidak disebut: siapa boleh dikirimi | Bot lain mana pun yang terjangkau | **Tidak diikuti** (keamanan): hanya anggota Team sendiri, tanpa Boss ke Boss |
 | 10 | Tidak disebut: tab ditutup otomatis | Chat antar bot tidak; worker yang dimulai bot ditutup 2 menit sesudah lapor | Ikuti Orca |
