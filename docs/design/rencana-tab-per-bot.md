@@ -180,7 +180,7 @@ Semua irisan: tes ditulis lebih dulu dan gagal sebelum perbaikan; `npm run typec
 
 ### 38.13f — Daftar "Chats" Bot di layar awal dan butir menu. Ukuran M. Setelah 38.13c dan 38.14a
 
-- Berkas produksi: `components/bots/bot-first-screen.tsx`, `components/bots/bot-chat-list.tsx` (baru), `components/conversation-row.tsx` (baru, dipindah dari `sidebar-recents.tsx`), `components/sidebar-recents.tsx`, `components/bots/team-list.tsx` (butir "Chats"), `lib/conversations.ts`, `services/agent/routers/conversations.py`, `services/agent/store/chat_data.py`.
+- Berkas produksi: `components/bots/bot-first-screen.tsx`, `components/bots/bot-chat-list.tsx` (baru), `components/conversation-row.tsx` (baru, dipindah dari `sidebar-recents.tsx`), `components/sidebar-recents.tsx`, `components/bots/team-row-menu.tsx` (butir "Chats"), `lib/conversations.ts`, `services/agent/routers/conversations.py`, `services/agent/store/chat_data.py`.
 - Isi: daftar menurut bagian 3.0, dan parameter `bot_id`. Recents belum berubah.
 - Selesai bila: setiap chat Bot, termasuk yang lebih lama dari 30 terbaru, berbintang, terarsip, atau datang dari kanal, bisa dibuka dari daftar Bot itu; Bot lain tidak ikut tampil; layar 720 px tidak meluap.
 - Verifikasi: `test_conversations*` untuk `bot_id` (ditulis dulu), tes daftar, uji Electron terang + gelap.

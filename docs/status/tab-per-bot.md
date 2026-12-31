@@ -1,11 +1,11 @@
 # Susunan tab per Bot (38.13)
 
-- Status: menunggu pemilik
+- Status: direncanakan, menunggu perintah mulai
 - Diperbarui: 2026-12-31 WIB (pekerja Orca, Sonnet 5.6)
-- Branch / worktree: rencana-tab-per-bot di D:\Works-AI-Agent\soul-panjang
-- Langkah terakhir selesai: audit Orca (commit fb0168b66) dan audit Works; rencana 38.13a-38.13e ditulis; direncanakan, menunggu perintah mulai
-- Langkah berikutnya: pemilik menjawab K1-K4 dan memberi perintah mulai
-- Menunggu: keputusan pemilik
-- Rencana disetujui: belum
-- Bahan: docs/design/rencana-tab-per-bot.md
-- Aturan khusus alur: urutan 38.9, 38.13a, 38.13b, 38.13c; 38.13d setelah 38.12a2; 38.13b tidak paralel dengan 38.12a2 atau 38.12c
+- Branch / worktree: tab-per-bot-keputusan di D:\Works-AI-Agent\baris-learned
+- Langkah terakhir selesai: keputusan pemilik K1-K4 masuk rencana; irisan 38.13f dan 38.13g ditambah; mockup dibuat
+- Langkah berikutnya: pemilik memberi perintah mulai
+- Menunggu: perintah mulai
+- Rencana disetujui: belum ada
+- Bahan: docs/design/rencana-tab-per-bot.md, docs/design/mockup-tab-per-bot.html
+- Aturan khusus alur: urutan 38.8-38.11, 38.13a, 38.13b, 38.14a, 38.13c, 38.13f, 38.13g, semuanya sebelum 38.12; 38.13d setelah 38.12a2; 38.13f merge sebelum 38.13g
