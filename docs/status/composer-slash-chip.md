@@ -1,6 +1,6 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah`: kode, tes, bukti Electron, dan gambar selesai; **perubahan satu toast belum selesai diverifikasi (lihat serah terima), jangan merge dulu**. Berikutnya 38.2c.
+- **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah` (PR #1269): selesai dan terverifikasi; merge oleh koordinator sesudah `ci-ok` hijau. Berikutnya 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)
 - **Pemeriksaan mockup:** uji interaksi jsdom 52 lulus, 0 gagal; kontras teks menu dan chip minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
@@ -49,14 +49,11 @@ Sesi 3 dari 3 selesai (tugas `task_515affb9cd3d`). Branch `gabungan-perintah`.
 
 Pemilik menyetujui gambar PR #1269 dengan satu perubahan: langkah yang gagal sesudah ada setelan diterapkan memberi **satu** toast, sebab dulu lalu yang sudah diterapkan: `<sebab> (kode). Already applied: <daftar>. Your message was not sent.` Tanpa yang diterapkan, toast tidak berubah. Pemilih mode, pemilih model, dan menu di luar composer tidak berubah.
 
-**Sudah:** tes ditulis dulu (8 gagal dari 42), kode (`notifyStep` di `chat-pane-content.tsx`, `fail()` di `chat-composer.tsx`), merge `origin/main` (`42b2da038`), build. Vitest composer terfokus 243 lulus, typecheck lulus, lint 0 galat (**ketiganya sebelum merge**). Sesudah merge: Electron `gagal` 20 cek 0 gagal dengan syarat tepat satu toast.
+**Selesai (tugas `task_5c893852f43b`):** pada pohon hasil merge: Vitest `composer`, `chat-pane`, `chat-store` 269 lulus, typecheck lulus, lint 0 galat (100 peringatan), `test_repo_hygiene` 10 OK, Electron `gagal` 20 cek 0 gagal, `tampilan` 85 cek 0 gagal; gambar dan GIF diperbarui.
 
-**Sisa:**
-1. `node apps/desktop/test/38-2b2-gabungan-interaksi.mjs tampilan` (gambar 6-galat terang/gelap, 1280x800 dan 720x600), lalu lihat gambarnya.
-2. `... gif <folder-frame-terpisah>`, lalu ffmpeg ke `gabungan-ketik-kirim.gif` (GIF lama memperlihatkan toast bertumpuk).
-3. Ulang Vitest composer, typecheck, lint pada pohon hasil merge; `test_repo_hygiene`.
-4. Isi PR #1269: hapus batas "two toasts stack", perbarui kalimat toast, tabel verifikasi, dan SHA pada URL gambar.
-5. Tunggu `ci-ok` hijau dan CLEAN. Jangan merge.
+**Diperbaiki (tes dulu):** batas 4 jawaban berjalan sesudah setelan diterapkan masih memberi dua toast; sekarang satu.
+
+**Catatan:** toast untuk pesan yang ditolak server tidak memuat "Your message was not sent." (sebab, lalu yang diterapkan). Layar awal Bot tidak memasang perintah mode atau model, jadi jalur "sudah diterapkan" tidak terjadi di sana.
 
 ## 38.1 (daftar perintah)
 
