@@ -5,12 +5,13 @@ import sqlite3
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
 import storage_utils
-from store import db
-from store.maintenance import backup_database, sweep_orphan_blobs
+from store import bundle, db
+from store.maintenance import RestoreError, backup_database, linked, sweep_orphan_blobs
 
 
 class MaintenanceTests(unittest.TestCase):
@@ -122,6 +123,60 @@ class LinkedFolderTests(unittest.TestCase):
 
     def test_incognito_is_a_link(self) -> None:
         self.check("ai-generated/incognito")
+
+
+class LinkedFolderBackupTests(unittest.TestCase):
+    """Perilaku backup ZIP atas folder yang dipindahkan lewat junction; restore tidak pernah menyentuh isi tujuan tautan."""
+
+    @unittest.skipUnless(os.name == "nt", "rglob tidak mengikuti symlink; perilaku yang diuji milik junction Windows")
+    def test_backup_and_restore_through_junctions(self) -> None:
+        import _winapi
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patcher = mock.patch.dict(os.environ, {"WORKS_DATA_DIR": tmp.name, "WORKS_FILES_DIR": ""})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        root = Path(tmp.name)
+        db.reset(str(root / "works.db"))
+        self.addCleanup(db.reset, ":memory:")
+        files = db.files_dir()
+        files.mkdir(parents=True, exist_ok=True)
+        referenced = {"chat-uploads/c/a": b"attachment", "ai-generated/c/a.png": b"image"}
+        for name in ("chat-uploads", "ai-generated"):
+            (root / "moved" / name).mkdir(parents=True)
+            _winapi.CreateJunction(str(root / "moved" / name), str(files / name))
+        for relative, data in referenced.items():
+            (files / relative).parent.mkdir(parents=True, exist_ok=True)
+            (files / relative).write_bytes(data)
+        (root / "moved" / "ai-generated" / "holiday.jpg").write_bytes(b"mine")
+
+        def target() -> dict[str, bytes]:
+            return {path.relative_to(root).as_posix(): path.read_bytes() for path in (root / "moved").rglob("*") if path.is_file()}
+
+        before = target()
+        archive = bundle.create_bundle(root / "backup.zip")
+        with zipfile.ZipFile(archive) as made:
+            self.assertEqual({name: made.read("files/" + name) for name in referenced}, referenced)
+
+        # Selama junction masih terpasang, restore menolak sebelum menyentuh apa pun.
+        with self.assertRaisesRegex(RestoreError, "unsafe path"):
+            bundle.restore_bundle(archive, root / "safety.zip")
+        self.assertTrue(linked(files / "chat-uploads") and linked(files / "ai-generated"))
+        self.assertEqual(target(), before)
+
+        # ZIP tanpa berkas di balik tautan lolos periksa: yang dibuang hanya tautannya.
+        empty = root / "empty.zip"
+        with zipfile.ZipFile(empty, "w") as made:
+            made.write(backup_database(root / "empty.db"), "works.db")
+        bundle.restore_bundle(empty, root / "safety.zip")
+        self.assertFalse(os.path.lexists(files / "chat-uploads") or os.path.lexists(files / "ai-generated"))
+        self.assertEqual(target(), before)
+
+        # Tanpa tautan, ZIP pertama memulihkan lampiran dan gambar yang dirujuk.
+        bundle.restore_bundle(archive, root / "safety-2.zip")
+        self.assertEqual({name: (files / name).read_bytes() for name in referenced}, referenced)
+        self.assertEqual(target(), before)
 
 
 if __name__ == "__main__":
