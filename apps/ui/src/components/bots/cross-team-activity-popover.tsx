@@ -26,7 +26,7 @@ import {
   type TeamSignal,
 } from "@/lib/cross-team-signals";
 import { notify } from "@/lib/notify";
-import { activateWorkspaceTab, findGroupIdForTab, getTeamLayout, openOrFocusWorkspaceTab, switchTeam } from "@/lib/workspace";
+import { focusTab, openOrFocusWorkspaceTab, switchTeam } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
 type Section = "needs_you" | "working" | "stale" | "done";
@@ -185,10 +185,9 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
   };
 
   const openSignal = (signal: CrossTeamActivityItem) => {
-    const groupId = signal.tabId ? findGroupIdForTab(getTeamLayout(signal.teamId), signal.tabId) : null;
-    if (signal.tabId && groupId) {
-      enterTeam(signal.teamId);
-      activateWorkspaceTab(groupId, signal.tabId);
+    if (signal.tabId && focusTab(signal.tabId, signal.teamId)) {
+      setOpen(false);
+      markTeamConversationsRead(signal.teamId);
       void navigate({ to: "/chat" });
     } else if (signal.conversationId) {
       openChat(signal.teamId, { conversationId: signal.conversationId, botId: signal.botId, title: signal.title });

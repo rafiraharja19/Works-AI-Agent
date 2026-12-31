@@ -38,7 +38,7 @@ import { isDirty } from "@/lib/docx-edit";
 import { isBotPageTarget, SettingsTargetContext } from "@/lib/settings-index";
 import { downloadTextFile } from "@/lib/files/save-file";
 import { cn } from "@/lib/utils";
-import { getTeamLayout } from "@/lib/workspace/store";
+import { getSavedBotLayout, getTeamLayout } from "@/lib/workspace/store";
 
 const CHANNELS = [
   ["telegram", "Telegram", <BrandLogo name="telegram" />],
@@ -171,7 +171,8 @@ function TeamSettings({ data, bots, onRemoved }: { data: TeamDetailResponse; bot
 
   async function remove(hard: boolean) {
     // Team yang hilang membawa tabnya: suntingan di dalamnya tidak bisa dicapai lagi.
-    if (Object.values(getTeamLayout(team.id).groups).some((group) => group.tabs.some((tab) => isDirty(tab.id)))) {
+    const layouts = [getTeamLayout(team.id), ...team.bots.map((bot) => getSavedBotLayout(bot.id))];
+    if (layouts.some((layout) => layout && Object.values(layout.groups).some((group) => group.tabs.some((tab) => isDirty(tab.id))))) {
       return fail("remove", "Save or discard your file changes first.");
     }
     const ok = hard
