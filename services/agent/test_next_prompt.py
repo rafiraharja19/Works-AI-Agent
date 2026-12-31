@@ -50,6 +50,7 @@ class Case(unittest.TestCase):
         provider_router.upsert_provider("local", "openai_compat", "Local", "http://127.0.0.1:11434/v1", None)
         for model, provider in (("cloud-light", "cloud"), ("cloud-main", "cloud"), ("local-main", "local")):
             provider_router.upsert_model(model, provider)
+        app_settings.update_ui_settings({"suggest_next_message": True})  # bawaan mati (SP-1)
         self.light("cloud-light")
         self.model = Model()
         patcher = mock.patch.object(next_prompt, "_default_generate", lambda **kwargs: self.model(**kwargs))
@@ -97,8 +98,10 @@ class Conditions(Case):
         app_settings.update_ui_settings({"suggest_next_message": False})
         self.assertBlocked()
 
-    def test_setting_is_on_by_default(self):
-        self.assertIs(app_settings.get_ui_settings()["suggest_next_message"], True)
+    def test_setting_is_off_by_default(self):
+        db.execute("DELETE FROM app_settings WHERE key = ?", ("ui.suggest_next_message",))
+        self.assertIs(app_settings.get_ui_settings()["suggest_next_message"], False)
+        self.assertBlocked()
 
     def test_failed_stopped_or_unfinished_answer(self):
         for usage in ({"final_status": "stopped"}, {"final_status": "failed"}, {"final_status": "timeout"}, {"final_status": None},
@@ -162,6 +165,42 @@ class Conditions(Case):
     def test_budget_exceeded(self):
         with mock.patch.object(budget_guard, "limit_usd", return_value=1.0), mock.patch.object(budget_guard.usage_calls, "month_cost", return_value=2.0):
             self.assertBlocked()
+
+
+class Questions(Case):
+    """Jawaban yang ditutup pertanyaan tidak diberi saran: model mengarang jawabannya."""
+
+    def test_no_model_call_when_works_is_asking(self):
+        for text in (
+            "Untuk berapa orang acaranya?",
+            "How many people is it for?",
+            "Mau saya buatkan?",
+            "Apa hobi ibumu? Nanti saya carikan idenya.",
+            "Which one do you want?\n\n- Red\n- Blue",
+            "Bagian mana yang sakit? 🙂",
+            "**What is your budget?**",
+            'Should the title be "Home"?',
+            "你想要哪个？请告诉我",
+            "كم عددهم؟",
+        ):
+            with self.subTest(text):
+                self.assertTrue(next_prompt._asks(text))
+        self.assertBlocked(*self.chat(answer="Rapatnya tanggal berapa?"))
+
+    def test_other_question_marks_do_not_block(self):
+        for text in (
+            "Bug sudah saya perbaiki.",
+            'Judul "Siapa Kita?" sudah saya pakai.',
+            "I renamed the “Are you sure?” dialog.",
+            "```js\nuser?.name\n```",
+            "```\nunclosed ? fence",
+            "Regex `colou?r` matches both.",
+            "Lihat https://contoh.org/a?b=1 untuk rinciannya.",
+            "Why is it slow? The cache was off.\n\nI turned it on.",
+            "",
+        ):
+            with self.subTest(text):
+                self.assertFalse(next_prompt._asks(text))
 
 
 class LocalModel(Case):

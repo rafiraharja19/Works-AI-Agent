@@ -139,7 +139,7 @@ UI_DEFAULTS: dict[str, Any] = {
     "auto_continue_on_quota": True,
     "instruction_chars": 4000,  # 31c.5: batas per berkas AGENTS.md/CLAUDE.md
     "instruction_folders": 3,
-    "suggest_next_message": True,  # 38.2q: mati = tidak ada panggilan model
+    "suggest_next_message": False,  # 38.2q, SP-1: bawaan mati; mati = tidak ada panggilan model
 }
 UI_INT_RANGES = {"instruction_chars": (500, 16_000), "instruction_folders": (1, 8)}
 UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")

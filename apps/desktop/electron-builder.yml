@@ -33,7 +33,7 @@ extraResources:
     to: agent
     filter:
       - "**/*"
-      - "!.venv/**"
+      - "!**/.venv" # entrinya sendiri, juga bila junction/symlink: `.venv/**` tidak mencocokkan tautan, lalu NSIS mengikutinya
       - "!**/__pycache__/**"
       - "!evaluation/**"
       - "!docs/**"
@@ -49,6 +49,10 @@ extraResources:
     to: agent/subagent-icons.json
   - from: build/python
     to: python
+    # Peluncur skrip pip tidak dipakai dan memuat path venv mesin build.
+    filter: ["**/*", "!Lib/site-packages/bin/**"]
+# Menggagalkan `npm run dist` bila resources/agent berisi tautan atau berkas yang tidak dilacak git.
+afterPack: ./scripts/check-packed-agent.mjs
 # Hanya agar `npm run dist` menghasilkan latest.yml (+ .blockmap) untuk pembaruan. Alamat ini tidak pernah dihubungi: sumber pembaruan sebenarnya
 # ditetapkan saat jalan dari WORKS_UPDATE_FEED atau desktop-settings.json (lihat docs/updates.md); tanpa itu pembaruan mati.
 publish:

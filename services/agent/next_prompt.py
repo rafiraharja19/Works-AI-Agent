@@ -95,6 +95,28 @@ def _over_budget(conversation: dict) -> bool:
         return True
 
 
+# Blok/inline code dan URL; kutipan yang masih diikuti kata (kutipan di tengah kalimat).
+_NOT_ASKED = re.compile(
+    r"(?s:```.*?(?:```|\Z))|`[^`\n]*`|\b(?:https?://|www\.)\S+?(?=[?\uff1f\u061f!.,)\]]*(?:\s|$))"
+    r"|[\"\u201c\u00ab][^\"\u201c\u201d\u00ab\u00bb\n]*[\"\u201d\u00bb](?=[ \t,;:]*\w)"
+)
+_LIST_ITEM = re.compile(r"\s*(?:[-*+\u2022]|\d{1,2}[.)]|[A-Za-z][.)])\s")
+
+
+def _asks(answer: str) -> bool:
+    """Apakah paragraf terakhir bertanya. Daftar pilihan pendek dan baris tanpa huruf sesudahnya ikut dibaca bersama paragraf sebelumnya."""
+    tail = []
+    for paragraph in reversed(re.split(r"\n\s*\n", _NOT_ASKED.sub(" ", answer).strip())):
+        tail.append(paragraph)
+        if not all(
+            (_LIST_ITEM.match(line) and len(line.split()) <= 12) or not any(map(str.isalpha, line))
+            for line in paragraph.splitlines()
+        ):
+            break
+    # "?" ASCII yang menempel ke huruf sesudahnya adalah sintaks (``a?.b``), bukan pertanyaan.
+    return re.search(r"\?(?![\w.=])|[\uff1f\u061f]", "\n".join(tail)) is not None
+
+
 def _eligible(conversation_id: str, message_id: str) -> Optional[tuple[dict, list[dict], str]]:
     """(percakapan, jalur, model) bila jawaban ini boleh ditebak lanjutannya; None bila tidak."""
     if not app_settings.get_ui_settings()["suggest_next_message"]:
@@ -108,6 +130,9 @@ def _eligible(conversation_id: str, message_id: str) -> Optional[tuple[dict, lis
     if answer is None or answer["id"] != message_id or answer["role"] != "assistant":
         return None
     if answer.get("final_status") not in ("done", "completed") or answer.get("error_code"):
+        return None
+    # Works sedang bertanya: saran akan mengarang jawaban pengguna.
+    if _asks(str(answer.get("content") or "")):
         return None
     if conversation.get("ai_status") != "idle" or run_manager.active_for(conversation_id):
         return None

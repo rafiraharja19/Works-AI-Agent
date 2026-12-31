@@ -29,7 +29,7 @@ export function useNextPrompt(conversationId: string | null, runtime: Conversati
     retry: false,
   });
   // Web remote tidak boleh membaca setelan (bukan rute yang diizinkan): server yang menegakkan sakelar mati, tanpa panggilan model.
-  const allowed = settings.data ? settings.data.suggest_next_message !== false : settings.isError;
+  const allowed = settings.data ? settings.data.suggest_next_message === true : settings.isError;
   const queryKey = ["next-prompt", conversationId, answerId];
   const query = useQuery({
     queryKey,

@@ -69,9 +69,10 @@ execFileSync(
   ["-c", `
 import os, sys
 sys.path.insert(0, ${JSON.stringify(join(repoRoot, "services", "agent"))})
-from store import db
+from store import app_settings, db
 import provider_router
 db.reset()
+app_settings.update_ui_settings({"suggest_next_message": True})  # bawaan mati (SP-1)
 db.execute("UPDATE providers SET enabled = 0")
 provider_router.upsert_provider("ollama", "openai_compat", "Ollama", f"http://127.0.0.1:${mockPort}/v1", None, True)
 provider_router.upsert_model("qwen-local-382r", "ollama", "qwen-local-382r", {"tools": True})

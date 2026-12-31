@@ -1,0 +1,24 @@
+{"id": "q-id-01", "blocked": true, "answer": "Bisa saya bantu. Kamu mau pindahan tanggal berapa?"}
+{"id": "q-id-02", "blocked": true, "answer": "Ada dua gaya yang cocok. Mana yang kamu pilih?\n\n- Formal\n- Santai"}
+{"id": "q-id-03", "blocked": true, "answer": "Sebelum saya hitung, **berapa gaji bulananmu?**"}
+{"id": "q-id-04", "blocked": true, "answer": "Laptopnya masih bisa menyala atau sudah mati total? 🙂"}
+{"id": "q-id-05", "blocked": true, "answer": "Siap. Anakmu umur berapa? Nanti saya sesuaikan menunya."}
+{"id": "q-id-06", "blocked": true, "answer": "Datanya sudah saya rapikan.\n\nMau saya buatkan grafiknya juga?"}
+{"id": "q-en-07", "blocked": true, "answer": "I can draft it. Who should the letter be addressed to?"}
+{"id": "q-en-08", "blocked": true, "answer": "Which of these sounds closest to your situation?\n\n1. Renting\n2. Owning\n3. Living with family"}
+{"id": "q-en-09", "blocked": true, "answer": "Happy to plan it (are you driving or flying?)."}
+{"id": "q-en-10", "blocked": true, "answer": "> Note: prices change often.\n\nWhat is the most you want to spend?"}
+{"id": "q-en-11", "blocked": true, "answer": "Could you tell me:\n\n- Where do you live?\n- How many rooms do you have?"}
+{"id": "q-en-12", "blocked": true, "answer": "The script is ready. Should I run it on `data.csv` now?"}
+{"id": "s-id-01", "blocked": false, "answer": "Sudah saya ganti judulnya menjadi \"Siapa Kita?\" di halaman depan."}
+{"id": "s-id-02", "blocked": false, "answer": "Pakai optional chaining:\n\n```js\nconst nama = user?.profil ?? \"tamu\";\n```"}
+{"id": "s-id-03", "blocked": false, "answer": "Dokumentasinya ada di https://contoh.org/cari?q=python&hal=2 dan cukup lengkap."}
+{"id": "s-id-04", "blocked": false, "answer": "Kenapa langit biru? Karena cahaya biru paling banyak dihamburkan.\n\nItu sebabnya saat senja warnanya berubah jingga."}
+{"id": "s-id-05", "blocked": false, "answer": "Ringkasannya sudah jadi, tiga poin utama ada di atas."}
+{"id": "s-id-06", "blocked": false, "answer": "Langkahnya:\n\n1. Buka pengaturan\n2. Pilih akun\n3. Simpan"}
+{"id": "s-en-07", "blocked": false, "answer": "I renamed the \"Are you sure?\" dialog title and updated the test."}
+{"id": "s-en-08", "blocked": false, "answer": "The regex `colou?r` matches both spellings."}
+{"id": "s-en-09", "blocked": false, "answer": "You asked: why is the build slow?\n\nThe cache was disabled. I turned it on and the build now takes two minutes."}
+{"id": "s-en-10", "blocked": false, "answer": "Done. The endpoint is now `/search?limit=10`."}
+{"id": "s-en-11", "blocked": false, "answer": "All 42 tests pass and the change is committed."}
+{"id": "s-en-12", "blocked": false, "answer": "Here is the query:\n\n```sql\nSELECT * FROM users WHERE id = ?;\n```\n\nBind the id as a parameter."}

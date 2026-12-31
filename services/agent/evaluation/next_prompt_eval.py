@@ -3,7 +3,7 @@
     python evaluation/next_prompt_eval.py                                   # hanya perkiraan biaya, tanpa jaringan
     python evaluation/next_prompt_eval.py --run --max-calls 80 --max-usd 0.5   # memanggil model sungguhan (berbayar, minta izin pemilik)
 
-Tiap permintaan ke penyedia berjarak paling sedikit 5 detik (aturan pemilik), termasuk ulangan. ``--judge`` mengganti model penilai.
+Tiap permintaan ke penyedia berjarak paling sedikit 5 detik (aturan pemilik), termasuk ulangan. ``--judge`` mengganti model penilai, ``--cases`` mengganti berkas contoh (boleh lebih dari satu, satu batas bersama).
 
 Lulus: paling sedikit 70% saran dinilai masuk akal DAN paling banyak 10% percakapan selesai tetap mendapat saran. Tidak lulus:
 bawaan setelan ``suggest_next_message`` menjadi mati. Kunci API hanya dari lingkungan. Jawaban mentah tersimpan di ``--out``
@@ -178,9 +178,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--max-usd", type=float)
     parser.add_argument("--model", default=compare.WORKS_DEFAULT_MODEL, help="model Fast tasks yang diuji")
     parser.add_argument("--judge", default=compare.JUDGE_MODEL, help="model penilai")
+    parser.add_argument("--cases", type=Path, nargs="+", default=[CASES_PATH], help="berkas contoh")
     parser.add_argument("--out", type=Path, default=EVALUATION_DIR / "results" / "next-prompt")
     args = parser.parse_args(argv)
-    cases = load_cases()
+    cases = [case for path in args.cases for case in load_cases(path)]
     plan = estimate(cases, args.model, args.judge)
     print(f"{len(cases)} soal, paling banyak {plan['calls']} panggilan ({args.model} + penilai {args.judge}), "
           f"biaya terburuk US${plan['max_usd']:.4f}; satu saran dalam pemakaian nyata paling banyak US${plan['max_usd_per_suggestion']:.6f}")
