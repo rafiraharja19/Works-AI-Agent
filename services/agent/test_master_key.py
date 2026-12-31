@@ -228,7 +228,7 @@ class CanAnswerTests(MasterKeyCase):
         db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES ('groq_api_key', ?, '', ?, ?)", (token, db.now_iso(), db.now_iso()))
 
     def answer(self, *, port=False, agent=False):
-        with mock.patch.object(router.local_runtime, "port_alive", return_value=port), mock.patch.object(router.external_agents, "detect", return_value={"installed": agent}):
+        with mock.patch("local_runtime.port_alive", return_value=port), mock.patch.object(router.external_agents, "detect", return_value={"installed": agent}):
             router._probes.clear()
             return asyncio.run(router.list_secrets())["can_answer"]
 

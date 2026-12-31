@@ -3,7 +3,6 @@
 import asyncio
 import time
 from typing import Any, Callable
-from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
@@ -12,10 +11,10 @@ from channels import CHANNEL_WEB_REMOTE, principal_for
 from pydantic import BaseModel, ConfigDict, Field
 
 import external_agents
-import local_runtime
 import provider_admin
 import secret_store
 import tools_secret
+from routers.providers import local_ready
 from store import audit
 
 router = APIRouter()
@@ -50,17 +49,6 @@ def _cached(name: str, probe: Callable[[], bool]) -> bool:
     return hit[1]
 
 
-def _local_ready(provider: dict[str, Any]) -> bool:
-    runtime = local_runtime.RUNTIMES.get(provider["id"])
-    try:
-        port = urlsplit(provider["base_url"]).port
-    except ValueError:
-        port = None
-    if runtime is None or port != runtime.port:
-        return True  # URL lokal buatan sendiri tidak bisa diperiksa: dianggap siap
-    return _cached(provider["id"], lambda: local_runtime.port_alive(runtime.port, timeout=0.5))
-
-
 def _can_answer() -> bool:
     """38.8b: masih ada yang bisa menjawab chat? Tanpa uji jaringan ke awan."""
     cloud, local = [], []
@@ -69,7 +57,7 @@ def _can_answer() -> bool:
             (local if provider_admin._is_local_provider(provider) else cloud).append(provider)
     return (
         any(key["has_key"] and key["state"] != "disabled" for provider in cloud for key in provider["keys"])
-        or any(_local_ready(provider) for provider in local)
+        or any(_cached(provider["id"], lambda: local_ready(provider)) for provider in local)
         or _cached("agent", lambda: any(external_agents.detect(agent)["installed"] for agent in external_agents.AGENTS))
     )
 
