@@ -1,7 +1,9 @@
 """Rahasia/API key yang diatur dari GUI (Fase 8c-0). Nilai tidak pernah dikembalikan; hanya status."""
 
 import asyncio
-from typing import Any
+import time
+from typing import Any, Callable
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
@@ -9,6 +11,8 @@ from api_errors import api_error
 from channels import CHANNEL_WEB_REMOTE, principal_for
 from pydantic import BaseModel, ConfigDict, Field
 
+import external_agents
+import local_runtime
 import provider_admin
 import secret_store
 import tools_secret
@@ -34,12 +38,51 @@ def _bad(exc: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(exc))
 
 
+PROBE_CACHE_SECONDS = 30
+_probes: dict[str, tuple[float, bool]] = {}
+
+
+def _cached(name: str, probe: Callable[[], bool]) -> bool:
+    """Cek port dan ``--version`` lambat: hasilnya dipakai ulang sebentar, tidak per permintaan."""
+    hit = _probes.get(name)
+    if hit is None or time.monotonic() - hit[0] >= PROBE_CACHE_SECONDS:
+        hit = _probes[name] = (time.monotonic(), probe())
+    return hit[1]
+
+
+def _local_ready(provider: dict[str, Any]) -> bool:
+    runtime = local_runtime.RUNTIMES.get(provider["id"])
+    try:
+        port = urlsplit(provider["base_url"]).port
+    except ValueError:
+        port = None
+    if runtime is None or port != runtime.port:
+        return True  # URL lokal buatan sendiri tidak bisa diperiksa: dianggap siap
+    return _cached(provider["id"], lambda: local_runtime.port_alive(runtime.port, timeout=0.5))
+
+
+def _can_answer() -> bool:
+    """38.8b: masih ada yang bisa menjawab chat? Tanpa uji jaringan ke awan."""
+    cloud, local = [], []
+    for provider in provider_admin.list_providers():
+        if provider["enabled"]:
+            (local if provider_admin._is_local_provider(provider) else cloud).append(provider)
+    return (
+        any(key["has_key"] and key["state"] != "disabled" for provider in cloud for key in provider["keys"])
+        or any(_local_ready(provider) for provider in local)
+        or _cached("agent", lambda: any(external_agents.detect(agent)["installed"] for agent in external_agents.AGENTS))
+    )
+
+
 @router.get("/api/secrets")
 async def list_secrets() -> dict:
+    master_key = await asyncio.to_thread(secret_store.key_status)
     return {
         "secrets": await asyncio.to_thread(secret_store.status),
         "storage": "Windows Credential Manager (master key); values are encrypted in the database",
-        "master_key": await asyncio.to_thread(secret_store.key_status),
+        "master_key": master_key,
+        # None = tidak diperiksa: semua rahasia terbuka, jadi tidak ada banner yang perlu diputuskan
+        "can_answer": None if master_key["state"] == "ok" else await asyncio.to_thread(_can_answer),
     }
 
 

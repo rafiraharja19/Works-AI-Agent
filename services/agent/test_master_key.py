@@ -9,6 +9,7 @@ from unittest import mock
 
 from cryptography.fernet import Fernet
 
+import provider_admin
 import push_web
 import remote_access
 import secret_store
@@ -214,6 +215,53 @@ class IsolationTests(unittest.TestCase):
         offenders = [path.name for path in AGENT_DIR.glob("test_*.py") if path.name != Path(__file__).name and pattern.search(path.read_text(encoding="utf-8"))]
         self.assertEqual(offenders, [])
         self.assertIn("secret_store.set_backend(secret_store.MemoryBackend())", (AGENT_DIR / "run_offline_tests.py").read_text(encoding="utf-8"))
+
+
+class CanAnswerTests(MasterKeyCase):
+    """38.8b: banner rahasia hanya bila Works tidak bisa menjawab sama sekali."""
+
+    def setUp(self):
+        super().setUp()
+        db.execute("UPDATE providers SET enabled = 0")  # tanpa bawaan; tiap kasus menambah sendiri
+        router._probes.clear()
+        token = Fernet(Fernet.generate_key()).encrypt(b"x" * 40).decode()
+        db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES ('groq_api_key', ?, '', ?, ?)", (token, db.now_iso(), db.now_iso()))
+
+    def answer(self, *, port=False, agent=False):
+        with mock.patch.object(router.local_runtime, "port_alive", return_value=port), mock.patch.object(router.external_agents, "detect", return_value={"installed": agent}):
+            router._probes.clear()
+            return asyncio.run(router.list_secrets())["can_answer"]
+
+    def add(self, provider_id, base_url, ref=None):
+        provider_admin.put_provider(provider_id, kind="openai_compat", name=provider_id, base_url=base_url, api_key_ref=ref, enabled=True, daily_request_limit=None)
+
+    def test_table(self):
+        cloud = "https://api.example.com/v1"
+        cases = [
+            ("no provider, no agent", [], {}, False),
+            ("cloud key that cannot be opened", [("groq", cloud, "secret:groq_api_key")], {}, False),
+            ("cloud key from the environment", [("acme", cloud, "env:ACME_API_KEY")], {}, True),
+            ("local program running", [("ollama", "http://localhost:11434/v1", None)], {"port": True}, True),
+            ("local program installed but off", [("ollama", "http://localhost:11434/v1", None)], {}, False),
+            ("custom local URL cannot be checked", [("mine", "http://127.0.0.1:8080/v1", None)], {}, True),
+            ("external agent installed", [], {"agent": True}, True),
+        ]
+        for label, providers, probes, expected in cases:
+            with self.subTest(label), mock.patch.dict("os.environ", {"ACME_API_KEY": "sk-env-value-1234"}):
+                db.execute("UPDATE providers SET enabled = 0")
+                for provider in providers:
+                    self.add(*provider)
+                self.assertEqual(self.answer(**probes), expected)
+
+    def test_probes_are_cached_and_skipped_while_secrets_open(self):
+        with mock.patch.object(router.external_agents, "detect", return_value={"installed": False}) as detect:
+            asyncio.run(router.list_secrets())
+            asyncio.run(router.list_secrets())
+            self.assertEqual(detect.call_count, 1)
+            db.execute("DELETE FROM secrets")
+            router._probes.clear()
+            self.assertIsNone(asyncio.run(router.list_secrets())["can_answer"])
+            self.assertEqual(detect.call_count, 1)
 
 
 if __name__ == "__main__":

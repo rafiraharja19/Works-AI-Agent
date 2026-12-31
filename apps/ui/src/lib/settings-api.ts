@@ -406,7 +406,7 @@ export type MasterKeyStatus = {
 };
 
 export const secretsApi = {
-  list: async () => (await apiJson<{ secrets: SecretStatus[]; storage: string; master_key?: MasterKeyStatus }>("/api/secrets")),
+  list: async () => (await apiJson<{ secrets: SecretStatus[]; storage: string; master_key?: MasterKeyStatus; can_answer?: boolean | null }>("/api/secrets")),
   startNewKey: () => apiJson<MasterKeyStatus>("/api/secrets/master-key/new", { method: "POST" }),
   save: (name: string, value: string) => apiJson(`/api/secrets/${enc(name)}`, { method: "PUT", json: { value } }),
   remove: (name: string) => apiJson(`/api/secrets/${enc(name)}`, { method: "DELETE" }),

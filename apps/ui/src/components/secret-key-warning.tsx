@@ -18,7 +18,7 @@ const PHONE_SECRET = "webpush_vapid_private";
 function useKeyProblem() {
   const query = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list, retry: false });
   const status = query.data?.master_key;
-  return status && status.state !== "ok" ? { ...status, state: status.state } : null;
+  return status && status.state !== "ok" ? { ...status, state: status.state, canAnswer: query.data?.can_answer } : null;
 }
 
 /** Nama rahasia dan entri brankas yang tidak terbuka, untuk tanda di barisnya (38.8a). Tanpa nilai. */
@@ -70,9 +70,15 @@ export function SecretKeyRecovery() {
   );
 }
 
+/** Banner hanya bila ada rahasia tak terbuka DAN Works tidak bisa menjawab sama sekali (38.8b). */
+export function useSecretBanner() {
+  const problem = useKeyProblem();
+  return problem?.canAnswer === false ? problem : null;
+}
+
 /** Di atas chat, pola `SetupBanner`. */
 export function SecretKeyBanner() {
-  const problem = useKeyProblem();
+  const problem = useSecretBanner();
   const navigate = useNavigate();
   if (!problem) return null;
   return (

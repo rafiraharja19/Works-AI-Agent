@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SecretKeyBanner, SecretKeyRecovery } from "@/components/secret-key-warning";
+import { SetupBanner } from "@/components/setup-banner";
 import { ConfirmHost } from "@/lib/confirm";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -61,11 +62,32 @@ describe("SecretKeyRecovery", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("warns above the chat and opens Models & keys", async () => {
-    stubBackend({ "GET /api/secrets": list("unreadable", [GEMINI]) });
-    const { router } = renderWithApp(<SecretKeyBanner />);
-    fireEvent.click(await screen.findByRole("button", { name: "Review" }));
+  it("warns above the chat only when Works cannot answer, and opens Models & keys", async () => {
+    stubBackend({ "GET /api/secrets": { ...list("unreadable", [GEMINI]), can_answer: false }, "GET /api/setup/status": { ready: false } });
+    const { router } = renderWithApp(
+      <>
+        <SetupBanner />
+        <SecretKeyBanner />
+      </>,
+    );
+    const review = await screen.findByRole("button", { name: "Review" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Finish setup" })).toBeNull()); // satu banner saja
+    fireEvent.click(review);
     await waitFor(() => expect(router.state.location.pathname).toBe("/settings"));
     expect(router.state.location.search).toMatchObject({ section: "models" });
+  });
+
+  it("stays out of the chat while something can still answer", async () => {
+    const calls = stubBackend({ "GET /api/secrets": { ...list("unreadable", [GEMINI]), can_answer: true }, "GET /api/setup/status": { ready: false } });
+    renderWithApp(
+      <>
+        <SetupBanner />
+        <SecretKeyBanner />
+      </>,
+    );
+    expect(await screen.findByRole("button", { name: "Finish setup" })).toBeTruthy();
+    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/secrets")).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
   });
 });
