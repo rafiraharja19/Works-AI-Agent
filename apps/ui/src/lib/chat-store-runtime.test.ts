@@ -119,6 +119,14 @@ describe("runtime per percakapan (ADR 17.3)", () => {
     });
     expect(ok).toBe(false);
     expect(api.streamChat).toHaveBeenCalledTimes(4);
+    // 38.2b2: sesudah setelan diterapkan tetap SATU toast, sebab dulu.
+    const { notify } = await import("@/lib/notify");
+    const toast = vi.spyOn(notify, "error");
+    await act(async () => {
+      await store.sendChatMessage({ text: "m5", applied: "Plan mode", userName: "U", errorText: "gagal" });
+    });
+    expect(toast.mock.calls).toEqual([["Up to 4 answers can run at once. Wait for one to finish. Already applied: Plan mode. Your message was not sent."]]);
+    toast.mockRestore();
     await act(async () => streams.forEach((stream) => stream.close()));
   });
 

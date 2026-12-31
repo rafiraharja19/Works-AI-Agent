@@ -2663,11 +2663,11 @@ export async function sendChatMessage(options: {
   const rec = ensureRecord(k);
   const text = options.text.trim();
   // Composer sudah mengosongkan kolom: bila pesan ditolak setelah setelan diterapkan, isinya harus kembali.
-  const refuse = () => {
+  const refuse = (reason?: string) => {
     if (options.applied) {
       patchRuntime(k, { prefill: options.draft ?? text, prefillAppend: false });
-      notify.error(`Your message was not sent. Already applied: ${options.applied}.`);
-    }
+      notify.error(reason ? `${reason} Already applied: ${options.applied}. Your message was not sent.` : `Your message was not sent. Already applied: ${options.applied}.`);
+    } else if (reason) notify.error(reason);
     return false;
   };
   if (
@@ -2683,8 +2683,7 @@ export async function sendChatMessage(options: {
     return refuse();
   abortFinalizedRuns(k);
   if (liveStreamCount() >= MAX_CONCURRENT_STREAMS) {
-    notify.error(`Up to ${MAX_CONCURRENT_STREAMS} answers can run at once. Wait for one to finish.`);
-    return refuse();
+    return refuse(`Up to ${MAX_CONCURRENT_STREAMS} answers can run at once. Wait for one to finish.`);
   }
   let epoch = bumpRuntimeEpoch(k); // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   if (rec.activeQuestion?.pinned) {
