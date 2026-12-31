@@ -233,6 +233,8 @@ def _build_server_entry(entry: dict) -> Optional[dict]:
     activity = compact_tool_activity(entry.get("tool_activity"))
     if activity:
         clean["tool_activity"] = activity
+    if role == "user" and entry.get("context_log"):  # skill dan plugin pilihan (38.2o): hanya nama
+        clean["context_log"] = entry["context_log"]
     if isinstance(entry.get("artifacts"), list) and entry["artifacts"]:
         clean["artifacts"] = entry["artifacts"][:10]
     if isinstance(entry.get("sources"), list) and entry["sources"]:

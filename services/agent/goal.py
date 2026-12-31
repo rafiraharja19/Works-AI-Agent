@@ -72,7 +72,7 @@ def set_goal(conversation_id: str, text: str, *, max_steps: Optional[int] = None
         raise GoalError(404, "conversation_not_found", "Conversation not found.")
     now = db.now_iso()
     db.execute("DELETE FROM conversation_goals WHERE conversation_id = ?", (conversation_id,))  # tujuan baru: message_id kembali NULL
-    drop_skills(conversation_id)
+    drop_choices(conversation_id)
     db.execute(
         "INSERT INTO conversation_goals (conversation_id, text, phase, max_steps, max_tokens, created_at, updated_at) VALUES (?, ?, 'continue', ?, ?, ?, ?)",
         (conversation_id, cleaned, steps, tokens, now, now),
@@ -89,32 +89,33 @@ def frame(conversation_id: str) -> Optional[dict[str, Any]]:
 
 
 # Skill pilihan untuk giliran pertama tujuan (38.1b). Disimpan di app_settings: tanpa kolom baru, tahan restart.
-def _skills_key(conversation_id: str) -> str:
-    return f"goal_skills:{conversation_id}"
+def _choice_key(kind: str, conversation_id: str) -> str:
+    return f"goal_{kind}:{conversation_id}"
 
 
-def set_skills(conversation_id: str, names: list[str]) -> None:
+def set_choice(conversation_id: str, kind: str, names: list[str]) -> None:
+    """``kind``: ``skills`` (38.1b) atau ``plugins`` (38.2o)."""
     db.execute(
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-        (_skills_key(conversation_id), json.dumps(names), db.now_iso()),
+        (_choice_key(kind, conversation_id), json.dumps(names), db.now_iso()),
     )
 
 
-def pending_skills(conversation_id: str) -> list[str]:
-    """Nama skill yang menunggu giliran pertama; kosong bila tujuan sudah bertaut atau tidak aktif."""
+def pending_choice(conversation_id: str, kind: str) -> list[str]:
+    """Nama pilihan yang menunggu giliran pertama; kosong bila tujuan sudah bertaut atau tidak aktif."""
     goal = get(conversation_id)
     if not is_active(goal) or goal["message_id"] is not None:
         return []
-    row = db.row("SELECT value FROM app_settings WHERE key = ?", (_skills_key(conversation_id),))
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (_choice_key(kind, conversation_id),))
     return json.loads(row["value"]) if row else []
 
 
-def drop_skills(conversation_id: str) -> None:
-    db.execute("DELETE FROM app_settings WHERE key = ?", (_skills_key(conversation_id),))
+def drop_choices(conversation_id: str) -> None:
+    db.execute("DELETE FROM app_settings WHERE key IN (?, ?)", (_choice_key("skills", conversation_id), _choice_key("plugins", conversation_id)))
 
 
 def clear(conversation_id: str) -> bool:
-    drop_skills(conversation_id)
+    drop_choices(conversation_id)
     return db.execute("DELETE FROM conversation_goals WHERE conversation_id = ?", (conversation_id,)).rowcount > 0
 
 

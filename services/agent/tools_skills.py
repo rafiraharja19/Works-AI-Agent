@@ -23,6 +23,8 @@ import yaml
 from fastapi import HTTPException
 
 import artifacts
+import mcp_manager
+import plugin_store
 import run_context
 import tool_registry
 import skill_format
@@ -36,6 +38,7 @@ from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
 from agent_context.loader import render
 from store import audit, db
+from store import mcp as mcp_store
 
 logger = logging.getLogger(__name__)
 
@@ -399,10 +402,10 @@ def _refuse_chosen(code: str, status: int, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
 
-def _clean_chosen(values: Optional[Sequence[str]]) -> list[str]:
+def _clean_chosen(values: Optional[Sequence[str]], kind: str = "skills", limit: int = MAX_CHOSEN) -> list[str]:
     names = [str(value).strip() for value in values or []]
-    if len(names) > MAX_CHOSEN or len(set(names)) != len(names) or not all(names):
-        raise _refuse_chosen("skills_invalid", 422, f"Choose up to {MAX_CHOSEN} different skills.")
+    if len(names) > limit or len(set(names)) != len(names) or not all(names):
+        raise _refuse_chosen(f"{kind}_invalid", 422, f"Choose up to {limit} different {kind}.")
     return names
 
 
@@ -433,36 +436,52 @@ def prepare_chosen(values: Optional[Sequence[str]], *, conversation: Mapping[str
 
     ``replay``: nama berasal dari catatan pesan pemilik (ulangi jawaban, coba lagi otomatis), jadi kanal tidak diperiksa lagi.
     """
-    import bot_policy
-
     names = _clean_chosen(values)
     if not names:
         return []
-    if not replay and not is_owner_channel():
-        raise _refuse_chosen("skills_owner_only", 403, "Only your own messages can choose skills.")
-    if work_mode.opened_by_others(dataclasses.replace(run_context.current(), conversation_id=conversation.get("id"))):
-        raise _refuse_chosen("skills_others_conversation", 403, "This conversation was started by an email or webhook, so skills cannot be chosen here. Start a new chat.")
+    _check_sender(conversation, "skills", replay)
     if not skill_tools_enabled():
         raise _refuse_chosen("skills_off", 409, "Skills are turned off.")
-    try:
-        policy = bot_policy.resolve_for_conversation(conversation, run_context.current().channel)
-    except bot_policy.BotPolicyError as exc:
-        raise _refuse_chosen(exc.code, exc.status_code, exc.message) from None
+    policy = _chosen_policy(conversation)
     for name in names:  # semua diperiksa dulu, supaya use_count tidak naik untuk pesan yang ditolak
         _load_chosen(name, policy, count=False)
     return [_load_chosen(name, policy, count) for name in names]
 
 
-def recorded_chosen(message: Optional[Mapping[str, Any]]) -> list[str]:
-    """Nama skill yang tercatat pada pesan pengguna (``messages.context_log``)."""
+def _check_sender(conversation: Mapping[str, Any], kind: str, replay: bool) -> None:
+    """Pilihan (skill atau plugin) hanya dari pesan pemilik, di percakapan yang tidak dibuka orang lain."""
+    if not replay and not is_owner_channel():
+        raise _refuse_chosen(f"{kind}_owner_only", 403, f"Only your own messages can choose {kind}.")
+    if work_mode.opened_by_others(dataclasses.replace(run_context.current(), conversation_id=conversation.get("id"))):
+        raise _refuse_chosen(f"{kind}_others_conversation", 403, f"This conversation was started by an email or webhook, so {kind} cannot be chosen here. Start a new chat.")
+
+
+def _chosen_policy(conversation: Mapping[str, Any]) -> Any:
+    """Kebijakan Bot percakapan ini (``None`` = chat biasa); galatnya menjadi penolakan pesan."""
+    import bot_policy
+
+    try:
+        return bot_policy.resolve_for_conversation(conversation, run_context.current().channel)
+    except bot_policy.BotPolicyError as exc:
+        raise _refuse_chosen(exc.code, exc.status_code, exc.message) from None
+
+
+def _chosen_target(conversation_id: Optional[str]) -> dict[str, Any]:
+    """Percakapan tujuan untuk memeriksa pilihan sebelum ada pesan (goal dan bg)."""
+    row = db.row("SELECT id, team_id, bot_id, engine_id FROM conversations WHERE id = ?", (conversation_id,)) if conversation_id else None
+    return row or {"id": conversation_id}
+
+
+def recorded_chosen(message: Optional[Mapping[str, Any]], key: str = "skills", limit: int = MAX_CHOSEN) -> list[str]:
+    """Nama skill (atau plugin) yang tercatat pada pesan pengguna (``messages.context_log``)."""
     log = (message or {}).get("context_log")
     if isinstance(log, str):
         try:
             log = json.loads(log)
         except ValueError:
             return []
-    names = log.get("skills") if isinstance(log, dict) else None
-    return [name for name in names if isinstance(name, str)][:MAX_CHOSEN] if isinstance(names, list) else []
+    names = log.get(key) if isinstance(log, dict) else None
+    return [name for name in names if isinstance(name, str)][:limit] if isinstance(names, list) else []
 
 
 def chosen_block(chosen: Sequence[Mapping[str, Any]]) -> str:
@@ -482,5 +501,116 @@ def note_chosen(chosen: Sequence[Mapping[str, Any]]) -> None:
 
 def check_chosen(values: Sequence[str], conversation_id: Optional[str]) -> list[str]:
     """Tolak pilihan yang tidak bisa dipakai tanpa memuatnya (goal dan bg, sebelum apa pun dicatat); nama yang sudah dirapikan."""
-    conversation = db.row("SELECT id, team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,)) if conversation_id else None
-    return [skill["name"] for skill in prepare_chosen(values, conversation=conversation or {"id": conversation_id}, count=False)]
+    return [skill["name"] for skill in prepare_chosen(values, conversation=_chosen_target(conversation_id), count=False)]
+
+
+# Plugin pilihan pemilik (38.2o): nama diperiksa di server; skill dan connector-nya disiapkan untuk satu giliran. Tidak memberi
+# izin apa pun: isi skill tetap dimuat model lewat ``use_skill``, dan tool connector yang dideklarasikan tetap melewati Plan,
+# kebijakan Bot, dan kartu persetujuan. Di modul ini karena alasan yang sama dengan skill pilihan (lingkaran impor, 31e.2).
+MAX_PLUGINS = 3
+
+
+def _plugin_not_allowed(name: str) -> HTTPException:
+    return _refuse_chosen("plugin_not_allowed", 403, f"Plugin '{name}' is not allowed for this Bot, or its connector is not connected.")
+
+
+def _plugin_tampered(name: str) -> HTTPException:
+    return _refuse_chosen("plugin_tampered", 409, f"Plugin '{name}' changed outside of an approval. Install and approve it again.")
+
+
+def _plugin_skills(plugin: Mapping[str, Any], policy: Any) -> list[dict[str, str]]:
+    """Skill plugin yang bisa dimuat model di giliran ini: aktif, utuh, bukan ``disable-model-invocation``."""
+    if not skill_tools_enabled():
+        return []
+    found = []
+    for skill in plugin_store.owned_skills_of(plugin["name"], plugin):
+        row = skills_store.get(skill)
+        if row.get("deleted_at") or not row["enabled"] or row.get("disable_model_invocation"):
+            continue
+        try:
+            skills_store.usable(skill)
+        except skills_store.SkillError:
+            raise _plugin_tampered(plugin["name"]) from None
+        if policy is not None and not (policy.allows_skill(skill) and policy.allows_tool("use_skill")):
+            raise _plugin_not_allowed(plugin["name"])
+        found.append({"name": skill, "description": row["description"]})
+    return found
+
+
+def _plugin_connectors(plugin: Mapping[str, Any], policy: Any) -> list[dict[str, Any]]:
+    """Server MCP plugin yang disetujui dan aktif, beserta nama tool-nya yang boleh dipakai."""
+    manager = mcp_manager.manager
+    found = []
+    for server_id in plugin["installed_servers"]:
+        server = mcp_store.get(server_id)
+        if server is None or server["status"] != "approved":
+            continue
+        tools = sorted(manager.tools_of(server_id))
+        connected = bool(tools)
+        if policy is not None:
+            allowed = [name for name in tools if policy.allows_mcp(server_id=server_id, declared_name=name)]
+            if not (allowed or policy.allows_mcp(server_id=server_id)):  # kebijakan hanya memuat server yang tersambung
+                raise _plugin_not_allowed(plugin["name"])
+            tools = allowed
+        found.append({"server": server_id, "connected": connected, "tools": tools})
+    return found
+
+
+def _load_plugin(name: str, policy: Any) -> dict[str, Any]:
+    plugin = plugin_store.get(name)  # hanya baris yang sudah disetujui; usulan yang menunggu tidak ada di tabel ini
+    if plugin is None:
+        raise _refuse_chosen("plugin_not_found", 404, f"Plugin '{name}' is not installed.")
+    folder = plugin_store.plugins_dir() / plugin["name"]
+    # ``__pycache__``: ditulis Python sendiri saat server MCP plugin jalan, jadi bukan perubahan isi.
+    if not folder.is_dir() or plugin["content_hash"] not in (skill_format.tree_hash(folder), skill_format.tree_hash(folder, "__pycache__")):
+        raise _plugin_tampered(name)
+    skills, connectors = _plugin_skills(plugin, policy), _plugin_connectors(plugin, policy)
+    if not (skills or connectors):
+        raise _refuse_chosen("plugin_disabled", 409, f"Plugin '{name}' has no skill or connector turned on.")
+    return {"name": plugin["name"], "skills": skills, "connectors": connectors}
+
+
+def prepare_plugins(values: Optional[Sequence[str]], *, conversation: Mapping[str, Any], replay: bool = False) -> list[dict[str, Any]]:
+    """Periksa semua plugin pilihan; galat apa pun menolak seluruh pesan. ``replay``: lihat ``prepare_chosen``."""
+    names = _clean_chosen(values, "plugins", MAX_PLUGINS)
+    if not names:
+        return []
+    _check_sender(conversation, "plugins", replay)
+    if conversation.get("engine_id"):  # agen eksternal belum termasuk (rencana §5 nomor 4): ditolak, bukan diabaikan diam-diam
+        raise _refuse_chosen("plugins_unavailable_here", 400, "Plugins cannot be chosen for a chat that runs on an external agent.")
+    policy = _chosen_policy(conversation)
+    return [_load_plugin(name, policy) for name in names]
+
+
+def check_plugins(values: Sequence[str], conversation_id: Optional[str]) -> list[str]:
+    """Untuk goal dan bg: tolak pilihan yang tidak bisa dipakai sebelum apa pun dicatat; nama yang sudah dirapikan."""
+    return [plugin["name"] for plugin in prepare_plugins(values, conversation=_chosen_target(conversation_id))]
+
+
+def incognito_plugin_skills(chosen: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Incognito tidak punya ``use_skill`` maupun connector: isi skill plugin disuntik seperti skill pilihan, tanpa menaikkan ``use_count``."""
+    if any(plugin["connectors"] for plugin in chosen):
+        raise _refuse_chosen("plugins_unavailable_here", 400, "A plugin with a connector cannot be chosen in an incognito chat.")
+    return [load_result(skill["name"], count=False) for plugin in chosen for skill in plugin["skills"]]
+
+
+def plugins_block(chosen: Sequence[Mapping[str, Any]]) -> str:
+    """Bagian prompt: nama saja, dalam bingkai ``rules/lean/chosen-plugins.md`` (kedua profil)."""
+    return render("lean/chosen-plugins", content=json.dumps(list(chosen), ensure_ascii=False)) if chosen else ""
+
+
+def plugin_tool_names(chosen: Sequence[Mapping[str, Any]]) -> set[str]:
+    return {name for plugin in chosen for connector in plugin["connectors"] for name in connector["tools"]}
+
+
+def plugin_declarations(names: set[str], tools: Sequence[Tool]) -> list[Tool]:
+    """Deklarasi tool connector yang belum ada di ``tools`` (katalog malas hanya membawa ``tool_search`` dkk.)."""
+    missing = names - {d.name for tool in tools for d in tool.function_declarations or []}
+    full = mcp_manager.manager.full_tool() if missing else None
+    kept = [d for d in full.function_declarations if d.name in missing] if full else []
+    return [Tool(function_declarations=kept)] if kept else []
+
+
+def note_plugins(chosen: Sequence[Mapping[str, Any]]) -> None:
+    for plugin in chosen:
+        audit.record(f"plugin:{plugin['name']}", "read", "approved", summary="chosen by the owner", actor="user")

@@ -7,9 +7,11 @@ import bot_policy as bot_policy_mod
 import calc_tool
 import capabilities
 import plan_mode
+import run_context
 import tools_open
 import tool_registry
 import tools_plan
+import tools_skills
 from agent_context import assembler
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from chat_file_memory import OPEN_FILE_TOOL, list_conversation_files
@@ -88,6 +90,10 @@ async def resume_tools(st: ResumeState) -> list:
     lean = assembler.context_profile() == "lean"
     if lean:
         agentic_tools += [OPEN_TOOL, FIND_TOOL, USE_TOOL]
+    plugin_tools = resumable_state.get(tool_registry.PLUGIN_TOOLS_KEY)
+    if isinstance(plugin_tools, list):  # 38.2o: lanjutan giliran yang sama tetap membawa connector plugin pilihan
+        agentic_tools += tools_skills.plugin_declarations({n for n in plugin_tools if isinstance(n, str)}, agentic_tools)
+        run_context.current().outcome[tool_registry.PLUGIN_TOOLS_KEY] = plugin_tools
     agentic_tools = plan_mode.filter_tools(agentic_tools, conversation_id)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
     if plan_mode.is_active(conversation_id):
         agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)

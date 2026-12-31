@@ -183,10 +183,11 @@ def _walk_files(root: Path, report: SkillReport) -> list[Path]:
     return sorted(files)
 
 
-def tree_hash(root: Path) -> str:
+def tree_hash(root: Path, skip_dir: Optional[str] = None) -> str:
     """SHA-256 deterministik atas jalur relatif + isi semua file (urutan jalur)."""
     digest = hashlib.sha256()
-    for path in sorted((p for p in root.rglob("*") if p.is_file() and not p.is_symlink()), key=lambda p: p.relative_to(root).as_posix()):
+    files = (p for p in root.rglob("*") if p.is_file() and not p.is_symlink() and skip_dir not in p.relative_to(root).parts[:-1])
+    for path in sorted(files, key=lambda p: p.relative_to(root).as_posix()):
         digest.update(path.relative_to(root).as_posix().encode("utf-8"))
         digest.update(b"\0")
         digest.update(hashlib.sha256(path.read_bytes()).digest())

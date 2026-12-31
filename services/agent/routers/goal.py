@@ -20,6 +20,7 @@ class GoalBody(BaseModel):
     max_steps: Optional[int] = Field(default=None, ge=1, le=goals.MAX_STEPS_LIMIT)
     max_tokens: Optional[int] = Field(default=None, ge=goals.MIN_TOKENS, le=goals.MAX_TOKENS_LIMIT)
     skills: list[str] = Field(default_factory=list)  # 38.1b: untuk giliran pertama tujuan saja
+    plugins: list[str] = Field(default_factory=list)  # 38.2o: sama
 
 
 def _public(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
@@ -41,12 +42,14 @@ async def get_goal(conversation_id: str) -> dict:
 async def put_goal(conversation_id: str, body: GoalBody) -> dict:
     # ditolak sebelum tujuan ditetapkan
     chosen = await asyncio.to_thread(tools_skills.check_chosen, body.skills, conversation_id) if body.skills else []
+    chosen_plugins = await asyncio.to_thread(tools_skills.check_plugins, body.plugins, conversation_id) if body.plugins else []
     try:
         row = await asyncio.to_thread(goals.set_goal, conversation_id, body.text, max_steps=body.max_steps, max_tokens=body.max_tokens)
     except goals.GoalError as exc:
         raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.message}) from None
-    if chosen:
-        await asyncio.to_thread(goals.set_skills, conversation_id, chosen)
+    for kind, names in (("skills", chosen), ("plugins", chosen_plugins)):
+        if names:
+            await asyncio.to_thread(goals.set_choice, conversation_id, kind, names)
     await asyncio.to_thread(_audit, "tetapkan tujuan", conversation_id)
     return {"goal": _public(row)}
 

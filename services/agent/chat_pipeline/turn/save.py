@@ -25,10 +25,12 @@ async def user_message(st: TurnState, deps: TurnDeps):
     st.turn_origin = run_context.current_origin()  # AB-07-01: isi webhook/email/jadwal tidak menjadi preferensi, memori, atau skill pemilik
     st.owner_turn = st.turn_origin == run_context.ORIGIN_OWNER
     tree_turn_is_active = True
+    # 38.1b/38.2o: hanya nama, supaya chip bisa ditampilkan lagi dan ulang jawaban memuat pilihan yang sama.
+    log = {kind: [item["name"] for item in items] for kind, items in (("skills", st.chosen_skills), ("plugins", st.chosen_plugins)) if items}
     if not st.incognito and st.side_chat_mode and not st.skip_user_persist:
         # Side chat non-incognito (D-1/D-9): 0 baris ke tabel messages induk; pesan user masuk side_chats.messages (server penulis tunggal) + auto_save memori.
         if st.side_chat_id and st.message:
-            await asyncio.to_thread(side_chat.append_message, st.conversation["id"], st.side_chat_id, {"role": "user", "content": st.message})
+            await asyncio.to_thread(side_chat.append_message, st.conversation["id"], st.side_chat_id, {"role": "user", "content": st.message, "context_log": log})
         if st.owner_turn and deps.account_memory_enabled():
             try:
                 saved_preferences = await asyncio.to_thread(
@@ -60,8 +62,7 @@ async def user_message(st: TurnState, deps: TurnDeps):
             attachments=stored_attachments,
             parent_id=st.tree_parent_id if deps.tree_mode_enabled() else None,
             origin=st.turn_origin,
-            # 38.1b: hanya nama, supaya chip bisa ditampilkan lagi dan ulang jawaban memuat skill yang sama.
-            **({"usage": {"context_log": {"skills": [skill["name"] for skill in st.chosen_skills]}}} if st.chosen_skills else {}),
+            **({"usage": {"context_log": log}} if log else {}),
         )
         if deps.tree_mode_enabled():
             tree_turn_is_active = await asyncio.to_thread(
@@ -72,7 +73,7 @@ async def user_message(st: TurnState, deps: TurnDeps):
         if run_context.current().task_id:  # konteks bawaan bersama (tanpa task_id) tidak boleh dikotori
             run_context.current().outcome[run_context.TURN_MESSAGE_KEY] = st.user_message["id"]
         await asyncio.to_thread(goals.anchor_turn, st.conversation["id"], st.user_message["id"])
-        await asyncio.to_thread(goals.drop_skills, st.conversation["id"])
+        await asyncio.to_thread(goals.drop_choices, st.conversation["id"])
         if st.conversation.get("archived"):
             # Phase 284 M5: mengirim pesan memulihkan percakapan terarsip (best-effort, tidak menggagalkan chat).
             try:
