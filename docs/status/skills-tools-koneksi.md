@@ -3,4 +3,5 @@
 - **Tahap:** rencana dan mockup disetujui pemilik 2026-12-31; belum dikerjakan.
 - **Rencana:** [rencana-skills-tools-koneksi.md](../design/rencana-skills-tools-koneksi.md)
 - **Mockup:** [mockup-skills-tools-koneksi.html](../design/mockup-skills-tools-koneksi.html)
+- **Tambahan (draf):** jenis Program 38.7i–38.7m, menunggu persetujuan pemilik ([rencana-program-lokal.md](../design/rencana-program-lokal.md)).
 - **Langkah berikut:** 38.7a 🔒 setelah 38.2p merge, sebelum 37.4b.
