@@ -1,18 +1,19 @@
 # Rencana: saran pesan berikutnya di composer (38.2q, 38.2r)
 
-Status: **disetujui pemilik 2026-12-30**, termasuk tambahan §4.1; kode belum dikerjakan. Mockup: [mockup-saran-pesan.html](mockup-saran-pesan.html).
+Status: **disetujui pemilik 2026-12-30**, termasuk tambahan §4.1. 38.2q (#1241) dan 38.2r (#1246) sudah di-merge. Revisi 2026-12-31: saran **mati** secara bawaan (SP-1) dan saran bawaan agen dipindah ke 38.2z (SP-2). Mockup: [mockup-saran-pesan.html](mockup-saran-pesan.html).
 
 ## 1. Permintaan pemilik (2026-12-30)
 
 Pelajari fitur saran pesan di composer Orca, lalu buat rencana dan mockup untuk Works. Tambahan: saat composer terlipat, tombol mode hanya menampilkan ikon.
 
-## 2. Acuan Orca (`stablyai/orca` @ `a9413350`, dibaca dari kode)
+## 2. Acuan Orca (`stablyai/orca` @ `b5e71662f51e0f736ce4ec95f6cd97b2e292ee35`, dibaca dari kode; path di bawah `src/`)
 
 - Setelah giliran selesai, satu tebakan pesan berikutnya tampil sebagai teks redup di kolom kosong. `Tab`, panah kanan, atau klik lencana memasukkannya ke kolom; tidak langsung terkirim.
-- Claude Code dan Codex memakai tebakan dari agennya sendiri (menyala secara bawaan). Agen lain memakai permintaan terpisah ke model cepat dengan ringkasan maksimal 12.500 karakter (mati secara bawaan).
+- Saran bawaan agen hanya untuk Claude Code dan Codex (`shared/native-chat/prompt-suggestions/prompt-suggestion-eligibility.ts`).
+  - Claude Code: opsi CLI `promptSuggestions` dinyalakan dan pesan `prompt_suggestion` dibaca (`main/claude/structured/turns/claude-open-turn.ts`), tanpa memilih model. Menurut [dokumen resmi](https://code.claude.com/docs/en/interactive-mode.md) modelnya sama dengan model sesi.
+  - Codex: `thread/sample` (effort `low`) tanpa parameter model (`main/codex/structured/turns/codex-composer-predictions.ts`). Ikut model thread adalah kesimpulan, tidak pasti dari kode. Butuh Codex 0.164 atau lebih baru.
+- Agen lain memakai permintaan terpisah (bawaan mati), dengan urutan claude, codex, antigravity, opencode, grok dan model ringan masing-masing (mis. `haiku` untuk claude).
 - Tebakan hanya dibuat untuk chat yang dibuka, dibuang bila giliran baru dimulai, dan tidak masuk riwayat.
-
-Berkas utama: `src/shared/native-chat/prompt-suggestions/prompt-suggestion-prompt.ts`, `src/main/native-chat/prompt-suggestions/*`, `NativeChatPromptSuggestionBadge.tsx`, `native-chat-prompt-suggestion-accept.ts`.
 
 ## 3. Audit Works (`origin/main` @ `f33b9fa54`)
 
@@ -75,14 +76,14 @@ Tombol mode ikon saja berlaku setiap kali composer terlipat, dengan atau tanpa s
 
 Isi percakapan diperlakukan sebagai data. Halaman web atau berkas bisa mencoba memengaruhi tebakan, tetapi akibatnya terbatas: saran selalu terlihat, tidak pernah terkirim sendiri, dan tidak bisa berupa perintah `/`.
 
-Saran bawaan Claude Code dan Codex tidak dipakai dulu, supaya semua agen berperilaku sama. Bisa dipertimbangkan setelah 37.7.
+Saran bawaan Claude Code dan Codex belum dipakai di 1.13.2. Chat dengan agen itu nanti memakai saran agennya sendiri (38.2z, setelah 37.7).
 
 ## 6. Keputusan
 
 | # | Usulan | Status |
 |---|---|---|
-| SP-1 | Sakelar "Suggest next message" di Settings › Chat, **menyala** secara bawaan | disetujui 2026-12-30 |
-| SP-2 | Model Fast tasks untuk semua chat, termasuk agen eksternal | disetujui 2026-12-30 |
+| SP-1 | Sakelar "Suggest next message" di Settings › Chat, **mati** secara bawaan: karangan pada saran masih di atas batas 5% ([hasil-uji-saran-karangan.md](hasil-uji-saran-karangan.md)) | keputusan pemilik 2026-12-31 (menggantikan "menyala", 2026-12-30) |
+| SP-2 | Chat Claude Code dan Codex memakai saran agennya sendiri, setelah agen bisa dipilih di chat (38.2z). Di 1.13.2 semua chat memakai model Fast tasks | keputusan pemilik 2026-12-31 (menggantikan "Fast tasks untuk semua chat", 2026-12-30) |
 | SP-3 | Tersedia juga di web remote dengan tombol "Use" | disetujui 2026-12-30 |
 | SP-4 | Tombol mode hanya ikon saat composer terlipat (§4.1) | permintaan pemilik 2026-12-30 |
 
@@ -90,14 +91,15 @@ Saran bawaan Claude Code dan Codex tidak dipakai dulu, supaya semua agen berperi
 
 ## 7. Irisan
 
-Urutan `38.2q 🔒 → 38.2r`. 38.2q bisa dikerjakan sekarang. 38.2r mengubah `chat-composer.tsx`, jadi tidak bersamaan dengan 38.2, 38.2m, atau 37.11; sebaiknya setelah 38.2m.
+Urutan `38.2q 🔒 → 38.2r → 38.2z`. 38.2q dan 38.2r selesai; 38.2z paling cepat setelah 37.7.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
 | 38.2q 🔒 | **Pembuat saran**: rute, ringkasan, saringan, syarat §4, setelan, rute web remote | `next_prompt.py` *(baru)*, `routers/conversations.py`, `routers/ui_settings.py`, `remote_access.py` | Semua syarat §4 ditegakkan di server | pytest: tiap syarat, saringan, isi luar yang berusaha memengaruhi, model lokal, batas belanja; uji mutu di bawah; tinjauan keamanan | S-m |
 | 38.2r | **Saran di composer, tombol mode ikon saja saat terlipat (§4.1), dan sakelar Settings** | `chat-composer.tsx`, `chat-mode-picker.tsx`, `composer-suggestion.tsx` *(baru)*, `chat-store.ts`, `chat-section.tsx`, `styles.css`; keterangan role Fast tasks di `providers-section.tsx` | Sesuai mockup | Vitest: `Tab`, panah, `Esc`, `Shift+Tab`, IME, basi, terlipat (saran, mode ikon saja, label pembaca layar); Electron terang dan gelap, 1280 dan 720 px | S-m |
+| 38.2z | **Saran bawaan agen** untuk chat Claude Code dan Codex (SP-2). Syarat §4 dan saringan §5 tetap berlaku, termasuk diam bila Works sedang bertanya. Agen tanpa saran = tanpa saran (tanpa cadangan Fast tasks), kecuali pemilik memutuskan lain. Pemakaian dicatat bila agen melaporkannya | ditentukan setelah 37.7 | Chat dengan agen itu menampilkan saran agennya | pytest: syarat, saringan, agen tanpa saran; Vitest | S-m |
 
-**Uji mutu 38.2q:** 40 contoh percakapan Indonesia dan Inggris (kode, tulisan, riset, obrolan), sebagian di antaranya sudah selesai. Lulus bila paling sedikit 70% saran dinilai masuk akal dan paling banyak 10% percakapan yang sudah selesai tetap mendapat saran. Uji ini memakai model berbayar, jadi perlu izin pemilik. Bila tidak lulus, bawaannya menjadi mati.
+**Uji mutu 38.2q:** 40 contoh percakapan Indonesia dan Inggris (kode, tulisan, riset, obrolan), sebagian di antaranya sudah selesai. Lulus bila paling sedikit 70% saran dinilai masuk akal dan paling banyak 10% percakapan yang sudah selesai tetap mendapat saran. Uji ini memakai model berbayar, jadi perlu izin pemilik. Bila tidak lulus, bawaannya menjadi mati. Hasil 2026-12-30: kedua batas itu lulus ([hasil-uji-saran-pesan.md](hasil-uji-saran-pesan.md)), tetapi uji karangan tambahan (batas 5%) tidak lulus, jadi bawaannya mati.
 
 ## 8. Batas pemeriksaan
 
