@@ -14,7 +14,7 @@ from tool_activity import ActivityTracker
 EVENT_TYPES = ("text_delta", "message_done", "tool_started", "tool_output", "tool_finished", "permission_request", "usage", "turn_done", "error")
 TURN_REASONS = ("completed", "interrupted", "max_turns", "error")
 TOOL_KINDS = ("shell", "read", "edit", "search", "mcp", "other")
-UNTRUSTED_SOURCE = "cli_engine"
+UNTRUSTED_SOURCE = run_context.ENGINE_TAINT
 
 
 @dataclass(frozen=True)

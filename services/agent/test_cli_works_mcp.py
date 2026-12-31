@@ -249,7 +249,7 @@ class CallTests(Case):
         async with self.running(self.a) as (url, token), client(url, token) as mcp:
             listed = {tool.name for tool in (await mcp.list_tools()).tools}
             self.assertLessEqual({"read_file", "list_dir", "search_files", "calculate", "web_search", "run_shell"}, listed)
-            self.assertLessEqual(listed, tool_registry.names(tool_registry.SELECTABLE))
+            self.assertLessEqual(listed, tool_registry.names(tool_registry.SELECTABLE) | set(tool_registry.CLI_CATALOG))
             failed, result = await call(mcp, "read_file", {"path": str(self.work / "a.txt")})
             self.assertFalse(failed, result)
             self.assertIn("halo", json.dumps(result))

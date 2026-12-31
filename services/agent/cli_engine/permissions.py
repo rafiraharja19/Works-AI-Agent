@@ -67,8 +67,8 @@ ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn
 LOCAL_TOOLS = frozenset({"Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
 
 
-# Nama persis, bukan awalan: server ``works`` hanya melayani ``SELECTABLE``, dan CLI dijalankan dengan ``strict_mcp_config``.
-WORKS_TOOLS = frozenset(f"mcp__works__{name}" for name in tool_registry.names(tool_registry.SELECTABLE))
+# Nama persis, bukan awalan: server ``works`` hanya melayani ``SELECTABLE`` dan ``CLI_CATALOG``, dan CLI dijalankan dengan ``strict_mcp_config``.
+WORKS_TOOLS = frozenset(f"mcp__works__{name}" for name in (*tool_registry.names(tool_registry.SELECTABLE), *tool_registry.CLI_CATALOG))
 
 
 class StopTurn(Exception):
@@ -399,7 +399,7 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
             flag = flag or "download"
 
     def outside() -> Optional[str]:
-        values = [value for value in (flag, before, run_context.turn_taint()) if value and value != UNTRUSTED_SOURCE]
+        values = [value for value in (flag, before, run_context.turn_taint(), run_context.outside_beside_engine()) if value and value != UNTRUSTED_SOURCE]
         return next((value for value in values if run_context.strong_taint(value)), values[0] if values else None)
 
     async def handler(event: EngineEvent) -> str:

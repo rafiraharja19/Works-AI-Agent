@@ -216,6 +216,9 @@ RENDER_TOOL_NAMES = ("render_table", "render_chart", "render_quiz", "render_diag
 
 # Daftar baca mesin CLI (37.4): satu-satunya tool Works yang jalan tanpa kartu lewat listener sesi. Selain ini berkartu (gagal tertutup).
 READ_ONLY: frozenset[str] = frozenset({"web_search", "calculate", "read_file", "list_dir", "search_files", "memory_search", "session_search", "use_skill"})
+# Tambahan khusus listener Works MCP mesin CLI (37.4b): katalog dan pintu ke tool MCP. Tidak dipinjamkan ke subagen.
+CLI_SEARCH = ("find", "find_skill")
+CLI_CATALOG = (*CLI_SEARCH, "use_tool")
 
 
 def names(role: str) -> frozenset[str]:
