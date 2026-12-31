@@ -11,8 +11,8 @@ import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-import parent_watch
 from permissions import is_link_like
+from pid_alive import parent_alive
 from store import db
 
 logger = logging.getLogger(__name__)
@@ -81,7 +81,7 @@ def sweep_backup_partials(folder: Path | None = None) -> int:
         return 0
     for entry in entries:
         match = PARTIAL_NAME.fullmatch(entry.name)
-        if match is None or is_link_like(entry) or not entry.is_file() or parent_watch.parent_alive(int(match.group(4))):
+        if match is None or is_link_like(entry) or not entry.is_file() or parent_alive(int(match.group(4))):
             continue
         try:
             entry.unlink()
