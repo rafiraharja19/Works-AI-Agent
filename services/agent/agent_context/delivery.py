@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Sequence
 
+import tool_registry
+
 from agent_context.loader import render, text
 
 _PROTOCOLS = {
@@ -32,7 +34,7 @@ def engine_rules(tool_names: Sequence[str]) -> str:
     parts = [text("transport/engine-base")]
     if tool_names:
         parts.append(f"{text('transport/engine-tools')} {', '.join(f'mcp__works__{name}' for name in tool_names)}.")
-    if {"memory_search", "memory_save", "session_search"} & set(tool_names):
+    if any(row.handler == "memory" for name, row in tool_registry.TOOLS.items() if name in tool_names):
         parts.append(text("transport/engine-memory"))
     if "use_skill" in tool_names:
         parts.append(text("transport/engine-skills"))

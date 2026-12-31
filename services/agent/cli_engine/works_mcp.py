@@ -49,7 +49,7 @@ _REFUSALS = {
     "approval_timeout": "The approval card expired, so the action was not run.",
     "tool_failed": "The tool failed.",
 }
-_NO_CARD = tool_registry.READ_ONLY | {"find", "find_skill"}
+_NO_CARD = tool_registry.READ_ONLY.union(tool_registry.CLI_SEARCH)
 # Teks ``find`` milik chat menyebut panduan (``open``), yang tidak ada di mesin CLI.
 _FIND = dataclasses.replace(lookup.FIND_DECLARATION, description="Search Works tools, MCP tools and skills by a few keywords (English or Indonesian). Returns names only; it does not run or load anything.")
 _FIND_HINT = "Skills: use_skill(name). Tools: call by name if listed, otherwise use_tool(name, arguments); wrong arguments return the tool's schema."
@@ -228,7 +228,7 @@ async def _execute(grant: Grant, dispatch: Callable, name: str, args: dict) -> t
     failed = False
     if isinstance(response, dict) and "__approval__" in response:  # juga baca yang berkartu: berkas rahasia, di luar folder, hook "ask"
         failed, response = await _card(grant, response["__approval__"])
-    if name in ("find", "find_skill"):
+    if name in tool_registry.CLI_SEARCH:
         response = await asyncio.to_thread(_callable_skills_only, name, response)
     if isinstance(response, dict):
         response = {key: value for key, value in response.items() if key not in ("__images__", "__artifact__")}
