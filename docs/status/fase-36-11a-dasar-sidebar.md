@@ -1,11 +1,9 @@
 # 36.11a: dasar sidebar yang bisa diatur
 
-- Status: PR terbuka; menunggu `ci-ok` dan persetujuan pemilik
+- Status: merge (PR #1143)
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11a-sidebar` / `D:\Works-AI-Agent\fase-36-11a-sidebar`
 - Langkah terakhir selesai: uji Electron lulus, screenshot disimpan.
-- Langkah berikutnya: pemilik meninjau PR UI. Jangan merge tanpa persetujuan.
-- Menunggu: persetujuan pemilik.
 - Rencana disetujui: ya, 2026-12-25 ([rencana-sidebar-kustom.md](../design/rencana-sidebar-kustom.md)).
 - Bahan: [mockup-sidebar-kustom.html](../design/mockup-sidebar-kustom.html).
 - Aturan khusus alur: hanya irisan a; Settings, seret, dan klik kanan ada di 36.11b/c.

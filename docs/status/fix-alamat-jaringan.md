@@ -1,8 +1,7 @@
 # 🔒 Fix: alamat jaringan tidak dihubungi sebelum kartu izin
-- Status: implementasi selesai, menunggu CI dan tinjauan PR
+- Status: merge (PR #1190)
 - Diperbarui: 2026-12-29 (sesi worker `task_0ae5691b51a6`, Sonnet 5.6)
 - Branch / worktree: `fix-alamat-jaringan` di `D:\Works-AI-Agent\fase-34-19c-simpan`
-- Langkah berikutnya: kawal `ci-ok`; pemilik yang menggabung.
 - Rencana disetujui: pemilik 2026-12-29, lanjutan PR #1188
 - Bahan: `docs/security-model.md` bagian 28, `services/agent/test_network_paths.py`
 - Aturan khusus alur: matriks izin tetap sama; jangan ubah `docs/PLAN.md`, `turn/*`, `resume_response.py`, berkas ingatan (31e.9b); PR bertanda 🔒; jangan merge.

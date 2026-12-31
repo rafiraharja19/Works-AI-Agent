@@ -1,6 +1,6 @@
 # 37.3 izin satu pintu mesin CLI (2026-12-24)
 
-- Status: empat temuan audit akhir ditutup (bagian paling bawah); PR [#1115](https://github.com/rafiraharja19/Works-AI-Agent/pull/1115) belum di-merge. Telegram, WhatsApp, dan email (sesi 2b-2) memakai PR terpisah.
+- Status: merge (PR #1115)
 - Cabang: `fase-37-3-izin-cli`
 - Rencana: [rencana](../design/rencana-fase-37-3-izin-cli.md). Keputusan: [ADR CLI](../design/adr-cli-di-chat.md). Aturan dan batas yang berlaku: [security-model.md bagian 21](../security-model.md).
 - Panggilan model nyata: 7 dari 8

@@ -1,11 +1,9 @@
 # 36.12d — halaman Settings › Storage
 
-- Status: menunggu (PR disetujui pemilik dengan satu perapian, sudah dikerjakan; koordinator yang merge, worker JANGAN merge)
+- Status: merge (PR #1265)
 - Diperbarui: 2026-12-30 (sesi 7b797d81, claude-sonnet-5-6 effort high)
 - Branch / worktree: halaman-storage di D:/Works-AI-Agent/fase-34-19c-simpan
 - Langkah terakhir selesai: kotak centang pohon sejajar di 720 px (bagian `sizes` gagal dulu 4 px, lalu 35/35); tree 9, dialog 9, compact 10, clean 17, states 7; 0 gagal; Vitest components/ui + settings + gerbang 928 lulus; typecheck dan lint bersih; gambar 720 px diambil ulang
-- Langkah berikutnya: tunggu `ci-ok`, lalu merge oleh koordinator
-- Menunggu: koordinator (task_d2cd41d9b9f5, dispatch ctx_c0abc9447e53)
 - Rencana disetujui: docs/design/rencana-storage.md §2-§5
 - Bahan: docs/design/mockup-storage.html; apps/desktop/test/36-12d-storage-interaksi.mjs + 36-12d-storage-seed.py; gambar di docs/design/screenshots/36-12d-storage/
 - Aturan khusus alur: jangan pernah memindai atau membersihkan `%APPDATA%\Works`, `%TEMP%` asli, atau proyek asli.

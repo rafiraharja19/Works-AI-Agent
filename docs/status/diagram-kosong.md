@@ -1,11 +1,9 @@
 # Diagram di chat tampil kosong
 
-- Status: menunggu pemilik
+- Status: merge (PR #1271)
 - Diperbarui: 2026-12-31 (Orca task_ca371c804e72, dispatch ctx_f574d80c7de4, Claude Sonnet 5.6)
 - Branch / worktree: `diagram-kosong` di `D:/Works-AI-Agent/soul-panjang`
 - Langkah terakhir selesai: penyelidikan kegagalan 25b.7, uji geser
-- Langkah berikutnya: PR dan `ci-ok`; merge hanya sesudah pemilik menyetujui gambar
-- Menunggu: persetujuan gambar pemilik
 - Bahan: [screenshots/diagram-kosong](../design/screenshots/diagram-kosong/), `apps/desktop/test/diagram-kosong-interaksi.mjs`
 - Aturan khusus alur: JANGAN merge; `node_modules` adalah junction; satu Electron pada satu waktu
 

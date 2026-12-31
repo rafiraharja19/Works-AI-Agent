@@ -1,5 +1,7 @@
 # Status: saran pesan berikutnya (38.2q, 38.2r)
 
+- Status: 38.2q dan 38.2r merge (PR #1241, #1246, #1250); PR #1253 merge (saran mati secara bawaan)
+
 - **Tahap:** audit, mockup, dan draf rencana selesai 2026-12-30. **Disetujui pemilik** 2026-12-30 dan dimasukkan ke PLAN.
 - **Rencana:** [rencana-saran-pesan.md](../design/rencana-saran-pesan.md)
 - **Mockup:** [mockup-saran-pesan.html](../design/mockup-saran-pesan.html)

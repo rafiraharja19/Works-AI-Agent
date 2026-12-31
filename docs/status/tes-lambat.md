@@ -1,10 +1,8 @@
 # Tes lambat: ukur dan daftar (bagian 1)
-- Status: menunggu pemilik
+- Status: merge (PR #1212)
 - Diperbarui: 2026-12-29 (sesi ec0f276b, Sonnet)
 - Branch / worktree: tes-lambat-ukur di D:\Works-AI-Agent\kartu-berkas-rahasia
 - Langkah terakhir selesai: waktu CI diukur, daftar usulan di bawah. Belum ada yang dipercepat.
-- Langkah berikutnya: pemilik memilih tugas T1 sampai T6.
-- Menunggu: keputusan pemilik (T1 bisa menyentuh batas keamanan)
 - Bahan: PR #1199 (CI run 52518664812, `b074d7c`), run `main` 52513475794
 
 ## Waktu nyata CI

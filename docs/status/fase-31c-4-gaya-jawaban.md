@@ -1,11 +1,9 @@
 # Status: 31c.4 Gaya jawaban (Ringkas, Seimbang, Lengkap)
 
-- Status: kode selesai, PR menunggu CI dan tinjauan. JANGAN merge tanpa persetujuan.
+- Status: merge (PR #1128)
 - Diperbarui: 2026-12-24
 - Branch / worktree: `fase-31c-4-gaya-jawaban` · `D:\Works-AI-Agent\fase-31c-4-gaya-jawaban`
 - Langkah terakhir selesai: resolver, blok profil, teks Settings > Chat, pengukuran.
-- Langkah berikutnya: tinjau PR.
-- Menunggu: persetujuan pemilik.
 - Rencana disetujui: `docs/design/adr-31c-konteks-prompt.md` §2.4.
 
 ## Yang dikerjakan

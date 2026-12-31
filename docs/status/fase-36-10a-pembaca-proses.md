@@ -1,11 +1,9 @@
 # 36.10a Resource manager, pembaca proses (backend saja)
 
-- Status: menunggu pemilik
+- Status: merge (PR #1137)
 - Diperbarui: 2026-12-25 (worker Orca, Sonnet 5.6, sesi 2)
 - Branch / worktree: `fase-36-10a-pembaca` di `D:\Works-AI-Agent\fase-36-10a-pembaca`
 - Langkah terakhir selesai: kode, tes, merge `origin/main` (PR #1136), pengukuran §8, PR dibuka
-- Langkah berikutnya: `ci-ok` hijau, lalu merge atas persetujuan pemilik
-- Menunggu: persetujuan merge
 - Rencana disetujui: [rencana-resource-manager.md](../design/rencana-resource-manager.md), jawaban di §8
 
 ## Sudah ada

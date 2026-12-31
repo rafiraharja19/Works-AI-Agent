@@ -1,5 +1,7 @@
 # Status: Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
+- Status: 38.1–38.2b2 merge (PR #1245, #1249, #1254, #1261, #1269)
+
 - **Tahap:** 38.1 (#1245), 38.1b (#1249), 38.2a (#1254), dan 38.2b1 (#1261) sudah merge. 38.2b2 di branch `gabungan-perintah` (PR #1269): selesai dan terverifikasi; merge oleh koordinator sesudah `ci-ok` hijau. Berikutnya 38.2c.
 - **Rencana:** [rencana-composer-slash-chip.md](../design/rencana-composer-slash-chip.md)
 - **Mockup:** [mockup-composer-slash-chip.html](../design/mockup-composer-slash-chip.html)

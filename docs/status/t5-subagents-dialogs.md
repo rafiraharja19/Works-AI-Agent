@@ -1,11 +1,9 @@
 # T5: Subagents satu halaman, New team dan New bot tanpa segmen
 
-- Status: ditahan
+- Status: merge (PR #1130)
 - Diperbarui: 2026-12-25 WIB (sesi 3, claude-sonnet-5-6 effort high; sesi berhenti di batas 2 kali compact)
 - Branch / worktree: t5-subagents-dialogs di D:\Works-AI-Agent\t5-subagents-dialogs
 - Langkah terakhir selesai: build, PR #1130, Electron, screenshot gelap dan terang, dan perbaikan tiga cacat yang terlihat.
-- Langkah berikutnya: pastikan `ci-ok` PR #1130 hijau pada SHA terakhir (`rtk gh pr checks 1130`), lalu pemilik melihat screenshot. JANGAN merge tanpa persetujuan.
-- Menunggu: persetujuan screenshot oleh pemilik
 - Rencana disetujui: docs/design/audit-navigasi-halaman.md §7 baris T5 dan catatan T6
 - Bahan: docs/design/mockup-settings-tanpa-tab.html (hanya bagian Subagents, New team, New bot)
 - Aturan khusus alur: satu commit dan push per butir, tes dulu, JANGAN merge; tidak ada tombol tab/segmen dan tidak ada cincin fokus baru

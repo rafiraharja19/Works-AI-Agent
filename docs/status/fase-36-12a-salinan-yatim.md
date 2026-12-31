@@ -1,10 +1,8 @@
 # 36.12a 🔒 Salinan tugas yatim dan folder sementara
-- Status: menunggu pemilik
+- Status: merge (PR #1242)
 - Diperbarui: 2026-12-30 05:35 WIB (sesi 1c94c81f, claude-sonnet-5-6)
 - Branch / worktree: salinan-yatim di D:\Works-AI-Agent\kartu-berkas-rahasia
 - Langkah terakhir selesai: implementasi, tes terfokus, tinjauan `securitymaxxing:diff`
-- Langkah berikutnya: PR ke main, `ci-ok`, persetujuan pemilik (worker tidak merge)
-- Menunggu: keputusan pemilik (PR 🔒)
 - Rencana disetujui: docs/design/rencana-storage.md (baris 36.12a)
 
 ## Catatan

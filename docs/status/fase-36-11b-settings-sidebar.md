@@ -1,11 +1,9 @@
 # 36.11b: Settings › Sidebar
 
-- Status: PR #1148 terbuka; menunggu `ci-ok` dan persetujuan pemilik
+- Status: merge (PR #1148)
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11b-settings-sidebar` / `D:\Works-AI-Agent\fase-36-11a-sidebar` (dipakai ulang)
 - Langkah terakhir selesai: sapuan teks diperbaiki (nama "Compact" dipertahankan, satu pengecualian).
-- Langkah berikutnya: pemilik meninjau PR UI. Jangan merge tanpa persetujuan.
-- Menunggu: persetujuan pemilik.
 - Rencana disetujui: ya, 2026-12-25 ([rencana-sidebar-kustom.md](../design/rencana-sidebar-kustom.md)).
 - Bahan: [mockup-sidebar-kustom.html](../design/mockup-sidebar-kustom.html); dasar [36.11a](fase-36-11a-dasar-sidebar.md).
 - Aturan khusus alur: hanya irisan b; Teams, pilihan Recents, klik kanan, dan menyeret di sidebar ada di 36.11c.

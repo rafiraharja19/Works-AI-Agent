@@ -1,5 +1,5 @@
 # T2a: halaman Memory dan dua baris sidebar
-- Status: PR #1112 terbuka, **`ci-ok` merah** pada `e3cd04ac`; serah terima (batas 2 compact)
+- Status: merge (PR #1112)
 - Diperbarui: 2026-12-24 (worker Orca task_6fac700954ce, Sonnet 5.6)
 - Branch / worktree: t2-memory-skills di `D:\Works-AI-Agent\t2-memory-skills`
 - Keputusan koordinator: Memory digabung sebagai PR sendiri (T2a); isi Skills & tools menjadi PR berikutnya (T2b)

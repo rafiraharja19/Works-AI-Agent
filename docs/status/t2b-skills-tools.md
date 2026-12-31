@@ -1,5 +1,5 @@
 # T2b: halaman Skills & tools tanpa tab
-- Status: **selesai; PR [#1113](https://github.com/rafiraharja19/Works-AI-Agent/pull/1113) menunggu review.** Belum di-merge.
+- Status: merge (PR #1113)
 - Diperbarui: 2026-12-24 (worker Orca task_e0db8259a27d, Sonnet 5.6)
 - Branch / worktree: `t2b-skills-tools` di `D:\Works-AI-Agent\t2b-skills-tools`
 - Acuan: `docs/design/mockup-memory-skills.html` (rinci), `docs/design/mockup-tasks-memory-skills-tanpa-tab.html` (gaya), "Sesi 2" di `docs/status/t2-memory-skills.md`
