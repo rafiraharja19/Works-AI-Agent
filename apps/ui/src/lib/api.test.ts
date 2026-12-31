@@ -153,14 +153,83 @@ describe("apiFetch di browser remote", () => {
     vi.stubGlobal("fetch", fetchMock);
     const results = await burst();
     expect(results.every((result) => result.status === "fulfilled")).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(11);
-    expect(new Headers(fetchMock.mock.calls[10][1].headers).get("Authorization")).toBe("Bearer sah");
+    expect(fetchMock).toHaveBeenCalledTimes(12); // 1 percobaan token + 11
+    expect(new Headers(fetchMock.mock.calls[11][1].headers).get("Authorization")).toBe("Bearer sah");
   });
 
   it("jawaban 401 untuk token lama tidak membuang token yang baru dipasangkan", async () => {
     pair("lama");
-    vi.stubGlobal("fetch", vi.fn(async () => (pair("baru"), rejected())));
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal("fetch", fetchMock);
+    await apiFetch("/api/tasks");
+    fetchMock.mockImplementation(async () => (pair("baru"), rejected()));
     await apiFetch("/api/tasks").catch(() => {});
     expect(getConnection().token).toBe("baru");
+  });
+
+  // Jawaban yang tidak pernah datang; hanya signal yang bisa mengakhirinya, seperti fetch sungguhan.
+  const hang = (_url: string, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+  const settledSoon = (promise: Promise<unknown>) =>
+    Promise.race([promise.then(() => "done", (error: unknown) => (error as Error).name), new Promise((resolve) => setTimeout(() => resolve("waiting"), 50))]);
+
+  it("permintaan lambat setelah tab diam tidak menahan permintaan lain", async () => {
+    pair("sah-lambat");
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (url.endsWith("/api/slow") ? hang(url, init) : Promise.resolve(ok()))));
+    void apiFetch("/api/slow", { method: "POST" });
+    expect(await settledSoon(apiFetch("/api/tasks"))).toBe("done");
+  });
+
+  it("koneksi menggantung: semua penunggu gagal bersama setelah satu batas waktu", async () => {
+    vi.useFakeTimers();
+    pair("sah-menggantung");
+    const fetchMock = vi.fn(hang);
+    vi.stubGlobal("fetch", fetchMock);
+    let results: PromiseSettledResult<Response>[] | undefined;
+    void burst().then((value) => (results = value));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(results).toHaveLength(11);
+    expect(results?.every((result) => result.status === "rejected" && (result.reason as ApiError).kind === "offline")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("gangguan jaringan: satu percobaan untuk semua penunggu; permintaan berikutnya mencoba lagi", async () => {
+    pair("sah-jaringan-putus");
+    const fetchMock = vi.fn(async (): Promise<Response> => {
+      throw new TypeError("Failed to fetch");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const results = await burst();
+    expect(results.every((result) => result.status === "rejected")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockImplementation(async () => ok());
+    await expect(apiFetch("/api/tasks")).resolves.toBeInstanceOf(Response);
+  });
+
+  it("pemanggil yang dibatalkan berhenti menunggu dan tidak mengirim apa pun", async () => {
+    pair("sah-dibatalkan");
+    let answer!: (response: Response) => void;
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => new Promise<Response>((resolve) => (answer = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    const first = apiFetch("/api/tasks");
+    const controller = new AbortController();
+    const second = apiFetch("/api/cancelled", { signal: controller.signal });
+    controller.abort();
+    expect(await settledSoon(second)).toBe("AbortError");
+    fetchMock.mockImplementation(async () => ok());
+    answer(ok());
+    await first;
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith("/api/cancelled"))).toBe(false);
+  });
+
+  it.each([429, 502])("jawaban %i tidak membuktikan token: rombongan berikutnya tetap satu permintaan", async (status) => {
+    pair(`basi-saat-${status}`);
+    const fetchMock = vi.fn(async () => new Response("{}", { status }));
+    vi.stubGlobal("fetch", fetchMock);
+    await apiFetch("/api/tasks").catch(() => {});
+    fetchMock.mockImplementation(async () => rejected());
+    fetchMock.mockClear();
+    await burst();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
