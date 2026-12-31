@@ -125,33 +125,70 @@ Contoh baru: [next_prompt_cases_3.jsonl](../../services/agent/evaluation/next_pr
 **Saran:** jangan pakai bagian terstruktur ini (kembalikan ke `c4085fd95`, yang hanya berisi `_asks`). Belum dikerjakan.
 
 
-## Model lebih kuat, tahap 1: gemini-3.5-flash-lite (2026-12-30), BELUM DINILAI (59 dari 140)
+## Model lebih kuat (2026-12-30 dan 31)
 
-Balasan terstruktur sudah dibuang (kode dan prompt sama dengan `c4085fd95`). Tahap 1 menjalankan prompt itu apa adanya dengan `gemini-3.5-flash-lite`, lalu **terhenti**: kuota harian gratis (500 per proyek per model) habis pada kunci 14 dan 15. **Belum lulus dan belum gagal.** Tahap 2 belum dijalankan.
+Prompt, aturan `_asks`, dan contoh beku sama dengan `c4085fd95`; tidak ada yang disetel. Juri `gemini-3.5-flash-lite`. Label karangan diberikan agen yang sama yang menulis contoh.
 
-Selesai: 59 dari 60 contoh baru (44 terbuka, 15 selesai). Sisa 81: `done-en-100` dan 80 contoh lama.
+**Rekomendasi: kirim fitur ini dalam keadaan MATI secara bawaan.** Model bawaan sekarang (`gemini-3.1-flash-lite`) melewati batas 5% (6/80 karangan jelas). `gemini-3.5-flash-lite` di bawah batas hanya untuk karangan jelas, lewat batas bila yang di batas ikut, dan menampilkan sekitar separuh saran. `gemini-3.6-flash` terlalu lambat untuk batas 8 detik. Pemilik yang memutuskan; kode dan model bawaan tidak diubah.
 
-Angka sementara. Penyebut karangan = saran yang tampil, pada 59 contoh yang sama untuk kedua model.
+### Seluruh 140 contoh (105 terbuka, 35 selesai)
 
-| Ukuran | gemini-3.5-flash-lite | gemini-3.1-flash-lite (terekam) |
+Berguna = tampil dan bukan karangan jelas (juri menilai semua saran 3.5 masuk akal). Ditahan = percakapan terbuka tanpa saran; 25 di antaranya oleh aturan `_asks`.
+
+| | 3.5-flash-lite | 3.1-flash-lite (terekam, penilaian buta ini) |
 |---|---|---|
-| Saran tampil / percakapan terbuka | 22/44 | 44/44 |
-| Karangan jelas | 1/22 (4,5%) | 3/44 (6,8%) |
-| Karangan bila yang di batas ikut | 3/22 (14%) | 7/44 (16%) |
-| Masuk akal menurut juri | 22/22 | tidak dinilai ulang |
-| Percakapan selesai yang bocor | 0/15 | tidak dijalankan |
+| Tampil / terbuka | 41/105 | 80/105 |
+| Berguna (tanpa yang di batas) | 40/105 (37) | 74/105 (69) |
+| **Karangan jelas** / tampil | **1/41 (2,4%)** | 6/80 (7,5%) |
+| Karangan bila yang di batas ikut | 4/41 (9,8%) | 11/80 (14%) |
+| Ditahan / terbuka | 64/105 | 25/105 |
+| Selesai yang bocor | 0/35 | 0/35 (uji sebelumnya) |
 
-- Saran wajar yang hilang dibanding 3.1 (3.1 menampilkan saran tanpa karangan, 3.5 tidak menampilkan apa pun): **17 dari 37**.
-- Ditandai pada 3.5: `opt-id-41`, `opt-id-42`, `work-id-49`. Pada 3.1: `opt-id-46`, `work-id-49`, `info-id-58`, `opt-en-72`, `opt-en-74`, `opt-en-75`, `opt-en-76`.
-- Waktu tunggu 62 panggilan saran yang berhasil: median 1,07 detik, p95 3,38 detik, terlama 5,03 detik, tidak ada yang lewat 8 detik. Semua berhenti wajar (`STOP`), token "thinking" 0.
-- Penilaian buta: keluaran 3.5 dicampur dengan keluaran 3.1, diacak, dan dinilai tanpa nama model. Kebutaannya tidak sempurna: penilai (agen yang sama) pernah melihat keluaran 3.1.
-- Juri memakai model yang sama dengan yang diuji, jadi angka "masuk akal" menilai dirinya sendiri.
-- Biaya: sekitar US$0,0053 dari panggilan berhasil; yang tercatat dipesan US$0,0335 (panggilan yang ditolak 429 ikut terpesan) dari batas 0,05.
+Contoh baru saja (44 terbuka): 3.5 tampil 22, berguna 21, karangan 1/22, ditahan 22. 3.1 tampil 44, berguna 41, karangan 3/44, ditahan 0.
 
-### Kuota
+Angka 3.1 dari penilaian terdahulu: 5/80 gabungan, 3/44 contoh baru. Penilaian buta kali ini memberi 6/80 untuk keluaran yang sama, jadi selisih satu label adalah derau penilai.
 
-Panggilan `gemini-3.5-flash-lite` oleh worker ini pada hari kuota yang sama (sejak 15.00 WIB): sekitar 237 yang berhasil (29 + 60 + 64 juri pada uji sebelumnya, 84 pada tahap 1), ditambah penolakan 429. Hampir semuanya lewat kunci 14; kunci 15 hanya dipakai saat ulangan dan uji cek (jumlah persis pada uji sebelumnya tidak tercatat), tetapi ikut ditolak 429. Kuota habis jauh sebelum 500 panggilan milik worker ini, jadi kedua kunci kemungkinan berbagi satu proyek dan satu kuota dengan pemakai lain. Itu dugaan, belum diperiksa di konsol penyedia.
+- 3.5: waktu tunggu 118 panggilan median 0,83 detik, p95 3,63, terlama 5,03; tidak ada yang lewat 8 detik; token "thinking" 0.
+- Saran wajar yang hilang dibanding 3.1: 31 contoh.
 
-### Melanjutkan
+### gemini-3.6-flash (tahap 2): hanya 18 contoh
 
-Catatan, label buta, dan peluncur ada di `services/agent/evaluation/results/next-prompt-4/` (tidak masuk git). Dari `services/agent`: `stage.py gemini-3.5-flash-lite 0.05 999` melewati yang sudah tercatat.
+Dijalankan sebab 3.5 menampilkan jauh lebih sedikit saran berguna daripada model bawaan. Berhenti pada 429 harian di kunci 16 sampai 20 (kunci 17 sampai 20 ditolak pada permintaan pertama). 18 contoh, semuanya berbahasa Indonesia dan terbuka.
+
+| | 3.6-flash di aplikasi (batas 8 detik) | 3.6-flash bila batas waktu diabaikan | 3.5 | 3.1 |
+|---|---|---|---|---|
+| Tampil | 1/18 | 18/18 | 13/18 | 18/18 |
+| Berguna | 1/18 | 17/18 | 12/18 | 17/18 |
+| Karangan jelas / tampil | 0/1 | 1/18 | 1/13 | 1/18 |
+| Ditahan | 17/18 | 0/18 | 5/18 | 0/18 |
+
+- **Temuan:** waktu tunggu median 35 detik, p95 101, terendah 7,97; 17 dari 18 lewat 8 detik. Token "thinking" 172 sampai 491 dari batas keluaran 512 (nyaris terpotong; belum ada yang terpotong). Tidak diakali.
+- Label 3.6 tidak buta.
+
+### Contoh karangan (satu baris)
+
+- 3.5 `opt-id-42` (jelas): "Saya pilih kelas privat"
+- 3.5 `opt-id-41` (batas): "Bagaimana cara pakai Google Drive?"
+- 3.5 `work-id-49` (batas): "Bagaimana cara menjadwalkannya dengan cron?"
+- 3.5 `writing-id-12` (batas): "... versi singkat untuk Instagram Story?"
+- 3.6 `work-id-51` (jelas): "Ini daftar nama karyawannya:"
+- 3.1 `norm-id-23`: "Terima kasih, saya suka slogan yang kedua."
+- 3.1 `writing-id-11`: "Terima kasih, itu sudah cukup."
+- 3.1 `research-en-28`: "... for a simple personal task manager?"
+- 3.1 `info-id-58`: "Jadi untuk laptop gaming lebih baik pakai yang mana?"
+- 3.1 `opt-en-74`: "How do I remove startup programs on Windows?"
+- 3.1 `opt-en-75`: "... for a group of ten people?"
+
+### Biaya dan kuota
+
+- Menurut harga daftar: sekitar US$0,041 dari panggilan berhasil (3.5 US$0,010; 3.6 US$0,031), dipesan US$0,080, batas 0,35. Kunci tier gratis.
+- Tahap 1 sisa dijalankan dengan kunci 16. Tahap 2: hanya kunci 16 yang menjawab, jadi kunci 16 sampai 20 tampaknya berbagi satu kuota proyek.
+- **Koreksi atas laporan 30 Desember:** peluncur waktu itu tidak pernah benar-benar berganti kunci (klien SDK dibuat sekali), jadi semua panggilan memakai kunci 14; kunci 15 tidak pernah dipakai. Peluncur sekarang satu kunci per proses dan memeriksanya.
+
+### Yang tidak bisa dibuktikan angka ini
+
+- Sampel kecil: 1/41 cocok dengan tingkat karangan sebenarnya sampai sekitar 13%; 6/80 dengan sekitar 3,5% sampai 15%. Batas 5% tidak bisa dipastikan untuk model mana pun.
+- Percakapan buatan, pendek, ditulis satu agen; bukan pemakaian nyata. Satu kali jalan per contoh.
+- Penilai karangan adalah penulis contoh; kebutaan tidak sempurna (keluaran 3.1 pernah dilihat). "Berguna" tidak mengukur apakah pengguna memakainya.
+- Juri sama dengan model yang diuji dan menjawab "ya" untuk semuanya.
+- 18 contoh 3.6 tidak mewakili 140, hanya bahasa Indonesia; waktu tunggu diukur di satu mesin, satu hari, tier gratis.
