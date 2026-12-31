@@ -112,9 +112,10 @@ async def list_conversations(
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     channel: Optional[Literal["desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook"]] = None,
+    include_pinned: bool = False,
 ) -> dict:
     def work() -> dict:
-        page = chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel)
+        page = chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel, include_pinned=include_pinned)
         _with_shown_mode(page["conversations"], request)
         return page
 
