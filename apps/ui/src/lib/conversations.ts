@@ -17,6 +17,8 @@ export type ConversationRow = {
   last_message_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Chat berbintang yang ikut dimuat di luar halaman terbaru (hanya untuk bagian Starred). */
+  beyond_recent?: boolean;
   active_leaf_id?: string | null;
   /** Hanya dari `GET /api/conversations/{id}`: hasil belajar per id pesan asisten (mentah, `parseLearned`). */
   learned?: Record<string, unknown>;
@@ -70,8 +72,8 @@ const enc = encodeURIComponent;
 
 export const CONVERSATION_LIST_LIMIT = 30;
 
-export async function listConversations(limit = CONVERSATION_LIST_LIMIT): Promise<ConversationRow[]> {
-  const body = await apiJson<{ conversations: ConversationRow[] }>(`/api/conversations?limit=${limit}`);
+export async function listConversations(limit = CONVERSATION_LIST_LIMIT, includePinned = false): Promise<ConversationRow[]> {
+  const body = await apiJson<{ conversations: ConversationRow[] }>(`/api/conversations?limit=${limit}${includePinned ? "&include_pinned=true" : ""}`);
   return body.conversations;
 }
 

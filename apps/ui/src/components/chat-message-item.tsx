@@ -36,6 +36,7 @@ export function ChatMessageItem({
   isLast,
   turnStartedAt,
   turnNo,
+  goalTurn,
   reduceMotion,
   onRetry,
   onRepairDiagram,
@@ -53,6 +54,8 @@ export function ChatMessageItem({
   turnStartedAt?: number;
   /** Urutan giliran pengguna (1, 2, ...) untuk rincian biaya per panggilan (14c-3). */
   turnNo?: number;
+  /** Pesan pemilik ini diikuti jawaban bergoal (38.2c). */
+  goalTurn?: boolean;
   reduceMotion?: boolean | null;
   onRetry: (id: string) => Promise<boolean>;
   onRepairDiagram?: (messageId: string, failedCode: string, error?: string) => Promise<boolean>;
@@ -212,6 +215,7 @@ export function ChatMessageItem({
           <ChatUserMessage
             message={m}
             runtimeKey={runtimeKey}
+            goalTurn={goalTurn}
             leadingAction={placement === "user-row" ? forkButton : undefined}
           />
         )}

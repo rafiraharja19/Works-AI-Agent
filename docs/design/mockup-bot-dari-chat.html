@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Mockup: Bot and Team settings from chat</title>
+<style>
+:root{color-scheme:light;
+  --bg:#fff;--elev:#fff;--elev2:#f5f5f5;--selected:#eaeaea;--shell:#f5f5f5;--chat:#fff;--card:#fff;--side-card:#fff;
+  --fg:#0a0a0a;--muted:#696969;--border:#e5e5e5;--strong:#e5e5e5;--emph:#8e8e93;
+  --link:#0062cc;--primary:#0066d6;--on-primary:#fff;--danger:#d70015;--on-danger:#fff;--danger-text:#ab170e;--danger-bg:rgba(255,59,48,.12);
+  --warn-text:#a84b00;--warn-bg:rgba(255,149,0,.12);--ok-text:#187034;--info-text:#005ab8;
+  --scrim:rgba(0,0,0,.32);--shadow:0 8px 28px rgba(0,0,0,.18);--bubble:#eaeaea;
+}
+html[data-theme=dark]{color-scheme:dark;
+  --bg:#0a0a0a;--elev:#171717;--elev2:#262626;--selected:#353535;--shell:#171717;--chat:#1e1e1e;--card:#1e1e1e;--side-card:#1e1e1e;
+  --fg:#f0f0f0;--muted:#acacac;--border:rgba(255,255,255,.08);--strong:rgba(255,255,255,.16);--emph:#737373;
+  --link:#5aaaff;--primary:#e5e5e5;--on-primary:#171717;--danger:#ff6568;--on-danger:#450a0a;--danger-text:#ff7a72;--danger-bg:rgba(255,69,58,.14);
+  --warn-text:#ff9f0a;--warn-bg:rgba(255,159,10,.14);--ok-text:#30d158;--info-text:#5aaaff;
+  --scrim:rgba(0,0,0,.56);--shadow:0 8px 28px rgba(0,0,0,.5);--bubble:#353535;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:13px/1.45 Geist,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding-bottom:40px}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left}
+button:disabled{cursor:default;opacity:.45}
+.muted{color:var(--muted)}
+.grow{flex:1;min-width:0}
+svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* bilah mockup, di luar aplikasi */
+.mk-bar{position:sticky;top:0;z-index:50;background:var(--elev);border-bottom:1px solid var(--strong);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.mk-group{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mk-group>span{color:var(--muted);font-size:12px;margin-right:4px}
+.mk-chip{border:1px solid var(--strong);border-radius:999px;padding:2px 10px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-note{max-width:1280px;margin:12px auto 0;padding:0 16px;color:var(--muted);font-size:12px}
+.mk-flag{display:inline-block;border:1px dashed var(--warn-text);color:var(--warn-text);border-radius:6px;padding:0 6px;font-size:11px;line-height:18px;font-weight:500}
+body.bare .mk-bar,body.bare .mk-note,body.bare .mk-doc,body.bare .mk-flag{display:none}
+body.bare{padding:0}
+
+/* jendela aplikasi */
+.stage{padding:12px 16px 0;display:flex;justify-content:center}
+.app{position:relative;display:flex;width:1280px;max-width:100%;height:800px;border:1px solid var(--strong);border-radius:12px;overflow:hidden;background:var(--chat)}
+.app.narrow{width:720px}
+body.bare .stage{padding:0}
+body.bare .app{width:100vw;height:100vh;border:0;border-radius:0}
+
+.side{width:260px;flex:none;background:var(--shell);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:10px 8px;gap:2px;overflow:auto}
+.app.narrow .side{width:220px}
+.nav{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 10px;border-radius:8px;width:100%}
+.nav:hover{background:var(--selected)}
+.head{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:500;padding:12px 10px 4px}
+.srow{position:relative;display:flex;align-items:center;border-radius:8px}
+.srow:hover,.srow.on{background:var(--selected)}
+.srow>.pick{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:5px 8px;border-radius:8px}
+.srow .t{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .s{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .top{display:flex;align-items:center;gap:4px}
+.srow .top .t{flex:1;min-width:0}
+.srow .time{min-width:26px;text-align:right;font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .crown{display:inline-flex;vertical-align:-3px;margin-right:4px;color:var(--warn-text)}
+.srow .need{width:26px;flex:none;text-align:center;font-size:11px;font-weight:600;color:var(--warn-text)}
+.srow>.chev{margin-right:4px}
+/* tombol ... tidak ikut alur baris, jadi nama, waktu, dan mahkota tidak pernah bergeser */
+.srow>.more{position:absolute;opacity:0;pointer-events:none}
+.srow.r-team>.more{right:30px;top:2px;width:26px;height:22px}
+.srow.r-bot>.more{right:8px;top:50%;margin-top:-13px}
+.srow:hover>.more,.srow:has(:focus-visible)>.more,.srow.menu-open>.more{opacity:1;pointer-events:auto}
+.srow:hover :is(.time,.need),.srow:has(:focus-visible) :is(.time,.need),.srow.menu-open :is(.time,.need){opacity:0}
+.srow.menu-open{background:var(--selected)}
+/* layar sentuh: selalu tampil, di sebelah waktu/angka yang tetap terbaca */
+@media (hover:none){
+  .srow>.more{opacity:1;pointer-events:auto}
+  .srow.r-team .time{margin-right:28px;opacity:1!important}
+  .srow.r-bot>.pick{padding-right:38px}
+  .srow .need{opacity:1!important}
+}
+.kids{margin-left:20px;border-left:1px solid var(--border);padding-left:6px;display:flex;flex-direction:column;gap:2px}
+.av{width:28px;height:28px;border-radius:999px;display:inline-grid;place-items:center;flex:none;font-weight:600;font-size:12px;color:#fff;background:#5b6b8c}
+.av.sm{width:22px;height:22px;font-size:11px}
+.av.lg{width:40px;height:40px;font-size:16px}
+.av.sq{border-radius:8px}
+.icon{width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;flex:none;color:var(--muted)}
+.icon:hover{background:var(--selected);color:var(--fg)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-bottom:1px solid var(--border)}
+.tab{display:flex;align-items:center;gap:8px;background:var(--elev2);border-radius:8px;height:28px;padding:0 10px;max-width:240px;white-space:nowrap}
+.tab span:last-child{overflow:hidden;text-overflow:ellipsis}
+.thread{flex:1;overflow:auto;padding:24px 20px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.me{align-self:flex-end;background:var(--bubble);border-radius:16px;padding:8px 14px;max-width:80%}
+.bot{font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.6}
+.composer{margin:0 20px 16px;border:1px solid var(--strong);border-radius:16px;padding:10px 12px;background:var(--elev)}
+.composer .ph{color:var(--muted);padding-bottom:10px}
+.composer .bar{display:flex;align-items:center;gap:8px;color:var(--muted)}
+
+/* isi pengaturan, dipakai kedua skenario */
+.cr{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 8px;border-bottom:1px solid var(--border)}
+.cr h2{font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{flex:1;overflow:auto;padding:14px 12px 24px;display:flex;flex-direction:column;gap:18px}
+.group>h3{font-size:12px;font-weight:600;color:var(--muted);padding:0 4px 6px}
+.card{background:var(--side-card);border:1px solid var(--strong);border-radius:12px;padding:0 12px}
+.row{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 0;width:100%}
+.row+.row,.row+.block,.block+.row,.block+.block{border-top:1px solid var(--border)}
+.block{padding:10px 0}
+.row .l{font-weight:500;flex:1;min-width:0}
+.row .v{color:var(--muted);text-align:right;max-width:55%;overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:12px}
+.id{display:flex;gap:12px;align-items:center;padding:12px 0}
+.name{display:block;width:100%;border:1px solid transparent;border-radius:8px;background:transparent;padding:4px 8px;font-size:15px;font-weight:600}
+.name:hover{border-color:var(--strong)}
+.name:focus{border-color:var(--emph);outline:0;background:var(--elev)}
+input[type=text],input[type=time],textarea{border:1px solid var(--strong);border-radius:8px;background:var(--elev);padding:6px 8px;width:100%}
+textarea{min-height:150px;resize:vertical}
+input[type=time]{width:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--strong);border-radius:8px;min-height:28px;padding:3px 12px;font-weight:500;background:var(--elev);white-space:nowrap}
+.btn:hover{background:var(--elev2)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
+.btn.plain{border-color:transparent;background:transparent}
+.btn.redtext{color:var(--danger-text)}
+.link{color:var(--link);text-decoration:underline;text-underline-offset:2px;font-size:12px}
+.select{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--strong);border-radius:8px;min-height:28px;padding:2px 8px 2px 10px;background:var(--elev);max-width:60%}
+.sw{width:32px;height:18px;border-radius:999px;background:var(--emph);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:999px;background:var(--elev)}
+.sw[aria-checked=true]{background:var(--primary)}
+.sw[aria-checked=true]::after{left:16px}
+.note{border-radius:8px;padding:8px 10px;font-size:12px}
+.note.bad{background:var(--danger-bg);color:var(--danger-text)}
+.note.warn{background:var(--warn-bg);color:var(--warn-text)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px}
+.empty{text-align:center;padding:18px 8px}
+
+/* skenario 1: panel kanan */
+.panel{width:360px;flex:none;border-left:1px solid var(--border);background:var(--shell);display:flex;flex-direction:column;min-height:0}
+.app.narrow .panel{position:absolute;top:0;right:0;bottom:0;width:360px;box-shadow:var(--shadow);z-index:5}
+/* skenario 2: jendela */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:10;padding:24px}
+.dialog{width:640px;max-width:100%;height:100%;max-height:680px;background:var(--shell);border:1px solid var(--strong);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.dialog .body{padding:16px 24px 28px}
+.dialog .cr{padding:8px 16px;min-height:52px;background:var(--elev)}
+.dialog .card{padding:0 16px}
+.app.narrow .scrim{padding:12px}
+.app.narrow .dialog{max-height:none}
+
+.alert-wrap{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:30;padding:20px}
+.alert{width:380px;max-width:100%;background:var(--elev);border:1px solid var(--strong);border-radius:16px;box-shadow:var(--shadow);padding:18px}
+.alert h4{font-size:15px;font-weight:600;margin-bottom:6px}
+.alert .foot{justify-content:flex-end;padding-top:16px}
+.menu{position:absolute;z-index:40;min-width:190px;background:var(--elev);border:1px solid var(--strong);border-radius:12px;box-shadow:var(--shadow);padding:4px}
+.menu button{display:flex;width:100%;gap:8px;align-items:center;padding:5px 10px;border-radius:6px}
+.menu button:hover,.menu button:focus{background:var(--selected);outline:0}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.menu .sec{font-size:11px;color:var(--muted);padding:4px 10px}
+.sr{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.mk-doc{max-width:1000px;margin:32px auto 0;padding:0 16px}
+.mk-doc h2{font-size:16px;margin:24px 0 8px}
+.mk-doc p,.mk-doc li{margin-bottom:6px}
+.mk-doc ul,.mk-doc ol{padding-left:20px}
+.mk-doc table{width:100%;border-collapse:collapse;margin:8px 0}
+.mk-doc th,.mk-doc td{border:1px solid var(--strong);padding:8px 10px;text-align:left;vertical-align:top}
+.mk-doc th{background:var(--elev2)}
+@media (max-width:760px){.mk-doc table{font-size:12px}.stage{padding:8px 0 0}}
+</style>
+</head>
+<body>
+
+<div class="mk-bar" id="mkbar"></div>
+<p class="mk-note">Mockup, bukan kode produk. Semua isi contoh. Cara mencoba: sorot baris Bot atau Team di sidebar lalu klik <b>⋯</b>, atau klik kanan barisnya, pilih settings, lalu ubah sesuatu. Tombol Esc mundur satu lapis. Label bergaris putus oranye menandai hal yang belum ada di aplikasi 1.13.2 dan perlu keputusan Anda.</p>
+<div class="stage"><div class="app" id="app"></div></div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<section class="mk-doc">
+  <h2>Perbandingan</h2>
+  <table>
+    <thead><tr><th scope="col">Hal</th><th scope="col">Skenario 1: panel kanan (seperti Orca)</th><th scope="col">Skenario 2: jendela di atas chat</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Cara membuka</th><td colspan="2">Sama untuk keduanya: hanya dari sidebar, lewat tombol ⋯ atau klik kanan di baris Bot/Team.</td></tr>
+      <tr><th scope="row">Chat tetap terlihat</th><td>Ya. Bisa baca balasan sambil mengubah Soul atau izin.</td><td>Tidak. Chat tertutup lapisan gelap sampai jendela ditutup.</td></tr>
+      <tr><th scope="row">Ruang isi</th><td>Sempit (360 px). Teks panjang seperti Soul dibuka di halaman kecil di dalam panel.</td><td>Lega (640 px). Soul dan daftar lebih enak dibaca.</td></tr>
+      <tr><th scope="row">Rasa penuh</th><td>Ringan: tiap baris hanya nama dan nilai, rinciannya satu klik.</td><td>Sama ringkasnya, tetapi jendela terasa seperti "keluar" dari chat.</td></tr>
+      <tr><th scope="row">Layar 720 px</th><td>Panel menutupi sebagian chat.</td><td>Jendela hampir selebar layar; hasilnya lebih rapi.</td></tr>
+      <tr><th scope="row">Pindah antar Bot</th><td>Cepat: klik Bot lain di sidebar, panel ikut ganti.</td><td>Tutup dulu, baru buka yang lain.</td></tr>
+      <tr><th scope="row">Tempat panel kanan</th><td>Berbagi tempat dengan panel samping dan Activity yang sudah ada; hanya satu yang tampil.</td><td>Tidak mengganggu panel apa pun.</td></tr>
+      <tr><th scope="row">Perkiraan usaha</th><td>Lebih besar: panel baru, navigasi di dalam panel, aturan berbagi tempat.</td><td>Lebih kecil: isi halaman Settings dimuat di jendela.</td></tr>
+    </tbody>
+  </table>
+  <h2>Saran</h2>
+  <p><b>Skenario 1.</b> Permintaan Anda adalah mengubah Bot tanpa meninggalkan chat, dan hanya panel kanan yang benar-benar begitu. Skenario ini juga sama dengan yang sudah Anda kenal dari Orca. Harga yang dibayar: isinya sempit dan pekerjaannya lebih besar. Kalau Anda lebih sering mengubah Soul panjang daripada izin atau model, pilih Skenario 2.</p>
+  <h2>Yang perlu Anda putuskan</h2>
+  <ol>
+    <li><b>Skenario.</b> Panel kanan (1) atau jendela di atas chat (2).</li>
+    <li><b>Tombol pin Team.</b> Sekarang pin muncul saat baris disorot dan menggeser waktu. Di mockup, tempat itu diganti ⋯ yang menutupi waktu selama disorot, dan Pin/Unpin pindah ke dalam menu. Di baris Bot, ⋯ menggantikan angka "butuh Anda" milik Boss selama disorot.</li>
+    <li><b>Ganti nama Bot.</b> Halaman Bot sekarang belum punya kolom nama (nama hanya diisi saat membuat). Server sudah mendukung ganti nama, termasuk Boss. Mockup ini menambahkan kolomnya.</li>
+    <li><b>Instruksi Team.</b> Team belum punya kolom "instruksi". Yang ada: Description dan Team notes (dikutip sebagai catatan, bukan perintah). Mockup memakai keduanya. Kolom instruksi sungguhan butuh perubahan server dan skema, jadi tidak digambar.</li>
+    <li><b>Hapus Bot.</b> Bot tidak bisa dihapus di aplikasi, hanya diarsipkan, dan Boss tidak bisa diarsipkan. Team bisa diarsipkan atau dihapus.</li>
+    <li><b>Jam tenang</b> adalah pengaturan Team. Di Bot hanya disebut sebagai keterangan.</li>
+  </ol>
+  <h2>Dasar Orca</h2>
+  <p>Dibaca dari kode publik stablyai/orca, commit <code>fb83d8cf587a21a8809f0a04da61cb1e968942b3</code>. Yang ditiru: menu klik kanan "Settings"; panel menggantikan isi panel kanan; bilah judul dengan tombol kembali; urutan kelompok (identitas, mesin dan izin, jadwal, Soul dan ingatan, akses, notifikasi, hapus); nilai tampil di baris dan rinciannya di halaman kecil; sakelar dan nama tersimpan otomatis; Esc di halaman kecil mundur satu tingkat. Lebar awal panel Orca sekitar 350 px (bisa digeser, minimum 220 px). Yang tidak ditiru: Orca menyimpan Soul otomatis, mockup ini tetap memakai tombol Save seperti Works; di tingkat teratas Orca tidak menutup panel dengan Esc, mockup ini menutupnya (aturan Works: Esc menutup lapisan teratas). Tidak bisa dipastikan dari kode: tombol pintas untuk membuka panel. Orca tidak memakai "Team" seperti Works, jadi isi Team disusun dari Works sendiri.</p>
+  <h2>Keyboard dan pembaca layar</h2>
+  <ul>
+    <li>Menu baris dibuka dengan tombol ⋯, klik kanan, Shift+F10, atau tombol Menu; panah atas/bawah memilih, Esc menutup dan fokus kembali ke baris.</li>
+    <li>Saat panel atau jendela dibuka, fokus pindah ke judulnya; saat ditutup, fokus kembali ke baris di sidebar.</li>
+    <li>Jendela dan konfirmasi menahan fokus di dalamnya. Konfirmasi hapus selalu fokus ke Cancel.</li>
+    <li>Sakelar memakai peran <i>switch</i>, pesan gagal simpan diumumkan sebagai peringatan.</li>
+  </ul>
+</section>
+
+<script>
+"use strict";
+const I={
+  plus:'<path d="M12 5v14M5 12h14"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+  inbox:'<path d="M4 4h16v16H4zM4 14h5l1 2h4l1-2h5"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  crown:'<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/>',panel:'<path d="M3 4h18v16H3zM15 4v16"/>',pulse:'<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M19 14v6H4V5h6"/>',archive:'<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>'
+};
+const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const teams=[
+ {id:"marketing",name:"Marketing",color:"#8a4fbf",desc:"Plans and writes the weekly content.",open:true,pinned:true,time:"9:14 AM",preview:"Sari: Weekly content plan",need:2,
+  bots:[{id:"sari",name:"Sari",color:"#b8556b",role:"Boss",boss:true,sub:"Weekly content plan"},{id:"dimas",name:"Dimas",color:"#2f7d6d",role:"Writer",sub:"Draft three captions"},{id:"nadia",name:"Nadia",color:"#8c6a2f",role:"Research",sub:"Research"}]},
+ {id:"finance",name:"Finance",color:"#3a6ea5",desc:"",open:false,pinned:false,time:"Yesterday",preview:"Invoice reminder",bots:[{id:"rani",name:"Rani",color:"#3a6ea5",role:"Boss",boss:true,sub:"Orchestrator"}]},
+ {id:"lab",name:"Lab",color:"#6b7280",desc:"",open:false,pinned:false,time:"",preview:"No chats yet",bots:[]}
+];
+const allBots=()=>teams.flatMap(t=>t.bots.map(b=>({...b,team:t})));
+const findBot=id=>allBots().find(b=>b.id===id);
+const findTeam=id=>teams.find(t=>t.id===id);
+
+const S={s:1,theme:"light",w:1280,view:"bot",id:"dimas",chat:"dimas",open:false,page:"",draft:null,saveError:false,confirm:null,pending:null,menu:null,sw:{},val:{},returnFocus:null};
+const SOUL="You write short captions in plain Indonesian.\nAsk before you use a new brand claim.\nKeep each caption under 40 words.";
+
+/* ---------- baris ---------- */
+const val=(k,d)=>S.val[`${S.view}:${S.id}:${k}`]??d;
+const on=(k,d)=>S.sw[`${S.view}:${S.id}:${k}`]??d;
+const card=(title,inner)=>`<div class="group">${title?`<h3>${title}</h3>`:""}<div class="card">${inner}</div></div>`;
+const go=(page,label,value,extra="")=>`<button class="row" data-page="${page}" data-f="go-${page}"><span class="l">${label}${extra}</span><span class="v">${esc(value)}</span>${ico("right")}</button>`;
+const sel=(k,label,d,opts,hint="")=>`<div class="row"><span class="grow"><span class="l">${label}</span>${hint?`<br><span class="hint">${hint}</span>`:""}</span><button class="select" data-menu="val" data-key="${k}" data-opts="${esc(opts.join("|"))}" data-f="sel-${k}" aria-haspopup="menu" aria-label="${label}: ${esc(val(k,d))}"><span>${esc(val(k,d))}</span>${ico("down")}</button></div>`;
+const swRow=(k,label,d,hint="")=>`<div class="row"><span class="grow"><span class="l">${label}</span>${hint?`<br><span class="hint">${hint}</span>`:""}</span><button class="sw" role="switch" aria-checked="${on(k,d)}" data-sw="${k}" data-d="${d}" data-f="sw-${k}" aria-label="${label}"></button></div>`;
+const text=(label,value,ph="")=>`<input type="text" aria-label="${esc(label)}" value="${esc(value)}" placeholder="${esc(ph)}">`;
+const openLink=()=>`<button class="link" data-act="settings" data-f="open-settings">Open in Settings ${"↗"}</button>`;
+const saveFail=()=>S.saveError&&S.page!=="soul"?`<div class="note bad" role="alert">Could not save. Your change is still here. <button class="link" data-act="retry" data-f="retry">Try again</button></div>`:"";
+
+/* ---------- Bot ---------- */
+function botRoot(b){
+  const t=b.team;
+  return card("",`<div class="id"><button class="av lg" style="background:${b.color}" data-page="photo" data-f="go-photo" aria-label="Change photo">${b.name[0]}</button><div class="grow"><input class="name" aria-label="Bot name" value="${esc(b.name)}" data-name="bot" data-f="name"><div class="hint">${b.boss?"Boss of":b.role+" in"} ${t.name} <span class="mk-flag">name field is new</span></div></div></div>`
+      +(b.boss?`<div class="row"><span class="l">Team</span><span class="v">The Boss stays with its team.</span></div>`:go("move","Team",t.name)))
+   +card("Agent",go("model","Engine and model",val("model","Default routing"))+go("perm","Permission mode",val("perm","Auto"))+sel("style","Answer style","Balanced",["Short","Balanced","Detailed"])+go("folders","Folders","1 folder")+go("budget","Monthly budget","Team limit"))
+   +card("Schedule",go("look","Look around",on("look",false)?"On":"Off")+go("upkeep","Memory upkeep",on("tidy",true)?"Every 7 days":"Off")+go("items","Mark items stale after","3 days"))
+   +card("Soul and memory",go("soul","Soul",S.draft!==null?"Unsaved":"Version 2")+go("memory","Memory","3 lines")+go("layers","Memory layers","Works, Team notes")+go("history","History","12 changes"))
+   +card("Access",go("tools","Tools","14 of 20")+go("skills","Skills","3 of 8")+go("connectors","Connectors","1 of 4"))
+   +card("Notifications",go("notif","Notifications",on("mute",false)?"Muted":"On"))
+   +(b.boss?`<p class="hint">The Boss cannot be archived.</p>`
+     :card("",`<div class="row"><span class="grow"><span class="l">Archive bot</span><br><span class="hint">Chat history stays.</span></span><button class="btn redtext" data-act="archive-bot" data-f="archive">Archive bot</button></div>`));
+}
+const checks=(list,onCount)=>list.map((n,i)=>swRow("c-"+n,n,i<onCount)).join("");
+function botPage(b,p){
+  const n=b.name, P={
+  photo:["Photo",card("",`<div class="block"><div class="foot">${["#b8556b","#2f7d6d","#8c6a2f","#3a6ea5","#8a4fbf","#6b7280"].map((c,i)=>`<button class="av lg" style="background:${c}" aria-label="Avatar template ${i+1}">${n[0]}</button>`).join("")}</div><div class="foot"><button class="btn">Upload photo</button></div></div>`)],
+  move:["Team",card("",`<div class="block"><p class="hint">Moving keeps its chats and memory.</p></div>`+sel("move","Move to",b.team.name,teams.map(t=>t.name))+sel("dup","Duplicate to…","Choose a team",teams.map(t=>t.name)))],
+  model:["Engine and model",card("",sel("model","Model","Default routing",["Default routing","Fast","Strong","Light"],"Global default")+`<div class="block"><button class="link">Reset</button> <span class="hint">Shows only when this bot overrides its team.</span></div>`)],
+  perm:["Permission mode",card("",sel("perm","Permission mode","Auto",["Ask","Plan","Auto","Full access"],val("perm","Auto")==="Full access"?"":({Ask:"Every risky action asks you first",Plan:"Only researches and writes a plan",Auto:"Runs safe actions on its own"})[val("perm","Auto")]||"")+`<div class="block">${val("perm","Auto")==="Full access"?`<div class="note warn" role="note">Never asks before acting. Shell commands can reach anything your Windows account can.</div>`:`<p class="hint">A bot can never go above its team.</p>`}</div>`)],
+  folders:["Folders",card("",`<div class="block"><textarea aria-label="Folders, one path per line">C:\\Users\\you\\Documents\\Marketing</textarea><p class="hint">One path per line. Full access does not widen folders.</p><div class="foot"><button class="btn primary" data-act="saved" data-f="save-folders">Save folders</button></div></div>`)],
+  budget:["Monthly budget",card("",`<div class="block">${text("Monthly budget in USD","","Team limit")}<p class="hint">In effect: no limit. Leave empty to use the team limit.</p></div>`)],
+  look:["Look around",card("",swRow("look","Suggest next steps",false,"Read-only. Each look uses your model budget. Runs on the light model."))+(on("look",false)?card("",sel("often","How often","Each morning at 8 AM",["Each morning at 8 AM","Twice a day, 8 AM and 1 PM","Every 4 hours, 8 AM to 8 PM","Every 2 hours, 8 AM to 8 PM"])+swRow("weekdays","Weekdays only",true)+`<div class="block"><span class="l">Look for</span>${text("Look for","","Leave empty to look for anything waiting on you")}</div><div class="row"><span class="grow hint">Last looked: today, 08:00</span><button class="btn">Look now</button></div>`)+card("Suggestions",`<div class="block">Reply to the two open comments from Monday.<div class="foot"><button class="btn">Start chat</button><button class="btn plain">Dismiss</button></div></div>`):card("",`<div class="empty"><b>Look-around is off</b><p class="hint">Turn it on and ${n} suggests next steps on a schedule. It never changes anything by itself.</p></div>`))],
+  upkeep:["Memory upkeep",card("",swRow("tidy","Tidy memory",true,"Merges repeats and archives old lines.")+sel("sched","Schedule","Every 7 days, after 09:00",["Every 7 days, after 09:00","Every day, after 09:00"],"Uses this computer's clock.")+`<div class="row"><span class="grow hint">Last tidied: 3 days ago</span><button class="btn">Tidy now</button></div><div class="block"><button class="link">Undo this tidy-up</button></div>`)],
+  items:["Mark items stale after",card("",sel("stale","Mark items stale after","3 days",["1 day","3 days","7 days","Custom…"],"Applies to this bot's Working items."))],
+  soul:["Soul",card("",`<div class="block"><label class="hint" for="soul">Who this bot is. Added to its instructions in every chat.</label><textarea id="soul" data-soul data-f="soul" placeholder="Who is this bot and how should it work?">${esc(S.draft??val("soul",SOUL))}</textarea><p class="hint" id="soulstate">${S.draft!==null?"Unsaved changes":"Version 2 · saved by you, 3 days ago"}</p>${S.saveError?`<div class="note bad" role="alert">Could not save. Your text is still here.</div>`:""}<div class="foot"><button class="btn plain" data-act="discard" data-f="discard" ${S.draft===null?"disabled":""}>Discard</button><button class="btn primary" data-act="save-soul" data-f="save-soul" ${S.draft===null?"disabled":""}>${S.saveError?"Try again":"Save"}</button></div></div>`)],
+  memory:["Memory",card("",`<div class="block"><p class="hint">Only ${n} reads this. Other teams never see it.</p>${text("Add a memory line","","Add a line")}</div>`+[["Captions are short and casual.","Added by you"],["Posting day is Tuesday.","From chat"],["Avoid the old logo.","Memory upkeep"]].map(([l,o])=>`<div class="row"><span class="grow">${l}<br><span class="hint">${o}</span></span><button class="btn plain">Forget</button></div>`).join(""))],
+  layers:["Memory layers",card("",`<div class="row"><span class="grow"><span class="l">Works memory</span><br><span class="hint">Read by every team.</span></span><span class="v">Read only</span></div><div class="row"><span class="grow"><span class="l">Team notes</span><br><span class="hint">${b.team.name} notes, quoted as notes.</span></span><button class="btn" data-act="to-team">Open</button></div>`)],
+  history:["History",card("",sel("hist","Show history for","All",["All","Soul","Memory"],"Sources: You, Chat, Upkeep, Import, Undo.")+`<div class="row"><span class="grow">Soul version 2 · 3 days ago<br><span class="hint">You</span></span><span class="v">Current</span></div><div class="row"><span class="grow">Soul version 1 · 2 weeks ago<br><span class="hint">Import</span></span><button class="btn">Restore</button></div><div class="block"><button class="link">Show all</button></div>`)],
+  tools:["Tools",card("",checks(["Read files","Edit files","Run commands","Web search"],3)+`<div class="block hint">Full access does not add tools.</div>`)],
+  skills:["Skills",card("",checks(["Copywriting","Weekly report","Image brief"],2))],
+  connectors:["Connectors",card("",checks(["Google Drive","Gmail","Slack"],1)+`<div class="block hint">Product build shows each provider logo here.</div>`)],
+  notif:["Notifications",card("",swRow("mute","Mute "+n,false,"The sidebar dot still shows.")+swRow("n1","Needs permission or an answer",true)+swRow("n2","Task finished",true)+swRow("n3","Task failed",true)+`<div class="block hint">${on("mute",false)?`Muted: no alerts, even when ${n} needs your permission.`:"Team mute and quiet hours (22:00–07:00) still apply."}</div>`)]
+  };
+  return P[p];
+}
+
+/* ---------- Team ---------- */
+function teamRoot(t){
+  const others=t.bots.filter(b=>!b.boss).length, general=false;
+  return card("",`<div class="id"><button class="av lg sq" style="background:${t.color}" data-page="photo" data-f="go-photo" aria-label="Change photo and color">${t.name[0]}</button><div class="grow"><input class="name" aria-label="Team name" value="${esc(t.name)}" data-name="team" data-f="name"></div></div>`
+     +`<div class="block"><span class="l">Description</span>${text("Description",t.desc,"What is this team for?")}</div>`+swRow("pin","Pinned in sidebar",t.pinned,"Shown in the team switcher."))
+   +card("Bots",(others||t.bots.length>1?t.bots.map(b=>`<button class="row" data-bot="${b.id}" data-f="member-${b.id}"><span class="av sm" style="background:${b.color}">${b.name[0]}</span><span class="grow"><span class="l">${b.name}</span></span><span class="v">${b.boss?"Boss":b.role}</span>${ico("right")}</button>`).join("")
+       :`${t.bots.map(b=>`<button class="row" data-bot="${b.id}"><span class="av sm" style="background:${b.color}">${b.name[0]}</span><span class="grow"><span class="l">${b.name}</span></span><span class="v">Boss</span>${ico("right")}</button>`).join("")}<div class="empty"><b>No bots in this team yet</b><p class="hint">Add a bot to give the Boss someone to hand work to.</p></div>`)
+     +`<div class="row"><button class="btn" data-f="new-bot">${ico("plus")}New bot</button></div>`)
+   +card("Defaults for bots",go("model","Engine and model","Works")+sel("style","Answer style","Balanced",["Short","Balanced","Detailed"])+go("perm","Permission mode",val("perm","Auto"))+go("folders","Folders","1 folder")+go("tools","Tools","14 of 20")+go("skills","Skills","3 of 8")+go("connectors","Connectors","1 of 4 allowed")+`<div class="block hint">Every bot in this team starts with these. A bot can override any of them.</div>`)
+   +card("Budget and notifications",go("budget","Monthly budget","No limit")+go("notif","Notifications",on("mute",false)?"Muted":"On"))
+   +card("Notes and template",go("notes","Team notes","2 lines")+go("template","Template","Save or export"))
+   +card("Archive or delete",`<div class="block"><span class="l">Delete team</span><p class="hint">${others?`Move or archive its ${others} bots first. Chat history stays.`:"Chat history stays."}</p><div class="foot"><button class="btn" data-act="archive-team" data-f="archive" ${others?"disabled":""}>Archive</button><button class="btn redtext" data-act="delete-team" data-f="delete" ${others?"disabled":""}>Delete team</button></div></div>`);
+}
+function teamPage(t,p){
+  const P={
+  photo:["Photo and color",card("",`<div class="block"><span class="l">Team color</span><div class="foot">${["#8a4fbf","#3a6ea5","#2f7d6d","#8c6a2f","#b8556b","#6b7280"].map((c,i)=>`<button class="av" style="background:${c}" aria-label="Team color ${i+1}"></button>`).join("")}</div><div class="foot"><button class="btn">Change photo</button></div></div>`)],
+  model:["Engine and model",card("",sel("model","Model","Default routing",["Default routing","Fast","Strong","Light"],"Engine: Works"))],
+  perm:["Permission mode",card("",sel("perm","Permission mode","Auto",["Ask","Plan","Auto","Full access"],"Full access is never set by a draft or template.")+(val("perm","Auto")==="Full access"?`<div class="block"><div class="note warn" role="note">Never asks before acting. Shell commands can reach anything your Windows account can.</div></div>`:""))],
+  folders:["Folders",card("",`<div class="block"><textarea aria-label="Folders, one path per line">C:\\Users\\you\\Documents\\Marketing</textarea><p class="hint">Folders the bots may change.</p><div class="foot"><button class="btn primary" data-act="saved">Save folders</button></div></div>`)],
+  tools:["Tools",card("",checks(["Read files","Edit files","Run commands","Web search"],3))],
+  skills:["Skills",card("",checks(["Copywriting","Weekly report","Image brief"],2))],
+  connectors:["Connectors",card("",checks(["Google Drive","Gmail","Slack"],1)+`<div class="block hint">Product build shows each provider logo here.</div>`)],
+  budget:["Monthly budget",card("",`<div class="block">${text("Monthly budget in USD","","No limit")}<p class="hint">USD. Stops new runs in this team at the limit. The global budget still applies.</p></div>`)],
+  notif:["Notifications",card("",swRow("mute","Mute this team",false)+swRow("quiet","Quiet hours",true)+(on("quiet",true)?`<div class="row"><span class="l">From and to</span><input type="time" aria-label="Quiet hours start" value="22:00"><input type="time" aria-label="Quiet hours end" value="07:00"></div>`:""))+card("Default team for chat apps",["Telegram","WhatsApp","Email"].map(c=>swRow("ch-"+c,"Default for "+c,false,`Send /team ${t.id} on ${c} to switch here at any time.`)).join("")+`<div class="block hint">Product build shows each provider logo here.</div>`)],
+  notes:["Team notes",card("",`<div class="block"><p class="hint">Shared by every bot in this team. Quoted as notes, never as instructions.</p>${text("Add a note","","Add a note")}</div>`+["Brand voice: friendly, no slang.","Publish on Tuesdays and Fridays."].map(l=>`<div class="row"><span class="grow">${l}</span><button class="btn plain">Forget</button></div>`).join(""))],
+  template:["Template",card("",`<div class="row"><span class="l">Save as template</span><button class="btn">Save as template</button></div><div class="row"><span class="l">Export</span><button class="btn">Export</button></div>`)]
+  };
+  return P[p];
+}
+
+/* ---------- wadah ---------- */
+function content(){
+  const bot=S.view==="bot", obj=bot?findBot(S.id):findTeam(S.id);
+  const sub=S.page?(bot?botPage(obj,S.page):teamPage(obj,S.page)):null;
+  const base=bot?"Bot settings":"Team settings";
+  const title=sub?sub[0]:base;
+  const back=sub?`<button class="icon" data-act="back" data-f="back" aria-label="Back to ${base}">${ico("left")}</button>`:"";
+  return `<div class="cr">${back}<h2 id="ptitle" tabindex="-1" data-f="title">${sub?title:`${title} · ${esc(obj.name)}`}</h2>${openLink()}<button class="icon" data-act="close" data-f="close" aria-label="Close ${base.toLowerCase()}">${ico("x")}</button></div>
+  <div class="body" data-scroll>${saveFail()}${sub?sub[1]:(bot?botRoot(obj):teamRoot(obj))}</div>`;
+}
+
+function sidebar(){
+  const more=(kind,id,name)=>`<button class="icon more" data-menu="row" data-kind="${kind}" data-id="${id}" data-f="more-${id}" aria-haspopup="menu" aria-label="More actions for ${esc(name)}">${ico("more")}</button>`;
+  const teamRow=t=>`<div class="srow r-team ${S.open&&S.view==="team"&&S.id===t.id?"on":""}" data-ctx="team" data-id="${t.id}"><button class="pick" data-expand="${t.id}" data-f="row-${t.id}"><span class="av sq" style="background:${t.color}">${t.name[0]}</span><span class="grow"><span class="top"><span class="t">${esc(t.name)}</span><span class="time">${t.time}</span></span><span class="s">${t.preview}</span></span></button>${more("team",t.id,t.name)}<button class="icon chev" data-expand="${t.id}" data-f="chev-${t.id}" aria-expanded="${t.open}" aria-label="${t.open?"Collapse":"Expand"} ${esc(t.name)}">${ico(t.open?"down":"right")}</button></div>`;
+  const botRow=(t,b)=>`<div class="srow r-bot ${S.chat===b.id?"on":""}" data-ctx="bot" data-id="${b.id}"><button class="pick" data-chat="${b.id}" data-f="row-${b.id}"><span class="av sm" style="background:${b.color}">${b.name[0]}</span><span class="grow"><span class="t">${b.boss?`<span class="crown">${ico("crown")}</span><span class="sr">Boss </span>`:""}${esc(b.name)}</span><span class="s">${b.sub}</span></span><span class="need">${b.boss&&t.need?`${t.need}<span class="sr"> need you</span>`:""}</span></button>${more("bot",b.id,b.name)}</div>`;
+  return `<nav class="side" aria-label="Sidebar">
+   <button class="nav">${ico("plus")}New chat</button><button class="nav">${ico("inbox")}Inbox</button><button class="nav">${ico("book")}Memory</button>
+   <div class="head">Teams<button class="icon" aria-label="New team">${ico("plus")}</button></div>
+   ${teams.map(t=>teamRow(t)+(t.open?`<div class="kids">${t.bots.map(b=>botRow(t,b)).join("")}<button class="nav">${ico("plus")}New bot</button></div>`:"")).join("")}
+   <div class="head">Recents</div><button class="nav">Weekly content plan</button><button class="nav">Invoice reminder</button>
+   <div class="grow"></div><button class="nav">${ico("gear")}Settings</button></nav>`;
+}
+function chat(){
+  const b=findBot(S.chat)||findBot("sari");
+  return `<main class="main">
+   <div class="tabs"><span class="tab"><span class="av sm" style="background:${b.color}">${b.name[0]}</span><span>${esc(b.sub)}</span></span><button class="icon" aria-label="New tab">${ico("plus")}</button><span class="grow"></span><button class="icon" aria-label="More">${ico("more")}</button><button class="icon" aria-label="Side panel">${ico("panel")}</button><button class="icon" aria-label="Activity">${ico("pulse")}</button></div>
+   <div class="thread"><div class="col"><div class="me">Draft three captions for Tuesday's post.</div>
+     <div class="bot">Here are three options. All are under forty words and keep the friendly voice.<br><br>1. New week, small wins. Tell us one thing you finished today.<br>2. Fewer tabs, more done. Your Tuesday starts here.<br>3. Coffee first, then the plan. What is yours?</div>
+     <div class="me">Make the second one shorter.</div><div class="bot">Fewer tabs, more done.</div></div></div>
+   <div class="composer"><div class="ph">Reply to Works…</div><div class="bar">${ico("plus")}<span class="grow"></span>Auto ${ico("down")}<button class="btn primary">Send</button></div></div>
+  </main>`;
+}
+const CONFIRMS={
+  unsaved:()=>["Discard unsaved changes?","Your changes to this bot have not been saved.","Discard","danger"],
+  "archive-bot":()=>[`Archive ${findBot(S.id).name}?`,"The bot is hidden from its team. Chat history stays.","Archive bot","danger"],
+  "archive-team":()=>[`Archive ${findTeam(S.id).name}?`,"The team is hidden from the sidebar. Chat history stays.","Archive team","danger"],
+  "delete-team":()=>[`Delete ${findTeam(S.id).name}?`,"The team, its Boss and its notes are removed. Chat history stays.","Delete team","danger"]
+};
+function overlay(){
+  let h="";
+  if(S.open&&S.s===2)h+=`<div class="scrim" data-scrim><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ptitle" data-trap>${content()}</div></div>`;
+  if(S.confirm){const [t,d,ok,kind]=CONFIRMS[S.confirm]();h+=`<div class="alert-wrap"><div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="at" aria-describedby="ad" data-trap><h4 id="at">${t}</h4><p class="muted" id="ad">${d}</p><div class="foot"><button class="btn" data-act="cancel" data-f="cancel">Cancel</button><button class="btn ${kind}" data-act="ok" data-f="ok">${ok}</button></div></div></div>`;}
+  return h;
+}
+
+function bar(){
+  const g=(label,key,opts)=>`<div class="mk-group" role="group" aria-label="${label}"><span>${label}</span>${opts.map(([v,t])=>`<button class="mk-chip" data-mk="${key}" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join("")}</div>`;
+  return g("Skenario","s",[[1,"1: panel kanan"],[2,"2: jendela"]])+g("Tema","theme",[["light","Terang"],["dark","Gelap"]])+g("Lebar","w",[[1280,"1280"],[720,"720"]])
+   +`<div class="mk-group" role="group" aria-label="Keadaan"><span>Keadaan</span>${[["bot","Bot"],["team","Team"],["unsaved","Tutup belum disimpan"],["fail","Gagal menyimpan"],["archive","Konfirmasi arsip Bot"],["delete","Konfirmasi hapus Team"],["empty","Team kosong"]].map(([v,t])=>`<button class="mk-chip" data-state="${v}">${t}</button>`).join("")}</div>`;
+}
+
+function render(focus){
+  const keep=focus??document.activeElement?.dataset?.f;
+  const sc=document.querySelector("[data-scroll]")?.scrollTop, sb=document.querySelector(".side")?.scrollTop;
+  document.documentElement.dataset.theme=S.theme;
+  document.getElementById("mkbar").innerHTML=bar();
+  const app=document.getElementById("app");
+  app.classList.toggle("narrow",S.w===720);
+  app.innerHTML=sidebar()+chat()+(S.open&&S.s===1?`<aside class="panel" aria-labelledby="ptitle">${content()}</aside>`:"")+overlay();
+  if(sc&&!focus)document.querySelector("[data-scroll]")?.scrollTo(0,sc);
+  if(sb)document.querySelector(".side").scrollTop=sb;
+  if(keep)app.querySelector(`[data-f="${keep}"]`)?.focus({preventScroll:true});
+}
+const say=m=>{document.getElementById("live").textContent=m};
+
+/* ---------- aksi ---------- */
+function guard(next){ if(S.draft!==null){S.pending=next;S.confirm="unsaved";render("cancel");}else next(); }
+function open(view,id,from){ guard(()=>{S.returnFocus=from;S.open=true;S.view=view;S.id=id;S.page="";S.saveError=false;render("title");}); }
+function close(){ guard(()=>{S.open=false;S.saveError=false;render(S.returnFocus||"row-"+S.id);}); }
+function save(){
+  S.saveError=false;say("Saved");return true;
+}
+function showMenu(anchor,items,x,y){
+  closeMenu();
+  const app=document.getElementById("app"),r=app.getBoundingClientRect(),a=anchor.getBoundingClientRect();
+  const m=document.createElement("div");m.className="menu";m.setAttribute("role","menu");
+  m.innerHTML=items.map((it,i)=>it==="-"?"<hr>":`<button role="menuitem" data-i="${i}">${esc(it[0])}</button>`).join("");
+  app.appendChild(m);
+  const left=Math.min((x??a.left)-r.left,r.width-m.offsetWidth-8), top=Math.min((y??a.bottom+2)-r.top,r.height-m.offsetHeight-8);
+  m.style.left=Math.max(8,left)+"px";m.style.top=Math.max(8,top)+"px";
+  const row=anchor.closest(".srow");row?.classList.add("menu-open");anchor.setAttribute("aria-expanded","true");
+  S.menu={el:m,anchor,back:row?"row-"+row.dataset.id:anchor.dataset.f};
+  m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const back=S.menu.back;closeMenu();items[b.dataset.i][1](back);});
+  m.querySelector("button").focus();
+}
+function closeMenu(restore){ if(!S.menu)return; const {el,anchor,back}=S.menu; el.remove(); anchor.closest(".srow")?.classList.remove("menu-open"); anchor.removeAttribute("aria-expanded"); S.menu=null; if(restore)document.querySelector(`[data-f="${back}"]`)?.focus(); }
+function rowMenu(anchor,kind,id,x,y){
+  const tm=kind==="team"?findTeam(id):null;
+  showMenu(anchor,[
+    [kind==="bot"?"Bot settings":"Team settings",back=>open(kind,id,back)],
+    ...(tm?[[`${tm.pinned?"Unpin":"Pin"} ${tm.name}`,back=>{tm.pinned=!tm.pinned;say(tm.pinned?"Pinned":"Unpinned");render(back);}]]:[]),
+    "-",["Customize sidebar…",back=>{say("Opens Customize sidebar");document.querySelector(`[data-f="${back}"]`)?.focus();}]
+  ],x,y);
+}
+const ACT={
+  close, back(){ const p=S.page; const leave=()=>{S.page="";S.draft=null;render("go-"+p);}; guard(leave); },
+  settings(){ say("Opens Settings › Teams & bots"); guard(()=>{ const n=document.createElement("div");n.className="menu";n.setAttribute("role","status");n.style.cssText="right:16px;bottom:16px;padding:10px 14px";n.textContent="Would open Settings › Teams & bots › "+(S.view==="bot"?findBot(S.id).team.name+" › "+findBot(S.id).name:findTeam(S.id).name);document.getElementById("app").appendChild(n);setTimeout(()=>n.remove(),3500); }); },
+  discard(){S.draft=null;S.saveError=false;render("soul");},
+  "save-soul"(){ if(save()){S.val[`bot:${S.id}:soul`]=S.draft;S.draft=null;render("soul");} },
+  saved(){ save(); render(); },
+  retry(){ save(); render("title"); },
+  "to-team"(){ const t=findBot(S.id).team.id; guard(()=>{S.view="team";S.id=t;S.page="notes";render("title");}); },
+  "archive-bot"(){S.confirm="archive-bot";render("cancel");},
+  "archive-team"(){S.confirm="archive-team";render("cancel");},
+  "delete-team"(){S.confirm="delete-team";render("cancel");},
+  cancel(){ const c=S.confirm;S.confirm=null;S.pending=null;render(c==="unsaved"?"soul":c==="delete-team"?"delete":"archive"); },
+  ok(){
+    const c=S.confirm;S.confirm=null;
+    if(c==="unsaved"){S.draft=null;S.saveError=false;const n=S.pending;S.pending=null;n&&n();return;}
+    if(c==="archive-bot"){const t=findBot(S.id).team;t.bots=t.bots.filter(b=>b.id!==S.id);if(S.chat===S.id)S.chat="sari";}
+    else{const i=teams.findIndex(t=>t.id===S.id);teams.splice(i,1);}
+    S.open=false;say("Done");render("row-"+S.chat);
+  }
+};
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");
+  if(S.menu&&!S.menu.el.contains(e.target))closeMenu();
+  if(!t){ if(e.target.matches("[data-scrim]"))close(); return; }
+  const d=t.dataset;
+  if(d.mk){ S[d.mk]=d.mk==="theme"?d.v:Number(d.v); render(); return; }
+  if(d.state){ preset(d.state); return; }
+  if(d.act){ ACT[d.act](); return; }
+  if(d.menu==="row"){ rowMenu(t,d.kind,d.id); e.stopPropagation(); return; }
+  if(d.menu==="val"){ showMenu(t,d.opts.split("|").map(o=>[o,back=>{S.val[`${S.view}:${S.id}:${d.key}`]=o;save();render(back);}])); return; }
+  if(d.sw){ const k=`${S.view}:${S.id}:${d.sw}`;S.sw[k]=!(S.sw[k]??d.d==="true");save();render(d.f);return; }
+  if(d.page){ S.page=d.page;render("title");return; }
+  if(d.bot){ open("bot",d.bot,S.returnFocus); return; }
+  if(d.expand){ const tm=findTeam(d.expand);tm.open=!tm.open;render(d.f);return; }
+  if(d.chat){ guard(()=>{S.chat=d.chat;if(S.open){S.view="bot";S.id=d.chat;S.page="";}render(d.f);}); }
+});
+document.addEventListener("contextmenu",e=>{
+  const row=e.target.closest("[data-ctx]"); if(!row)return;
+  e.preventDefault();
+  const anchor=row.querySelector("[data-menu=row]");
+  rowMenu(anchor,row.dataset.ctx,row.dataset.id,e.clientX||undefined,e.clientY||undefined);
+});
+document.addEventListener("input",e=>{
+  if(!e.target.matches("[data-soul]"))return;
+  S.draft=e.target.value===val("soul",SOUL)?null:e.target.value;
+  const dirty=S.draft!==null;
+  document.getElementById("soulstate").textContent=dirty?"Unsaved changes":"Version 2 · saved by you, 3 days ago";
+  document.querySelector('[data-act="save-soul"]').disabled=!dirty;
+  document.querySelector('[data-act="discard"]').disabled=!dirty;
+});
+document.addEventListener("change",e=>{
+  const kind=e.target.dataset?.name; if(!kind)return;
+  const obj=kind==="bot"?teams.flatMap(t=>t.bots).find(b=>b.id===S.id):findTeam(S.id);
+  const v=e.target.value.trim(); if(v&&save())obj.name=v; else if(!v)e.target.value=obj.name;
+  if(!S.saveError)render();
+});
+document.addEventListener("keydown",e=>{
+  if(S.menu){
+    const items=[...S.menu.el.querySelectorAll("button")],i=items.indexOf(document.activeElement);
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length].focus();return;}
+    if(e.key==="Escape"||e.key==="Tab"){e.preventDefault();closeMenu(true);return;}
+    return;
+  }
+  if(e.key==="ContextMenu"||(e.key==="F10"&&e.shiftKey)){
+    const row=e.target.closest?.("[data-ctx]");
+    if(row){e.preventDefault();rowMenu(row.querySelector("[data-menu=row]"),row.dataset.ctx,row.dataset.id);return;}
+  }
+  if(e.key==="Enter"&&e.target.dataset?.name){e.target.blur();return;}
+  if(e.key==="Escape"){
+    if(e.target.dataset?.name){const o=e.target.dataset.name==="bot"?findBot(S.id):findTeam(S.id);e.target.value=o.name;e.target.blur();return;}
+    if(S.confirm){ACT.cancel();return;}
+    if(!S.open)return;
+    /* mundur satu tingkat dulu; di tingkat teratas, panel hanya ditutup bila fokus ada di dalamnya */
+    if(S.page){ACT.back();return;}
+    if(S.s===2){close();return;}
+    if(document.querySelector(".panel")?.contains(document.activeElement))close();
+    return;
+  }
+  if(e.key==="Tab"){
+    const traps=document.querySelectorAll("[data-trap]"),trap=traps[traps.length-1]; if(!trap)return;
+    const f=[...trap.querySelectorAll("button:not(:disabled),input,textarea")]; if(!f.length)return;
+    const first=f[0],last=f[f.length-1];
+    if(!trap.contains(document.activeElement)){e.preventDefault();first.focus();}
+    else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
+});
+
+/* keadaan siap pakai (juga lewat hash untuk tangkapan layar) */
+function preset(name){
+  closeMenu();
+  Object.assign(S,{draft:null,saveError:false,confirm:null,pending:null,page:""});
+  S.open=true;S.view="bot";S.id=findBot("dimas")?"dimas":"sari";S.chat=S.id;S.returnFocus=null;
+  if(name==="team"){S.view="team";S.id=findTeam("marketing")?"marketing":teams[0].id;}
+  if(name==="unsaved"){S.page="soul";S.draft=SOUL+"\nUse at most one emoji.";S.pending=()=>{S.open=false;render("row-"+S.id);};S.confirm="unsaved";}
+  if(name==="fail"){S.page="soul";S.draft=SOUL+"\nUse at most one emoji.";S.saveError=true;}
+  if(name==="archive")S.confirm="archive-bot";
+  if(name==="delete"){S.view="team";S.id="lab";if(!findTeam("lab"))S.id=teams[teams.length-1].id;S.confirm="delete-team";}
+  if(name==="empty"){S.view="team";S.id=findTeam("lab")?"lab":teams[teams.length-1].id;}
+  render(S.confirm?"cancel":undefined);
+}
+function fromHash(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  if(p.get("s"))S.s=Number(p.get("s"));
+  if(p.get("theme"))S.theme=p.get("theme");
+  if(p.get("w"))S.w=Number(p.get("w"));
+  document.body.classList.toggle("bare",p.has("bare"));
+  if(p.get("state"))preset(p.get("state"));else render();
+  if(p.get("page")){S.page=p.get("page");render();}
+}
+addEventListener("hashchange",fromHash);
+fromHash();
+</script>
+</body>
+</html>

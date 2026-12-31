@@ -1,9 +1,10 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Check, Copy, FileText, Pencil } from "lucide-react";
+import { Check, Copy, FileText, Package, Pencil, Target } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatBubble } from "@/components/chat-markdown";
 import { IconButton } from "@/components/icon-button";
 import { LinkifiedText } from "@/components/inline-link";
+import { START_TEXT } from "@/lib/goal-command";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import type { ChatMessage, EditAndResendResult } from "@/lib/chat-store";
 import { setEditNotice } from "@/lib/edit-notice";
@@ -18,8 +19,56 @@ type ChatUserMessageProps = {
   canEdit?: boolean;
   editBlockedReason?: "unrestorable_attachments" | null;
   initialEditing?: boolean;
+  /** Pesan ini memulai goal (38.2c). */
+  goalTurn?: boolean;
   onEditAndResend?: (messageId: string, newText: string) => Promise<boolean | EditAndResendResult>;
 };
+
+/** Chip pesan terkirim (38.2c), bergaya chip composer. */
+function MessageChip({ kind, name }: { kind: "Command" | "Skill"; name: string }) {
+  const Icon = kind === "Skill" ? Package : Target;
+  return (
+    <span data-message-chip="">
+      <Icon aria-hidden="true" />
+      <span className="sr-only select-none">{kind}: </span>
+      <span data-composer-chip-name="">{name}</span>
+    </span>
+  );
+}
+
+/** Teks asli dengan skill tercatat digambar di posisi namanya (tanpa itu, di depan). Chip hanya dari data, tidak pernah dari isi teks. */
+function SentText({ text, skills = [], goal }: { text: string; skills?: string[]; goal: boolean }) {
+  const found: Array<{ at: number; name: string }> = [];
+  const front: string[] = [];
+  for (const name of skills) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = new RegExp(`(?<![\\w/-])${escaped}(?![\\w-])`).exec(text);
+    if (match) found.push({ at: match.index, name });
+    else front.push(name);
+  }
+  found.sort((a, b) => a.at - b.at);
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const { at, name } of found) {
+    if (at < last) {
+      front.push(name);
+      continue;
+    }
+    if (at > last) parts.push(<LinkifiedText key={last} text={text.slice(last, at)} />);
+    parts.push(<MessageChip key={name} kind="Skill" name={name} />);
+    last = at + name.length;
+  }
+  return (
+    <>
+      {goal ? <MessageChip kind="Command" name="goal" /> : null}
+      {front.map((name) => (
+        <MessageChip key={name} kind="Skill" name={name} />
+      ))}
+      {parts}
+      {last < text.length ? <LinkifiedText key="rest" text={text.slice(last)} /> : null}
+    </>
+  );
+}
 
 /** Bubble pesan user beserta aksi salin dan alur edit-kirim ulang. */
 export function ChatUserMessage({
@@ -29,6 +78,7 @@ export function ChatUserMessage({
   canEdit: canEditOverride,
   editBlockedReason: editBlockedReasonOverride,
   initialEditing = false,
+  goalTurn = false,
   onEditAndResend,
 }: ChatUserMessageProps) {
   const worksChat = useWorksChat({ runtimeKey, skipInit: Boolean(runtimeKey) });
@@ -180,7 +230,7 @@ export function ChatUserMessage({
   return (
     <div className="group/user-message space-y-1">
       <ChatBubble role="user" error={message.error}>
-        <LinkifiedText text={message.text} />
+        <SentText text={message.text} skills={message.skills} goal={goalTurn && message.text === START_TEXT} />
       </ChatBubble>
       <div className="flex max-w-full flex-wrap items-center justify-end gap-1">
         <div className="flex opacity-100 transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 group-hover/user-message:opacity-100 group-focus-within/user-message:opacity-100">

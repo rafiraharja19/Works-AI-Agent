@@ -1159,6 +1159,7 @@ function sameConversationRow(a: ConversationRow | null, b: ConversationRow | nul
     a.waiting_kind === b.waiting_kind &&
     a.unread === b.unread &&
     a.pinned === b.pinned &&
+    a.beyond_recent === b.beyond_recent &&
     a.archived === b.archived &&
     a.active_leaf_id === b.active_leaf_id &&
     a.work_mode === b.work_mode
@@ -1180,14 +1181,14 @@ export async function refreshConversationList() {
   const ticket = sessionTicket();
   listRequestsInFlight += 1;
   try {
-    const fetched = await listConversations();
+    const fetched = await listConversations(CONVERSATION_LIST_LIMIT, true);
     const rows = mergeRowChanges(fetched, rowChanges, startSeq);
     // Daftar riwayat bersifat global: hanya permintaan yang lebih baru yang membuatnya basi. Tiket sesi (tujuan percakapan
     // aktif) tidak dipakai di sini; kalau dipakai, initChat yang memilih percakapan terakhir saat daftar masih dimuat
     // membuang hasilnya dan sidebar tetap kosong sampai polling berikutnya (S2-7).
     if (requestId !== conversationListRequestId) return;
     const nextConversations = rows.filter((conversation) => !deletedConversationIds.has(conversation.id));
-    const complete = fetched.length < CONVERSATION_LIST_LIMIT;
+    const complete = fetched.filter((row) => !row.beyond_recent).length < CONVERSATION_LIST_LIMIT;
     if (
       !state.conversationsLoaded ||
       state.conversationsComplete !== complete ||
@@ -2753,6 +2754,7 @@ export async function sendChatMessage(options: {
         createdAt: Date.now(),
         fileNames: attachmentNames.length > 0 ? attachmentNames : undefined,
         attachments: messageAttachments.length > 0 ? messageAttachments : undefined,
+        skills: options.skills?.length ? options.skills : undefined,
       },
       {
         id: botMessageId,
@@ -3133,7 +3135,7 @@ async function resendTreeMessage(options: {
       messages: [
         ...prefix,
         ...(options.edit
-          ? [{ ...user, id: userMessageId, text, createdAt: Date.now(), createdAtIso: undefined }]
+          ? [{ ...user, id: userMessageId, text, skills: undefined, createdAt: Date.now(), createdAtIso: undefined }]
           : []),
         {
           id: botMessageId,
