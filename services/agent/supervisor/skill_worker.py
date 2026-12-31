@@ -22,6 +22,7 @@ from typing import Any, Optional
 import full_speed
 import skill_format
 import skills_store
+from permissions import is_link_like
 from store import audit
 from store import skill_requests as requests_store
 from supervisor import gates, pipeline, registry
@@ -43,12 +44,27 @@ def _flatten(report: dict[str, Any]) -> list[str]:
     return out[:MAX_FINDINGS]
 
 
+def _owned_container(folder: str) -> Optional[Path]:
+    """Wadah ``<data>/skill-requests/<id>`` dari ``folder`` permintaan, atau None bila folder itu tidak boleh menjadi sasaran penghapusan."""
+    try:
+        path = Path(folder)
+        container = path.parent
+        if path.is_absolute() and not is_link_like(path) and not is_link_like(container) and container.resolve().parent == requests_store.requests_dir().resolve():
+            return container
+    except (OSError, ValueError):
+        pass
+    logger.warning("folder calon di luar folder permintaan; tidak disentuh")
+    return None
+
+
 def _finish(request: dict[str, Any], status: str, findings: Optional[list[str]] = None, note: Optional[str] = None, **extra: Any) -> dict[str, Any]:
     report = {**request.get("report", {}), "findings": (findings or [])[:MAX_FINDINGS]}
     if note:
         report["note"] = note
     if status in ("ditolak", "gagal", "selesai") and request.get("folder"):
-        shutil.rmtree(Path(request["folder"]).parent, ignore_errors=True)  # calon folder tidak diperlukan lagi
+        container = _owned_container(request["folder"])
+        if container is not None:
+            shutil.rmtree(container, ignore_errors=True)  # calon folder tidak diperlukan lagi
     return requests_store.update(request["id"], status=status, report=report, **extra)
 
 
@@ -179,6 +195,8 @@ def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, test
     name, folder = request["name"], request.get("folder")
     if not folder or not Path(folder).is_dir():
         return _finish(request, "gagal", note="calon folder tool hilang")
+    if _owned_container(folder) is None:  # pipeline tool menulis dan menghapus di samping calon (deps, perbaikan)
+        return _finish(request, "gagal", note="calon folder tool di luar folder permintaan")
     candidate = Path(folder)
     ctx = {"judge": judge, "container_gate": container_gate, "tester": tester, "builder": builder, "fixer": fixer}
     content_hash = skill_format.tree_hash(candidate)
