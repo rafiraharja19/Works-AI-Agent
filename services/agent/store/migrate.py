@@ -66,7 +66,7 @@ def _apply(conn: sqlite3.Connection, version: int, name: str, script: str, user_
     )
 
 
-def _applied(conn: sqlite3.Connection) -> set[int]:
+def applied_versions(conn: sqlite3.Connection) -> set[int]:
     try:
         return {int(row[0]) for row in conn.execute("SELECT version FROM schema_migrations")}
     except sqlite3.Error:
@@ -112,7 +112,7 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
             version = 1
         # Isi juga celah: cabang yang digabung belakangan dapat membawa nomor lebih kecil daripada yang sudah terpasang (mis. 0006
         # milik skill bergabung setelah 0007/0008 jadwal-subagent). Yang sudah tercatat di schema_migrations dilewati.
-        applied = _applied(conn)
+        applied = applied_versions(conn)
         for number, path in files:
             if number not in applied:
                 version = max(version, number)
@@ -121,7 +121,7 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
                 except sqlite3.Error:
                     if conn.in_transaction:
                         conn.execute("ROLLBACK")
-                    if number in _applied(conn):
+                    if number in applied_versions(conn):
                         continue  # proses lain menerapkannya di antara pembacaan dan transaksi ini (D2-38)
                     raise
     except sqlite3.Error:

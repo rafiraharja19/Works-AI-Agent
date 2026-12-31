@@ -20,6 +20,7 @@ export const APPEARANCE_FIELDS = {
   motion: { attr: "data-motion", values: ["system", "reduced", "full"] },
   codeFontSize: { attr: "data-code-size", values: ["13", "11", "12", "14", "15", "16"] },
   cardSize: { attr: "data-card-size", values: ["default", "small", "large"] },
+  answers: { attr: "data-answers", values: ["plain", "bubble"] },
 } as const;
 
 export const TEXT_SIZE_MIN = 10;

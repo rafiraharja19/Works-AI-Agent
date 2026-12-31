@@ -27,6 +27,8 @@ async function setup(onModel?: (arg?: string) => Promise<void>) {
 
 function type(editor: HTMLElement, text: string) {
   editor.textContent = text;
+  window.getSelection()!.selectAllChildren(editor);
+  window.getSelection()!.collapseToEnd(); // caret di ujung, seperti mengetik
   fireEvent.input(editor);
 }
 
@@ -34,11 +36,11 @@ describe("/model in the composer", () => {
   it("offers the command only when the composer can handle it", async () => {
     const withHandler = await setup(async () => undefined);
     type(withHandler.editor, "/");
-    expect(await screen.findByText(/\/model: choose the model for this chat/)).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /model\s*choose the model for this chat/ })).toBeTruthy();
     cleanup();
     const without = await setup();
     type(without.editor, "/");
-    expect(screen.queryByText(/\/model: choose the model for this chat/)).toBeNull();
+    expect(screen.queryByRole("option", { name: /model\s*choose the model for this chat/ })).toBeNull();
   });
 
   it("runs the command with the model name instead of sending it", async () => {

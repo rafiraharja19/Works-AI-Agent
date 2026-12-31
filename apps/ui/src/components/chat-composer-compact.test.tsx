@@ -28,6 +28,8 @@ async function setup(onCompact?: (focus?: string) => Promise<void>) {
 
 async function type(editor: HTMLElement, text: string) {
   editor.textContent = text;
+  window.getSelection()!.selectAllChildren(editor);
+  window.getSelection()!.collapseToEnd(); // caret di ujung, seperti mengetik
   fireEvent.input(editor);
 }
 
@@ -35,11 +37,11 @@ describe("/compact in the composer", () => {
   it("offers the command only when the composer can handle it", async () => {
     const withHandler = await setup(async () => undefined);
     await type(withHandler.editor, "/");
-    expect(await screen.findByText(/\/compact: summarize earlier messages/)).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /compact\s*summarize earlier messages/ })).toBeTruthy();
     cleanup();
     const without = await setup();
     await type(without.editor, "/");
-    expect(screen.queryByText(/\/compact: summarize earlier messages/)).toBeNull();
+    expect(screen.queryByRole("option", { name: /compact\s*summarize earlier messages/ })).toBeNull();
   });
 
   it("runs the command instead of sending it, with the focus text", async () => {

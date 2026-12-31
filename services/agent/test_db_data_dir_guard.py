@@ -57,18 +57,20 @@ class DataDirGuardTests(unittest.TestCase):
 
 class RealRunnerTests(unittest.TestCase):
     def test_a_bare_unittest_run_that_imports_main_never_creates_a_database_under_appdata(self):
-        """Ujung ke ujung dengan APPDATA palsu: ``python -m unittest test_route_inventory`` (mengimpor ``main``) tanpa WORKS_DATA_DIR tidak menyentuh APPDATA."""
+        """Ujung ke ujung dengan APPDATA palsu: ``python -m unittest`` yang mengimpor ``main`` lalu membuka database, tanpa WORKS_DATA_DIR, tidak menyentuh APPDATA."""
         import subprocess
         import tempfile
 
-        with tempfile.TemporaryDirectory() as fake_appdata:
+        probe = "import unittest\nimport main\nfrom store import db\nclass Probe(unittest.TestCase):\n    def test_open(self):\n        db.connection()\n"
+        with tempfile.TemporaryDirectory() as fake_appdata, tempfile.TemporaryDirectory() as probe_dir:
+            (Path(probe_dir) / "probe_data_dir.py").write_text(probe, encoding="utf-8")
             env = {key: value for key, value in os.environ.items() if key not in ("WORKS_DATA_DIR", "WORKS_DB_PATH")}
             env["APPDATA"] = fake_appdata
-            result = subprocess.run([sys.executable, "-m", "unittest", "test_route_inventory"], cwd=Path(__file__).parent, env=env, capture_output=True, text=True, timeout=240)
+            env["PYTHONPATH"] = str(Path(__file__).parent)
+            result = subprocess.run([sys.executable, "-m", "unittest", "probe_data_dir"], cwd=probe_dir, env=env, capture_output=True, text=True, timeout=240)
             self.assertEqual(result.returncode, 0, result.stderr[-800:])
             self.assertFalse((Path(fake_appdata) / "Works").exists(), "folder data nyata dibuat oleh pelari tes")
             self.assertIn("folder sementara", result.stderr)
-
 
 if __name__ == "__main__":
     unittest.main()

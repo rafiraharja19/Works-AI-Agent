@@ -895,13 +895,14 @@ svg.lucide {
   top: 71%;
   animation-delay: calc(var(--duration-status-working) / -4);
 }
-.status-icon--approval svg {
+/* Yang digerakkan pembungkus HTML: transform pada <svg> tidak di-composite (main thread tiap frame). */
+.status-icon--approval .status-icon__glyph {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
 }
-.status-icon--question svg {
+.status-icon--question .status-icon__glyph {
   animation: status-tilt var(--duration-status-attention) ease-in-out infinite;
 }
-.status-icon--failed svg {
+.status-icon--failed .status-icon__glyph {
   animation: status-shake var(--duration-status-attention) ease-in-out infinite;
 }
 .status-icon--unread .status-icon__dot {
@@ -1293,6 +1294,7 @@ svg.lucide {
 .composer-input [data-composer-chip] {
   /* 38.2a: 20 px (garis ikut), tidak pernah lebih tinggi dari baris pada ukuran teks kecil. */
   --chip-height: min(1.25rem, 1.5em);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1313,6 +1315,23 @@ svg.lucide {
   flex: none;
   width: 13px;
   height: 13px;
+}
+.composer-input [data-composer-chip] [data-provider-logo] {
+  width: 13px;
+  height: 13px;
+}
+/* 38.2b2: petunjuk argumen menempel di belakang chip terakhir; absolut supaya tidak turun ke baris <br> penanda. */
+.composer-input {
+  --composer-arg: ""; /* diisi editor lewat style */
+}
+.composer-input[data-arg-placeholder] > span[data-composer-chip]:last-of-type::after {
+  content: var(--composer-arg);
+  position: absolute;
+  left: calc(100% + 10px);
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--color-muted-foreground);
+  pointer-events: none;
 }
 /* Nama menentukan garis dasar chip, jadi sejajar dengan teks di sebelahnya. */
 .composer-input [data-composer-chip-name] {
@@ -1418,30 +1437,6 @@ svg.lucide {
 :root[data-theme="light"] .sidebar-overlay-thumb {
   background-color: color-mix(in srgb, var(--muted) 50%, transparent);
 }
-/* 38.2l: tepi bawah memudar hanya selagi masih ada isi di bawah. Daftar yang muat membuat timeline tidak aktif, jadi --scroll-fade tetap 0. */
-@property --scroll-fade {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-.scroll-fade {
-  scroll-padding-bottom: 28px;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
-  /* Longhand: animasi ini digerakkan posisi gulir, bukan waktu, jadi tanpa token durasi dan harus linear (L7.2 memeriksa shorthand). */
-  animation-name: scroll-fade-out;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
-  animation-timeline: scroll(self);
-  animation-range: calc(100% - 28px) 100%;
-}
-@keyframes scroll-fade-out {
-  from {
-    --scroll-fade: 28px;
-  }
-  to {
-    --scroll-fade: 0px;
-  }
-}
 /* 25c.2 / KC-1 (keputusan pemilik 2026-11-27, T7 pilihan B): tanpa cincin/outline fokus di semua elemen (penyimpangan WCAG 2.4.7 disengaja, tercatat di works-design.md §14 & Lampiran A §11); tekan = scale .98. */
 :focus,
 :focus-visible {
@@ -1456,6 +1451,18 @@ button:not(:disabled):active {
 }
 .border-hairline-strong {
   border: 0.5px solid var(--border-strong);
+}
+/* 38.2u: tebal garis composer dan baris pilihannya, satu-satunya tempat. Outline ke dalam: tata letak tidak bergeser;
+ * garis hairline dibuat bening supaya warna tidak bertumpuk. 2px = nilai terkecil yang menambah piksel layar pada skala 100%. */
+.composer-shell,
+.composer-tray {
+  --composer-line: 2px;
+  border-color: transparent;
+  outline: var(--composer-line) solid var(--border-strong);
+  outline-offset: calc(-1 * var(--composer-line));
+}
+.composer-tray {
+  outline-color: var(--border);
 }
 /* Border kartu Session rail 1 px (25c.5, mockup T6): terlihat jelas di light, dark, dan tasku-light. */
 .border-rail {
@@ -1514,6 +1521,11 @@ button:not(:disabled):active {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+/* Mermaid mengukur teksnya di div sementara `#d<id>` tepat sesudah menulis gaya; transisi 0.01ms di atas membuat ukuran lama
+   yang terbaca (viewBox salah, diagram tampak kosong). */
+[id^="dmermaid-"] * {
+  transition-property: none !important;
 }
 
 /*
@@ -1838,6 +1850,116 @@ button:not(:disabled):active {
   }
 }
 
+/* Bubble pesan pengguna di tema gelap: abu-abu terang berteks gelap, di mode Plain dan Bubble (38.2x). Terang, krem, dan
+   kontras tinggi tidak berubah. */
+@media not all and (prefers-contrast: more) {
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"]) {
+    background-color: #d4d4d4;
+    color: #171717;
+    --fg: #171717;
+    --muted: #404040;
+    --bg-elev-2: #ebebeb;
+  }
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"]) :focus-visible {
+    outline-color: #171717;
+  }
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"])::selection,
+  :root:not([data-theme="light"], [data-theme="tasku-light"], [data-contrast="more"]) [data-user-bubble]:not([role="alert"]) ::selection {
+    background: #171717;
+    color: #ffffff;
+  }
+}
+
+/*
+ * Settings > Appearance > Answers: Bubble (38.2x). Hanya CSS: DOM .chat-prose tetap datar (aliran per blok, penanda penjelasan,
+ * dan kursor tidak berubah). Grid: kolom 1 selebar teks terlebar (maks. selebar kolom), elemen di luar bubble membentang penuh
+ * dan, karena melintasi trek fleksibel, tidak ikut menentukan lebar bubble. Deretan teks berurutan tampak sebagai satu bubble.
+ * Di luar bubble: pembungkus blok (tabel, kode, diagram, galeri, callout) dan paragraf bergambar. Daftar atau kutipan yang
+ * memuat blok kode tetap di dalam bubble, utuh.
+ */
+:root[data-answers="bubble"] [data-bot-bubble]:not([role="alert"]) {
+  width: 100%;
+  padding: 0;
+}
+:root[data-answers="bubble"] :is([data-bot-bubble]:not([role="alert"]), [data-side-chat-answer]) > .chat-prose {
+  display: grid;
+  grid-template-columns: fit-content(calc(72ch + 2rem)) minmax(0, 1fr);
+  --bubble-gap: var(--chat-block-gap);
+
+  & > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])) {
+    grid-column: 1;
+    max-width: none;
+    margin: 0;
+    padding: var(--bubble-gap) 1rem 0;
+    background-color: var(--bg-elev-2);
+    /* Latar antarpotongan ditumpuk 1 px: tepi di piksel pecahan menyisakan garis samar. */
+    box-shadow: 0 -1px 0 var(--bg-elev-2);
+    --code-inline-bg: color-mix(in srgb, var(--fg) 9%, transparent);
+  }
+  & > :where(h1, h2, h3, h4, [data-chat-section]) {
+    padding-top: 1.25rem;
+  }
+  & > :where(h1, h2, h3, h4, [data-chat-section]) + * {
+    --bubble-gap: 0.5rem;
+  }
+  & > [data-chat-section] > :is(h1, h2, h3) {
+    margin: 0;
+  }
+  & > blockquote {
+    position: relative;
+    border-left: 0;
+    padding-left: 1.875rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: var(--bubble-gap) auto var(--bubble-end, 0px) 1rem;
+      width: 2px;
+      background: var(--border);
+    }
+  }
+  & > hr {
+    height: 1.5rem;
+    border: 0;
+    background: linear-gradient(var(--border) 0 0) center / calc(100% - 2rem) 1px no-repeat var(--bg-elev-2);
+  }
+  /* Awal deretan teks. */
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])):first-child,
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + :where(:not(div:not([data-chat-section]), figure, [data-media])) {
+    padding-top: 0.75rem;
+    box-shadow: none;
+    border-top-left-radius: var(--radius-2xl);
+    border-top-right-radius: var(--radius-2xl);
+  }
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + :where(:not(div:not([data-chat-section]), figure, [data-media])) {
+    margin-top: var(--chat-block-gap);
+  }
+  /* Garis pemisah yang membuka bubble: garisnya 1rem dari tepi atas, sama dengan jarak samping. */
+  & > hr:first-child,
+  & > :where(div:not([data-chat-section]), figure, [data-media]) + hr {
+    height: 2rem;
+  }
+  /* Akhir deretan teks. */
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])):last-child,
+  & > :where(:not(div:not([data-chat-section]), figure, [data-media])):has(+ :is(div:not([data-chat-section]), figure, [data-media])) {
+    padding-bottom: 0.75rem;
+    --bubble-end: 0.75rem;
+    border-bottom-left-radius: var(--radius-2xl);
+    border-bottom-right-radius: var(--radius-2xl);
+  }
+}
+/* Penanda menunggu ("Thinking…") juga bubble, seperti mockup. */
+:root[data-answers="bubble"] [data-thinking] {
+  width: fit-content;
+  border-radius: var(--radius-2xl);
+  background-color: var(--bg-elev-2);
+  padding: 0.75rem 1rem;
+}
+
 .msg-highlight {
   animation: msg-highlight var(--duration-highlight) var(--ease-standard);
   background-color: rgba(var(--accent-rgb), 0.1);
@@ -2114,6 +2236,23 @@ button:not(:disabled):active {
 [data-sidebar-row]:not([data-sidebar-mode="rail"]) [data-team-list="expanded"] .min-h-8 { min-height: calc(var(--sidebar-row) + 6px); padding-block: 0; } /* baris bot dua baris teks */
 [data-sidebar-row]:not([data-sidebar-mode="rail"]) [data-sidebar-recents] .min-h-\[30px\] { min-height: calc(var(--sidebar-row) - 4px); }
 [data-sidebar-row="28"]:not([data-sidebar-mode="rail"]) [data-sidebar-recents] [aria-label="Conversation menu"] { height: 24px; width: 24px; } /* tombol 28 px menahan baris */
+/* Ukuran Team dan Bot (38.2t, lib/team-size.ts). Hanya berlaku bila ada ukuran tersimpan; bawaan tidak tersentuh, rail juga tidak.
+   Tinggi = batas bawah: avatar (+5px untuk lencana status) atau teks yang lebih besar meninggikan barisnya. */
+[data-team-list="expanded"][data-team-sized] [data-team-row] { min-height: max(var(--tl-team-h), var(--tl-team-a) + 5px); padding-block: 1px; }
+[data-team-list="expanded"][data-team-sized] [data-team-select] { padding-block: 0; }
+[data-team-list="expanded"][data-team-sized] [data-bot-row][data-bot-row] { min-height: max(var(--tl-bot-h), var(--tl-bot-a) + 5px); padding-block: 1px; }
+[data-team-list="expanded"][data-team-sized] :is([data-team-select], [data-bot-row]) { column-gap: var(--tl-tgap); }
+[data-team-list="expanded"][data-team-sized] [data-team-row] [data-bot-avatar] { width: var(--tl-team-a); height: var(--tl-team-a); }
+[data-team-list="expanded"][data-team-sized] [data-bot-row] [data-bot-avatar] { width: var(--tl-bot-a); height: var(--tl-bot-a); }
+[data-team-list="expanded"][data-team-sized] [data-team-row] [data-row-name] { font-size: var(--tl-name-t); }
+[data-team-list="expanded"][data-team-sized] [data-bot-row] [data-row-name] { font-size: var(--tl-name-b); }
+[data-team-list="expanded"][data-team-sized] [data-row-sub] { font-size: var(--tl-sub); }
+[data-team-list="expanded"][data-team-sized] [data-team-bots] { gap: var(--tl-gap); }
+[data-team-list="expanded"][data-team-indent] [data-team-bots] { margin-left: var(--tl-indent); padding-left: 6px; }
+[data-team-list="expanded"][data-team-line="no"] [data-team-bots] { border-left-color: transparent; }
+[data-team-list="expanded"][data-team-sub="right"] [data-bot-row] [data-row-text] { flex-direction: row; align-items: baseline; column-gap: 8px; }
+[data-team-list="expanded"][data-team-sub="right"] [data-bot-row] [data-row-name] { max-width: 75%; flex: none; }
+[data-team-list="expanded"][data-team-sub="right"] [data-bot-row] [data-row-sub] { min-width: 0; flex: 1; text-align: right; }
 /* Tanda tempat jatuh saat menyeret item sidebar (36.11c). */
 [data-sidebar-item][data-drop="before"] { box-shadow: inset 0 2px 0 var(--color-accent); }
 [data-sidebar-item][data-drop="after"] { box-shadow: inset 0 -2px 0 var(--color-accent); }

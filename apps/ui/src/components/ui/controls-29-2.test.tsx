@@ -63,6 +63,8 @@ describe("Checkbox indeterminate", () => {
   it("bare renders no label wrapper", () => {
     const { container } = render(<Checkbox bare checked onChange={() => {}} aria-label="One" />);
     expect(container.querySelector("label")).toBeNull();
+    // Tanpa tinggi sentuh sempit sendiri: itu menurunkan kotak dari teks barisnya.
+    expect(container.querySelector("span")?.className).not.toContain("max-md:");
   });
 });
 

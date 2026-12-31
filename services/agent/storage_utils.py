@@ -19,6 +19,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from store import db
+from store.maintenance import linked
 
 logger = logging.getLogger(__name__)
 
@@ -92,13 +93,13 @@ def purge_incognito_images(now: float | None = None) -> int:
     cutoff: float = (time.time() if now is None else now) - incognito_retention_hours() * 3600
     removed = 0
     try:
-        entries = list(folder.iterdir()) if folder.is_dir() else []
+        entries = list(folder.iterdir()) if folder.is_dir() and not (linked(folder) or linked(folder.parent)) else []
     except OSError as exc:
         logger.warning("gagal membaca folder gambar incognito: %s", type(exc).__name__)
         return 0
     for entry in entries:
         try:
-            if entry.is_file() and entry.stat().st_mtime < cutoff:
+            if not linked(entry) and entry.is_file() and entry.stat().st_mtime < cutoff:
                 entry.unlink()
                 removed += 1
         except OSError as exc:

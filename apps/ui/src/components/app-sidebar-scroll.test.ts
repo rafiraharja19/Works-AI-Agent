@@ -10,9 +10,10 @@ const read = (file: string) => readFileSync(join(src, file), "utf8");
 describe("sidebar scroll areas (38.2l)", () => {
   const css = read("styles.css");
 
-  it("fades the bottom edge only while a scroll timeline is active", () => {
-    expect(css).toMatch(/\.scroll-fade \{[^}]*scroll-padding-bottom:[^}]*mask-image:[^}]*animation-timeline: scroll\(self\);/s);
-    expect(css).toMatch(/@property --scroll-fade \{[^}]*initial-value: 0px;/s);
+  // 38.2s (keputusan pemilik 2026-12-30): tanpa tepi memudar; isi terpotong rapi di tepi area.
+  it("has no fading edge on any side panel scroll area", () => {
+    expect(css).not.toMatch(/scroll-fade|animation-timeline: scroll/);
+    for (const file of ["components/app-sidebar.tsx", "components/bots/team-list.tsx", "components/sidebar-recents.tsx"]) expect(read(file)).not.toContain("scroll-fade");
   });
 
   it("draws a 2 px thumb without shifting content", () => {
@@ -33,10 +34,24 @@ describe("sidebar scroll areas (38.2l)", () => {
   });
 
   it("marks every sidebar scroll area", () => {
-    expect(read("components/app-sidebar.tsx")).toMatch(/data-sidebar-scroll=.*sidebar-scroll scroll-fade/);
+    expect(read("components/app-sidebar.tsx")).toMatch(/data-sidebar-scroll=.*sidebar-scroll [^>]*overflow-y-auto/);
     const teams = read("components/bots/team-list.tsx");
-    expect(teams).toMatch(/scroll-fade flex min-h-0 flex-1 flex-col items-center[^"]*\[scrollbar-width:none\]/);
-    expect(teams).toMatch(/data-team-list="expanded" className="sidebar-scroll scroll-fade /);
-    expect(read("components/sidebar-recents.tsx")).toMatch(/<OverlayScroll className="scroll-fade /);
+    expect(teams).toMatch(/flex min-h-0 flex-1 flex-col items-center[^"]*\[scrollbar-width:none\]/);
+    expect(teams).toMatch(/data-team-list="expanded" className="sidebar-scroll flex [^"]*overflow-y-auto/);
+    expect(read("components/sidebar-recents.tsx")).toMatch(/<OverlayScroll className="space-y-0\.5 /);
+  });
+});
+
+// 38.2w: jsdom tidak menghitung layout (ukuran nyata di skrip Electron 38-2w); yang dijaga aturan kelasnya.
+describe("Teams uses the space Recents leaves (38.2w)", () => {
+  const source = read("components/app-sidebar.tsx");
+
+  it("lets Recents ask only for its content, up to the height it had before", () => {
+    // `height` di flex item berbasis 0 hanya membatasi tinggi minimum otomatis: min(isi, batas).
+    expect(source).toContain('!open ? "shrink-0" : grow ? "h-[max(min(240px,70%),calc(100%-458px))] flex-1" : "min-h-0"');
+  });
+
+  it("no longer caps the Teams list", () => {
+    expect(source).not.toContain("max-h-[420px]");
   });
 });

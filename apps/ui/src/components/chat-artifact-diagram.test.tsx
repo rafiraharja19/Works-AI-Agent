@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
 import { PreviewThemeContext } from "@/lib/use-code-theme";
@@ -170,5 +172,18 @@ describe("panel diagram", () => {
     fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Expand to fullscreen" }));
+  });
+});
+
+// Reduced motion memberi semua elemen `transition-duration: 0.01ms`; Mermaid mengukur tepat sesudah menulis gaya, jadi tanpa
+// pengecualian ini ukuran lama yang terbaca, viewBox salah, dan kartu tampak kosong.
+describe("ukuran diagram saat reduced motion", () => {
+  it("styles.css mematikan transisi di div ukur Mermaid (`#d` + id render)", async () => {
+    render(<ChatArtifactDiagram artifact={artifact("flowchart LR; motion-->b")} variant="inline" />);
+    await drawn();
+    const mermaid = (await import("mermaid")).default;
+    expect(vi.mocked(mermaid.render).mock.lastCall?.[0]).toMatch(/^mermaid-/);
+    const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
+    expect(css).toMatch(/\[id\^="dmermaid-"\] \*\s*\{\s*transition-property: none !important;/);
   });
 });

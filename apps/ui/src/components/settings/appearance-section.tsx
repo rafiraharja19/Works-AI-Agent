@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronRight, Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { ChatBubble, ChatMarkdown } from "@/components/chat-markdown";
 import { Button } from "@/components/ui/button";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { FontAutocomplete, type FontOption } from "@/components/settings/font-autocomplete";
@@ -86,8 +88,30 @@ const CODE_SIZE_OPTIONS = APPEARANCE_FIELDS.codeFontSize.values
 
 const SELECT_CLASS = "min-w-40 text-footnote";
 
+const ANSWER_OPTIONS = [
+  { value: "plain", label: "Plain" },
+  { value: "bubble", label: "Bubble" },
+] as const satisfies readonly { value: Appearance["answers"]; label: string }[];
+
+/** Contoh langsung untuk Settings › Appearance › Answers: komponen chat asli, jadi mengikuti setelan lewat CSS yang sama. */
+function AnswersExample() {
+  return (
+    <div data-answers-example="" role="group" aria-label="Answers example" className="mx-5 space-y-3 border-t border-border py-4">
+      <ChatBubble role="user">What time is tomorrow's meeting?</ChatBubble>
+      <ChatBubble role="bot">
+        <ChatMarkdown text="10:00, in the Melati room." />
+      </ChatBubble>
+      <ChatBubble role="user">Remind me 15 minutes before</ChatBubble>
+      <ChatBubble role="bot">
+        <ChatMarkdown text="Done. I will remind you tomorrow at 09:45." />
+      </ChatBubble>
+    </div>
+  );
+}
+
 /** Pane Appearance (14b.21g): urutan, label, dan deskripsi mengikuti mockup `appearance`; berdiri sendiri agar mudah dipindah ke daftar pane Settings. */
 export function AppearanceSection() {
+  const navigate = useNavigate();
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice);
   const zoom = useUiZoom();
   const [textSize, setSize] = useState<number>(() => getAppearance().textSize);
@@ -95,6 +119,7 @@ export function AppearanceSection() {
   const [customDraft, setCustomDraft] = useState(() => String(getAppearance().textSize));
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
   const [cardSize, setCardSize] = useState<Appearance["cardSize"]>(() => getAppearance().cardSize);
+  const [answers, setAnswers] = useState<Appearance["answers"]>(() => getAppearance().answers);
   const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
   const [uiFontFamily, setUiFontFamily] = useState(() => getAppearance().uiFontFamily);
   const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
@@ -112,6 +137,7 @@ export function AppearanceSection() {
       if (textSizePresetFor(next.textSize) === null) setCustomOpen(true);
       setWidth(next.chatWidth);
       setCardSize(next.cardSize);
+      setAnswers(next.answers);
       setUiFont(next.uiFont);
       setUiFontFamily(next.uiFontFamily);
       setResponseFont(next.responseFont);
@@ -381,6 +407,20 @@ export function AppearanceSection() {
             }}
           />
         </Row>
+        <Row label="Answers" description="Bubble puts each answer in a box, like your own messages.">
+          <Select
+            aria-label="Answers"
+            className={SELECT_CLASS}
+            value={answers}
+            options={[...ANSWER_OPTIONS]}
+            onValueChange={(choice) => {
+              const next = choice as Appearance["answers"];
+              setAppearance({ answers: next });
+              setAnswers(next);
+            }}
+          />
+        </Row>
+        <AnswersExample />
         <Row label="Card size" description="Size of cards in chat. Code blocks follow Code font size.">
           <Select
             aria-label="Card size"
@@ -393,6 +433,9 @@ export function AppearanceSection() {
               setCardSize(next);
             }}
           />
+        </Row>
+        <Row label="Team and bot size in the sidebar" description="Opens in Settings › Sidebar" onClick={() => void navigate({ to: "/settings", search: { section: "sidebar", page: "size" } })}>
+          <ChevronRight aria-hidden="true" className="icon-sm text-muted-foreground" />
         </Row>
         <Row label="Motion" description="System follows your operating system.">
           <Select

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
+import type { ChosenSkills } from "@/lib/composer-commands";
 import { MAX_FILES_PER_MESSAGE } from "@/lib/upload-limits";
 import {
   cancelStream,
@@ -67,11 +68,14 @@ export function useWorksChat(options?: {
     });
   }, []);
 
-  const send = async (raw: string) => {
+  const send = async (raw: string, skills?: ChosenSkills) => {
     const expanded = await pluginCommandsApi.expand(raw); // 15.8-f: /plugin:perintah argumen -> prompt command plugin; selain itu apa adanya
     return sendChatMessage({
       runtimeKey,
       text: expanded ?? raw,
+      skills: skills?.names.length ? skills.names : undefined,
+      draft: skills?.draft,
+      applied: skills?.applied,
       userName,
       errorText: "Sorry, the local AI server is offline.",
       onConversationCreated: options?.onConversationCreated,

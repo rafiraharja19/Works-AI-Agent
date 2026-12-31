@@ -69,7 +69,7 @@ describe("sidebar size choices (36.11b)", () => {
 
 describe("Teams and Recents choices (36.11c)", () => {
   const parse = (extra: object) => parseSidebarLayout(JSON.stringify({ version: 1, ...extra }));
-  const chosen = { teamSort: "needs", teamPreview: false, teamHideQuiet: true, chatGroup: "none", chatLimit: 5, starred: false, channelFilter: false };
+  const chosen = { teamSort: "needs", teamHideQuiet: true, chatGroup: "none", chatLimit: 5, starred: false, channelFilter: false };
 
   it("keeps only known non-default values", () => {
     expect(parse(chosen)).toMatchObject(chosen);

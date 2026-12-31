@@ -73,7 +73,7 @@ const probe = `(() => {
   document.querySelector("#__probe")?.remove();
   const box = document.createElement("div");
   box.id = "__probe";
-  box.innerHTML = '<button class="transition-colors" id="p-colors">a</button><span class="transition-opacity" id="p-opacity">b</span><span class="animate-pulse" id="p-pulse">c</span><span class="animate-spin" id="p-spin">d</span><span class="msg-highlight" id="p-hl">e</span><span class="status-icon status-icon--question"><svg id="p-lamp"></svg></span>';
+  box.innerHTML = '<button class="transition-colors" id="p-colors">a</button><span class="transition-opacity" id="p-opacity">b</span><span class="animate-pulse" id="p-pulse">c</span><span class="animate-spin" id="p-spin">d</span><span class="msg-highlight" id="p-hl">e</span><span class="status-icon status-icon--question"><span class="status-icon__glyph" id="p-lamp"><svg></svg></span></span>';
   document.body.appendChild(box);
   const g = (id, prop) => getComputedStyle(document.getElementById(id))[prop];
   return {

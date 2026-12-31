@@ -145,6 +145,15 @@ def snapshot(
     return results
 
 
+lock = _lock  # pembersih penyimpanan memeriksa ulang dan menghapus tanpa snapshot baru di tengahnya
+
+
+@_locked
+def clear() -> int:
+    """Hapus semua catatan checkpoint (pembersih penyimpanan, 36.12c); berkas blob dihapus pemanggil."""
+    return int(db.execute("DELETE FROM checkpoints").rowcount or 0)
+
+
 def total_bytes() -> int:
     """Total ukuran blob yang dirujuk (blob berisi sama dihitung sekali)."""
     return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM (SELECT MAX(size) AS size FROM checkpoints WHERE blob_hash IS NOT NULL GROUP BY blob_hash)") or 0)
@@ -155,11 +164,15 @@ def _sweep_blobs(grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
     """Hapus blob di disk yang tidak dirujuk baris mana pun (termasuk sisa berkas sementara) dan lebih tua dari ``grace_seconds``:
     snapshot menulis blob dulu baru barisnya, jadi blob yang baru dibuat belum tentu sudah punya baris."""
     root = _blob_path("0" * 64).parents[1]
-    if not root.is_dir():
+    if not root.is_dir() or _linked(root):
         return 0
     live = {row["blob_hash"] for row in db.rows("SELECT DISTINCT blob_hash FROM checkpoints WHERE blob_hash IS NOT NULL")}
+    found: list[Path] = []
+    for folder, folders, files in os.walk(root):
+        folders[:] = [name for name in folders if not _linked(os.path.join(folder, name))]  # os.walk mengikuti junction Windows
+        found.extend(Path(folder, name) for name in folders + files)
     removed = 0
-    for path in sorted(root.rglob("*"), reverse=True):
+    for path in sorted(found, reverse=True):
         try:
             if path.is_file() and path.name not in live:
                 if time.time() - path.stat().st_mtime < grace_seconds:
@@ -171,6 +184,10 @@ def _sweep_blobs(grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
         except OSError:
             continue
     return removed
+
+
+def _linked(path: Path | str) -> bool:
+    return os.path.islink(path) or os.path.isjunction(path)
 
 
 @_locked

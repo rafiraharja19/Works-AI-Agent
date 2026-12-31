@@ -9,6 +9,8 @@ const CHECKBOX_ALLOWED: Record<string, string> = {
   "browser/bookmarks-section.tsx": "pilihan folder di kartu pratinjau impor bookmark (34.10; aksi lewat tombol Import, bukan sakelar)",
   "browser/cookies-section.tsx": "pilihan domain di kartu pratinjau impor cookie (34.14; aksi lewat tombol Import, bukan sakelar)",
   "browser/clear-data-dialog.tsx": "pilihan data yang dihapus di formulir Clear browsing data (aksi lewat tombol Clear, bukan sakelar)",
+  "settings/storage-dialogs.tsx": "pernyataan kehilangan permanen yang harus dicentang sebelum Clean (36.12d; bukan sakelar)",
+  "settings/storage-tree.tsx": "pilih banyak butir di pohon Storage untuk dibersihkan (36.12d, mockup-storage.html; bukan sakelar)",
   "settings/team-form.tsx": "daftar izin Tools, Skills, dan Connectors (35.7; pilih banyak, bukan sakelar)",
   "chat-artifact-options-card.tsx": "daftar poin yang dicentang di kartu opsi (rencana-fase-25-34 25b.3, mockup komponen chat #options; bukan sakelar)",
   "settings/subagents-section.tsx":"pilihan alat/model di dalam formulir profil",

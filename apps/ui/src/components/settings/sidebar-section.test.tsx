@@ -104,6 +104,16 @@ describe("Settings › Sidebar (36.11b)", () => {
     expect(readSidebarLayout()).toMatchObject({ vis: { tasks: "hide" }, logo: false });
   });
 
+  it("returns the Teams/Recents split to automatic on reset and previews no splitter (38.2y)", async () => {
+    undoSpy();
+    window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, teamsShare: 0.7 }));
+    render();
+    const reset = await screen.findByRole("button", { name: "Reset" });
+    expect((await screen.findByTestId("sidebar-preview")).querySelector("[data-sidebar-split]")).toBeNull();
+    fireEvent.click(reset);
+    expect(readSidebarLayout().teamsShare).toBeUndefined();
+  });
+
   it("previews the sidebar without adding anything to the tab order", async () => {
     window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, vis: { tasks: "hide" } }));
     render();
@@ -127,8 +137,8 @@ describe("Settings › Sidebar Teams and Recents (36.11c)", () => {
     await pick("Sort teams by", "Needs you first");
     await pick("Group chats by", "No groups");
     await pick("Number of chats", "Latest 20");
-    for (const name of ["Show last message", "Hide quiet teams", "Starred at the top", "Channel filter"]) fireEvent.click(screen.getByRole("switch", { name }));
-    expect(readSidebarLayout()).toMatchObject({ teamSort: "needs", teamPreview: false, teamHideQuiet: true, chatGroup: "none", chatLimit: 20, starred: false, channelFilter: false });
+    for (const name of ["Hide quiet teams", "Starred at the top", "Channel filter"]) fireEvent.click(screen.getByRole("switch", { name }));
+    expect(readSidebarLayout()).toMatchObject({ teamSort: "needs", teamHideQuiet: true, chatGroup: "none", chatLimit: 20, starred: false, channelFilter: false });
     await pick("Sort teams by", "My order");
     expect(readSidebarLayout().teamSort).toBeUndefined();
   });
@@ -139,7 +149,7 @@ describe("Settings › Sidebar Teams and Recents (36.11c)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Teams first/ }));
     expect(readSidebarLayout().teamSort).toBe("needs");
     fireEvent.click(screen.getByRole("button", { name: /^Compact/ }));
-    expect(readSidebarLayout()).toMatchObject({ teamPreview: false });
+    expect(readSidebarLayout()).toMatchObject({ size: { sub: "none" } });
     expect(readSidebarLayout().teamSort).toBeUndefined();
   });
 });

@@ -60,6 +60,7 @@ import webhooks
 import background
 import workflows
 import side_proposals
+import storage_compact
 from agent_context import lookup, registry
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
@@ -357,13 +358,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     try:
         await asyncio.to_thread(store_db.connection)  # membuka DB + migrasi (dengan backup pra-migrasi)
-    except Exception as exc:  # noqa: BLE001 - hanya kerusakan berkas yang ditangani di sini; selainnya dilempar ulang
+    except Exception as exc:  # noqa: BLE001 - skema baru, berkas rusak, dan pembaruan data gagal mengunci aplikasi; selainnya dilempar ulang
         if isinstance(exc, SchemaTooNew):
             blocked = {"code": "db_newer", "found": exc.found, "supported": exc.supported}
             logger.error("database lebih baru dari aplikasi (versi %s > %s): mode terkunci", exc.found, exc.supported)
         elif db_recovery.is_damage(exc):
             logger.error("database rusak (%s): mode terkunci, pemulihan dari backup tersedia", type(exc).__name__)
             blocked = {"code": "db_corrupt", "backups": [p.name for p in await asyncio.to_thread(db_recovery.usable_backups)]}
+        elif blocked := getattr(exc, "update_blocked", None):
+            logger.error("pembaruan data gagal (%s): mode terkunci", blocked["code"], exc_info=exc)
         else:
             raise
         app.state.db_blocked = blocked
@@ -632,13 +635,14 @@ class DbNewerGuard:
         if blocked and scope["type"] == "http" and scope["path"] not in open_paths and scope["method"] != "OPTIONS":
             from fastapi.responses import JSONResponse
 
-            response = JSONResponse(status_code=503, content={"detail": {"code": blocked["code"], "message": BLOCKED_MESSAGES.get(blocked["code"], DB_CORRUPT_MESSAGE)}})
+            response = JSONResponse(status_code=503, content={"detail": {"code": blocked["code"], "message": blocked.get("message") or BLOCKED_MESSAGES.get(blocked["code"], DB_CORRUPT_MESSAGE)}})
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)
 
 
 app.add_middleware(DbNewerGuard)
+app.add_middleware(storage_compact.Gate)  # 36.12c2: permintaan menunggu selagi database dipadatkan; di dalam kunci akses
 
 
 # Kunci akses (Fase 1b): di dalam CORS agar preflight dijawab CORS dan penolakan tetap membawa header CORS.

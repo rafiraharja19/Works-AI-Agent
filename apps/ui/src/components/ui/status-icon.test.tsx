@@ -22,6 +22,17 @@ describe("StatusIcon (36.0h)", () => {
     expect(el.querySelector("svg")?.getAttribute("class")).toContain(iconClass);
   });
 
+  // Animasi transform pada <svg> tidak di-composite Chromium (main thread tiap frame); pembungkus <span> di-composite.
+  it.each(["approval", "question", "failed"] as const)("%s: yang digerakkan pembungkus HTML, bukan <svg>", (state) => {
+    render(<StatusIcon state={state} />);
+    const glyph = screen.getByRole("img").firstElementChild;
+    expect(glyph?.tagName).toBe("SPAN");
+    expect(glyph?.className).toBe("status-icon__glyph");
+    expect(glyph?.firstElementChild?.tagName).toBe("svg");
+    expect(css).toMatch(new RegExp(`\\.status-icon--${state} \\.status-icon__glyph \\{\\s*animation: status-`));
+    expect(css).not.toMatch(new RegExp(`\\.status-icon--${state} svg \\{\\s*animation`));
+  });
+
   it("working: tiga garis tebal bergeser bergantian, hanya transform, warna teks sukses", () => {
     render(<StatusIcon state="working" />);
     const el = screen.getByRole("img", { name: "Working" });
