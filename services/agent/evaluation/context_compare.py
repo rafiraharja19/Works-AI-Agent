@@ -352,20 +352,26 @@ def pipeline_answer(model: str, profile: str, case: dict[str, Any], budget: Budg
 def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str, Any]:
     """Satu pesan di ``lean`` dengan SATU panggilan model: panduan yang disiapkan pemilih dan yang diminta lewat ``open``.
 
+    ``called`` (31e.7d) = fitur yang tool-nya dipanggil langsung dengan argumen sah; False = dipanggil lewat nama yang tidak
+    dideklarasikan, sehingga loop menolaknya dulu dan menyuruh memakai ``use_tool``.
+
     shortcut: hanya jawaban pertama yang dilihat; model yang baru membuka panduan sesudah hasil tool lain dihitung terlewat.
     """
     import provider_router
+    import run_context
     import tools_open
-    from agent_context import selector
+    from agent_context import lookup, selector
     from chat_pipeline import helpers
     from providers.base import Delta
     from providers.messages import text_part
+    from providers.tools import declaration_names
 
     guarded = provider_router.QuotaGuardedAdapter
     real_stream, real_select, real_available = guarded.stream, selector.select, tools_open.available
     prepared: list[str] = []
     offered: dict[str, tuple[str, ...]] = {}
     asked: list[str] = []
+    calls: dict[str, bool] = {}  # tool dipanggil dengan argumen sah -> langsung dijalankan?
     sent: list[str] = []  # satu isian per pesan: "" = panggilan berhasil, selain itu galatnya
     replies: dict[str, str] = {}  # fitur -> balasan `open` yang benar-benar diterima model (panduan + skema tool, 31e.8c2)
     real_dispatch = helpers._dispatch_any_tool_call
@@ -388,11 +394,14 @@ def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str
                 for part in delta.parts:
                     if part.get("type") != "tool_call":
                         continue
-                    name, args = part.get("name"), part.get("args") or {}
-                    if name == "use_tool" and args.get("name") == "open":
-                        name, args = "open", args.get("arguments") or {}
+                    name, args, through = part.get("name"), part.get("args") or {}, False
+                    if name == "use_tool":
+                        name, args, through = args.get("name"), args.get("arguments") or {}, True
                     if name == "open" and isinstance(args, dict):
                         asked.append(str(args.get("name")))
+                    declaration = lookup.reachable(run_context.current().offered).get(name) if isinstance(name, str) else None
+                    if declaration is not None and lookup.matches(args, declaration.json_schema):
+                        calls[name] = calls.get(name, False) or through or name in declaration_names(request.tools)
                 yield delta
         except Exception as exc:
             sent[0] = f"{type(exc).__name__}: {exc}"
@@ -416,10 +425,12 @@ def pipeline_guide(model: str, case: dict[str, Any], budget: Budget) -> dict[str
         record = pipeline_answer(model, "lean", case, budget)
     if record["error"] or not sent or sent[0]:
         return {"error": record["error"] or _redact(sent[0] if sent else "model tidak dipanggil")[:400]}
-    opened = [name for name in dict.fromkeys(asked) if name in offered]  # nama lain dijawab unknown_feature: tidak memuat apa pun
+    # nama lain dijawab unknown_feature: tidak memuat apa pun. ``replies`` juga memuat panggilan bernama fitur yang dijadikan `open`.
+    opened = [name for name in dict.fromkeys([*asked, *replies]) if name in offered]
+    called = {feature: any(calls[n] for n in tools if n in calls) for feature, tools in offered.items() if calls.keys() & set(tools)}
     chars = len(tools_open.prepared_block(prepared, offered))
     chars += sum(len(replies.get(name, "")) for name in opened)  # tanpa balasan = model tidak menerima teks apa pun
-    return {"prepared": list(prepared), "opened": opened, "offered": list(offered), "tokens": round(chars / 4), "error": None}
+    return {"prepared": list(prepared), "opened": opened, "called": called, "offered": list(offered), "tokens": round(chars / 4), "error": None}
 
 
 def pipeline_judge(model: str, prompt: str, budget: Budget) -> str:
@@ -631,9 +642,12 @@ def coverage(models: list[str], cases: list[dict[str, Any]], split: str, limited
 
 
 def guide_summary(records: list[dict[str, Any]], model: str, cases: list[dict[str, Any]]) -> dict[str, Any]:
-    """Ukuran 31e.7 (tanpa ambang §7): panduan yang dibutuhkan akhirnya dimuat (disiapkan ATAU dibuka), yang berlebih, dan token."""
+    """Ukuran 31e.7 (tanpa ambang §7): panduan yang dibutuhkan akhirnya dimuat (disiapkan ATAU dibuka), yang berlebih, dan token.
+
+    ``handled`` (31e.7d) = dimuat ATAU tool fiturnya dipanggil langsung; ``handled_refused`` = bagian yang hanya lewat panggilan yang ditolak dulu.
+    """
     done = _done(records)
-    total = dict.fromkeys(("measured", "needed", "loaded", "prepared", "opened", "not_offered", "false_prepared", "false_opened", "plain", "plain_false_opened"), 0)
+    total = dict.fromkeys(("measured", "needed", "loaded", "prepared", "opened", "not_offered", "false_prepared", "false_opened", "plain", "plain_false_opened", "handled", "handled_refused"), 0)
     tokens = 0
     for case in cases:
         record = done.get(("guide", model, case["id"], _digest(case)))
@@ -647,6 +661,9 @@ def guide_summary(records: list[dict[str, Any]], model: str, cases: list[dict[st
         total["prepared"] += len(prepared.intersection(needed))
         total["opened"] += len(opened.intersection(needed) - prepared)
         total["loaded"] += len((prepared | opened).intersection(needed))
+        called = record.get("called", {})  # catatan sebelum 31e.7d tidak punya
+        total["handled"] += len((prepared | opened | set(called)).intersection(needed))
+        total["handled_refused"] += sum(not called[name] for name in set(called) - prepared - opened if name in needed)
         total["false_prepared"] += len(prepared - set(case["guides"]))
         total["false_opened"] += len(opened - set(case["guides"]))
         total["plain"] += not case["guides"]
@@ -657,14 +674,15 @@ def guide_summary(records: list[dict[str, Any]], model: str, cases: list[dict[st
 
 def guide_report(records: list[dict[str, Any]], models: list[str], cases: list[dict[str, Any]]) -> list[str]:
     lines = ["## Panduan 31e.7 (lean, satu panggilan per pesan; ukuran, §7 tidak memberi ambang)", "",
-             "| Model | Pesan | Dimuat / dibutuhkan (disiapkan + dibuka) | Dibuka tanpa perlu | Pesan biasa yang membuka | Disiapkan tanpa perlu | Token panduan per pesan |",
-             "|---|---|---|---|---|---|---|"]
+             "| Model | Pesan | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani (dimuat atau tool fitur dipanggil) | Dibuka tanpa perlu | Pesan biasa yang membuka | Disiapkan tanpa perlu | Token panduan per pesan |",
+             "|---|---|---|---|---|---|---|---|"]
     for model in models:
         row = guide_summary(records, model, cases)
-        lines.append(f"| {model} | {row['measured']}/{len(cases)} | {row['loaded']} dari {row['needed']} ({row['prepared']} + {row['opened']}) | {row['false_opened']} "
+        lines.append(f"| {model} | {row['measured']}/{len(cases)} | {row['loaded']} dari {row['needed']} ({row['prepared']} + {row['opened']}) "
+                     f"| {row['handled']} dari {row['needed']} ({row['handled_refused']} ditolak dulu) | {row['false_opened']} "
                      f"| {row['plain_false_opened']} dari {row['plain']} | {row['false_prepared']} | ~{row['tokens_per_message']:.0f} |")
         if row["not_offered"]:
-            lines.append(f"| {model} | | {row['not_offered']} panduan dibutuhkan tetapi fiturnya tidak ditawarkan (di luar hitungan) | | | | |")
+            lines.append(f"| {model} | | {row['not_offered']} panduan dibutuhkan tetapi fiturnya tidak ditawarkan (di luar hitungan) | | | | | |")
     return lines
 
 
@@ -796,7 +814,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--guides", action="store_true", help="pesan panduan: pemilih kata kunci (gratis); dengan --run, apakah model lean membukanya")
     parser.add_argument("--model", action="append", help="penyedia:model atau model; bawaan: tiga tingkat Gemini dan Anthropic")
     parser.add_argument("--judge-model", default=JUDGE_MODEL)
-    parser.add_argument("--split", choices=("tune", "score", "all"), default="score")
+    parser.add_argument("--split", choices=("tune", "score", "score2", "all"), default="score")
     parser.add_argument("--extra-cases", type=Path, action="append", default=[])
     parser.add_argument("--limit", type=int, help="hanya N soal pertama tiap kelompok (uji coba; keputusan tidak bisa LULUS)")
     parser.add_argument("--max-calls", type=int)

@@ -1265,6 +1265,8 @@ def _run_agentic_loop(
 
         # 31e.8c1: ``use_tool`` diurai sebelum telemetri, event, kartu, dan dispatch. ``model_parts`` tetap apa adanya (riwayat model).
         allowed = [*run_context.current().offered, *(tools or [])]  # 31e.8c2: yang boleh dipakai, plus yang ditambahkan sesudah ``bind``
+        declared = declaration_names(tools)
+        function_calls = [lookup.as_open(call, allowed, declared) for call in function_calls]  # 31e.7d: nama fitur = ``open``
         if "use_tool" in declaration_names(tools):
             function_calls = [lookup.unwrap(call, allowed) for call in function_calls]
 

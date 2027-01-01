@@ -137,7 +137,7 @@ class ContextCompareTests(unittest.TestCase):
     def test_guide_cases_are_split_and_balanced(self):
         guides = [c for c in cc.load_cases([]) if c["group"] == "guide"]
         features = set(cc.guide_features())
-        for split, size, least in (("tune", 80, 2), ("score", 120, 3)):
+        for split, size, least in (("tune", 80, 2), ("score", 120, 3), ("score2", 120, 3)):
             rows = [c for c in guides if c["split"] == split]
             self.assertEqual(len(rows), size)
             self.assertEqual({lang for lang in (c["lang"] for c in rows)}, {"id", "en", "mix"})
@@ -216,7 +216,7 @@ class ContextCompareTests(unittest.TestCase):
         summary = cc.guide_summary(cc.load_records(self.out / "records.jsonl"), SMALL, cases)
         # vault tidak ditawarkan di giliran itu: tidak dihitung sebagai terlewat.
         self.assertEqual(summary, {"measured": 3, "needed": 2, "loaded": 2, "prepared": 1, "opened": 1, "not_offered": 1,
-                                   "false_prepared": 1, "false_opened": 1, "plain": 1, "plain_false_opened": 1, "tokens_per_message": 30.0})
+                                   "handled": 2, "handled_refused": 0, "false_prepared": 1, "false_opened": 1, "plain": 1, "plain_false_opened": 1, "tokens_per_message": 30.0})
         self.assertIn("2 dari 2", text)
 
     def test_keyword_selector_holds_on_tune_messages(self):
@@ -287,6 +287,31 @@ class RealPipelineTests(unittest.TestCase):
         self.assertEqual((record["prepared"], record["opened"]), ([], ["reminder"]))
         # Balasan `open` memuat skema tool (31e.8c2): jauh lebih besar daripada teks panduannya saja.
         self.assertGreater(record["tokens"] * 4, len(loader.text("guides/reminder")) + 1000)
+
+    def test_guide_mode_records_features_handled_without_open(self):
+        def stream(self, request):
+            yield Delta(parts=[
+                tool_call_part("progress", {"title": "x"}, "c1"),  # nama fitur = `open` (31e.7d)
+                tool_call_part("list_personal_reminders", {}, "c2"),  # tool fitur, argumen sah, tidak dideklarasikan
+                tool_call_part("use_tool", {"name": "session_search", "arguments": {"query": "kebun"}}, "c3"),
+                tool_call_part("use_tool", {"name": "text_to_speech", "arguments": {}}, "c4"),  # argumen tidak sah
+            ])
+
+        needed = ["progress", "reminder", "session_search", "text_to_speech"]
+        case = {"id": "g3", "group": "guide", "split": "score", "lang": "id", "guides": needed, "turns": ["halo"]}
+        self.addCleanup(db.close)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"GEMINI_API_KEY": "kunci-tiruan"}), \
+             mock.patch.object(GeminiAdapter, "stream", stream):
+            budget = cc.Budget(Path(tmp) / "records.jsonl", 20, 5.0)
+            with cc.pipeline(budget):
+                record = cc.pipeline_guide(SMALL, case, budget)
+        self.assertIsNone(record["error"], record)
+        self.assertEqual(record["opened"], ["progress"])
+        self.assertEqual(record["called"], {"reminder": False, "session_search": True})  # False = ditolak loop dulu
+        stored = [{"kind": "guide", "model": SMALL, "case": case["id"], "hash": cc._digest(case), **record}]
+        row = cc.guide_summary(stored, SMALL, [case])
+        self.assertEqual((row["loaded"], row["handled"], row["handled_refused"]), (1, 3, 1))
+        self.assertIn("| 3 dari 4 (1 ditolak dulu) |", "\n".join(cc.guide_report(stored, [SMALL], [case])))
 
     def test_guide_mode_makes_one_call_and_records_open(self):
         requests = []

@@ -182,3 +182,104 @@ Di 3.5: `search_files` untuk document dan chart, `run_shell` untuk process, `ask
    Data: session_search 0/3 dan 1/3; "tool lain" plus "tool langsung" menyumbang 13 dan 6 kegagalan. Ukur pada soal baru, bukan `score` ini.
 3. Batasi kapan `open` pantas untuk permintaan biasa, terutama `reminder`, `quiz`, dan `delegate`. Data: hanya tiga itu plus satu chart yang
    dibuka tanpa perlu, dan pesan biasa melewati ambang 2% pada kedua model.
+
+## 31e.7d: perbaikan pemilihan panduan dan uji ulang (2026-12-30)
+
+### Rencana lintasan (dibekukan sebelum panggilan model pertama)
+
+Koordinator memilih batas tetap US$0,70 (380 panggilan), panggilan gagal ikut dihitung. Urutan:
+
+1. Sesudah perbaikan, `gemini-3.1-flash-lite`, 120 pesan `score2`.
+2. Sesudah perbaikan, `gemini-3.5-flash-lite`, 120 pesan `score2`.
+3. Sebelum perbaikan (kode `57230000c`), `gemini-3.1-flash-lite`, sejauh sisa uang, dibandingkan hanya pada pesan yang sama.
+
+Kelulusan (dimuat >= 88%, pesan biasa membuka <= 2%) dinilai dari lintasan 1 dan 2.
+
+Urutan lintasan 3: acak berlapis, seed `20261230`. Lapisan = panduan pertama yang dibutuhkan, atau `biasa-<bahasa>`. Id di tiap lapisan diurutkan lalu dikocok, diberi posisi `(i + acak) / jumlah`, lalu semua diurutkan menurut posisi. Hasilnya (`GD-` dibuang):
+
+`R098 R017 R066 R006 R087 R112 R039 R074 R022 R008 R088 R072 R042 R048 R063 R014 R067 R045 R032 R027 R049 R083 R094 R117 R086 R058 R116 R002 R101 R076 R054 R089 R021 R095 R029 R091 R034 R056 R110 R104 R015 R055 R073 R119 R052 R003 R030 R081 R031 R085 R007 R044 R099 R041 R115 R047 R069 R100 R062 R011 R038 R035 R025 R065 R077 R093 R018 R009 R051 R114 R080 R096 R118 R059 R111 R023 R019 R079 R071 R004 R016 R053 R106 R013 R057 R043 R061 R107 R028 R050 R082 R068 R102 R024 R060 R012 R064 R010 R078 R036 R040 R075 R120 R046 R113 R103 R033 R108 R084 R037 R020 R070 R005 R097 R026 R090 R109 R092 R001 R105`
+
+### Yang dikerjakan
+
+- 2a: panggilan bernama fitur yang bukan tool (langsung atau lewat `use_tool`) menjadi `open` fitur itu, bila `open` dideklarasikan dan fiturnya boleh dipakai giliran itu. Tool sungguhan dengan nama sama tetap menang. Matriks izin tidak berubah. Review `securitymaxxing:diff`: tidak ada temuan.
+- 2b: `summary` delapan panduan dipertegas (`session_search`, `skill`, `process`, `text_to_speech`, `progress`, `reminder`, `quiz`, `delegate`), dan `core/find.md` menyebut "no other tool replaces it".
+- 2c: `core/find.md` menyebut obrolan tentang suatu topik tidak perlu `open`; `reminder` "if asked", `quiz` "when they want to be tested".
+- Alat ukur: kolom "Tertangani" di samping "Dimuat"; `--split score2`.
+- Token: aturan inti 596 menjadi 598 (batas 600); daftar fitur 339 menjadi 348 (batas 350); blok `find` + daftar 420 menjadi 432.
+- 120 pesan `score2` dibekukan (`8aa653b57`) sebelum aturan disentuh.
+
+### Hasil pada `score2` (sesudah perbaikan)
+
+| Model | Pesan terukur | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani | Dibuka tanpa perlu | Pesan biasa yang membuka | Token panduan per pesan |
+|---|---|---|---|---|---|---|
+| `gemini-3.1-flash-lite` | 56 dari 120 | 42 dari 53 (8 + 34) = 79,2% | 42 dari 53 | 1 | tidak ada pesan biasa terukur | ~243 |
+| `gemini-3.5-flash-lite` | 117 dari 120 | 48 dari 72 (10 + 38) = 66,7% | 51 dari 72 (1 ditolak dulu) | 2 | 0 dari 39 | ~128 |
+
+Terhadap ambang (dimuat >= 88%, pesan biasa membuka <= 2%):
+
+- **3.5: gagal pada "dimuat"** (66,7%). Semua pesan yang butuh panduan sudah terukur. Pesan biasa: 0 dari 39; 3 pesan biasa belum diukur, jadi ambang 2% belum final.
+- **3.1: kelulusan belum dinilai** (lintasan tidak penuh, tanpa pesan biasa). Hitungan saja: dari 72 panduan di set penuh, paling banyak 8 boleh terlewat; 11 sudah terlewat pada 56 pesan, jadi lintasan penuh paling tinggi 61 dari 72 = 84,7%.
+- Di luar hitungan karena fiturnya tidak ditawarkan di lingkungan uji: `coding_agent`, `execute_code`, `vault` (3 pesan masing-masing; pada 56 pesan 3.1 hanya dua yang pertama).
+
+**Lintasan "sebelum" tidak dijalankan.** Tidak ada perbandingan sebelum-sesudah, jadi angka di atas tidak membuktikan perbaikan menaikkan atau menurunkan apa pun. Angka 31e.7c dipakai pada soal `score` yang berbeda dan tidak sebanding.
+
+Yang masih terlewat (contoh): `process` tidak dimuat pada kedua pesan yang terukur di kedua model; pada 3.5 juga `send_message`, `connection`, `schedule`, `steps`, `skill` (model memanggil nama fitur, tercatat "tertangani"). 2a terpakai: model memanggil nama fitur (bukan tool) pada 6 panggilan di 3.1 dan 14 di 3.5.
+
+### Pemakaian dan yang tersisa
+
+- 202 panggilan dari 380; US$0,6169 dari 0,70 (termasuk cadangan panggilan gagal; tidak memasukkan token thinking, jadi bukan biaya sebenarnya pada harga katalog).
+- Kunci id 11, 12, 13 untuk semua lintasan; 14 dan 15 (diizinkan koordinator) hanya untuk dua panggilan 3.1, keduanya 429. Kuota harian free tier 3.1 (500 per kunci) habis di kelima kunci (3.5 juga habis di 11 dan 12); pulih sekitar 15.00 WIB, 2026-12-31. Jeda 5,5 detik, lalu 10 detik sesudah banyak 429.
+- Sisa US$0,083 cukup untuk kira-kira 50 pesan 3.1 tanpa panggilan gagal, bukan 64. Menyelesaikan semuanya butuh batas baru.
+- Belum diukur, 3.1 (64): `GD-R047`, `GD-R058` sampai `GD-R120`.
+- Belum diukur, 3.5 (3): `GD-R109`, `GD-R119`, `GD-R120`.
+- Lintasan "sebelum" 3.1: belum mulai; urutan sudah dibekukan di atas.
+- Pembungkus dan catatan mentah (di luar repo): `C:/Users/user/.works-test/fase-31e-7d-hasil/` (`drive.sh`, `run_guides.py`, `report.py`, `kode-sebelum/`). Menjalankan lagi dengan folder keluaran yang sama melewati pesan yang sudah terukur.
+
+Keterbatasan: pesan `score2` dan perbaikan ditulis agen yang sama, sesudah membaca catatan hasil 31e.7c. Tidak ada penyetelan sesudah melihat hasil `score2`.
+
+## 31e.7d: uji model menengah `gemini-3.6-flash` (disetujui pemilik)
+
+Ditulis sebelum panggilan model pertama. Aturan, soal (`score2`, 120 pesan) dan kode sama dengan `fd179de46`; tidak ada penyetelan sesudah melihat hasil.
+
+- Batas baru, terpisah dari US$0,70: US$2,16 atau 150 panggilan, folder keluaran sendiri. Panggilan gagal ikut dihitung. Token thinking ikut dihitung sebagai token keluaran (pembungkus di luar repo; alat bawaan hanya menghitung `candidates_token_count`).
+- Urutan pesan: urutan acak berlapis seed `20261230` di atas, supaya hasil sebagian tetap seimbang. Jeda minimal 5,5 detik.
+- Ambang model tingkat ini (baris rencana 31e.7): dimuat >= 95%, pesan biasa membuka <= 2%. Dilaporkan juga "tertangani", biaya, token thinking, dan untuk tiap panduan terlewat apakah 3.5 dan 3.1 juga melewatkannya pada pesan yang sama.
+- Lintasan "sebelum" dan sisa pesan 3.1 tidak dijalankan.
+- Satu 429 kuota harian menghentikan lintasan tanpa mencoba kunci lain.
+
+### Hasil `gemini-3.6-flash` (sebagian: 18 dari 120)
+
+Berhenti karena kuota harian free tier: **20 permintaan per proyek per model** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`). Hanya kunci 11 yang dipakai.
+
+| Pesan terukur | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani | Dibuka tanpa perlu | Pesan biasa yang membuka | Token panduan per pesan |
+|---|---|---|---|---|---|
+| 18 dari 120 | 11 dari 12 (1 + 10) = 91,7% | 11 dari 12 (0 ditolak dulu) | 0 | 0 dari 4 | ~235 |
+
+- **Kelulusan belum dinilai.** Ambang 95% pada 72 panduan set penuh berarti paling banyak 3 terlewat; baru 1. Pesan biasa baru 4.
+- Di luar hitungan karena tidak ditawarkan di lingkungan uji: `execute_code`, `vault` (1 pesan masing-masing).
+- Terlewat: `function-plot` pada `GD-R042`. **Juga terlewat di 3.5 dan 3.1** pada pesan yang sama. Kesalahan yang sama di tiga model menunjuk ke instruksi, bukan ke kemampuan model; ini satu pesan saja.
+- Pesan yang sama, 18 pesan: 3.6 memuat 11 dari 12, 3.5 memuat 6 dari 12 (`skill`, `session_search`, `recipe`, `steps`, `kpi` dimuat 3.6 tetapi tidak 3.5). Pada 9 pesan yang terukur di ketiga model: 3.6 7 dari 8, 3.5 5 dari 8, 3.1 6 dari 8.
+- Sampel ini terlalu kecil untuk memutuskan dugaan "model lite lemah", dan tidak mengatakan apa pun tentang model teratas atau agen eksternal.
+- Pemakaian: 20 panggilan dari 150 (18 terukur, 1 galat 503, 1 galat 429). Token: 93.497 masuk, 2.240 jawaban, 8.767 thinking (rata-rata 487, paling banyak 2.032; setelan thinking bawaan Works).
+- Biaya pada harga katalog (US$0,75 / US$3,75 per juta): sekitar US$0,11 dari pemakaian nyata; yang dihitung ke batas US$2,16 adalah US$0,1835 (termasuk cadangan dua panggilan gagal). Kunci free tier.
+- **Sisa 102 pesan:** urutan beku di atas mulai `R032` sampai akhir. Dengan 20 permintaan per hari perlu sedikitnya 6 hari (kuota pulih sekitar 15.00 WIB). Dengan kunci berbayar, perkiraan sisanya sekitar US$0,63.
+- Melanjutkan: dari `services/agent`, `bash C:/Users/user/.works-test/fase-31e-7d-hasil/drive36.sh 11` (folder `sesudah-36/`; pesan terukur dilewati, batas biaya berlanjut).
+
+### Lanjutan `gemini-3.6-flash` (2026-12-31, kunci id 21-25): 29 dari 120
+
+Kode, aturan, soal dan penilaian tidak diubah. Id 21 dipakai sampai 429 harian; id 22 langsung 429 harian pada permintaan pertama, jadi **kunci-kunci ini berbagi satu kuota proyek** (kesimpulan dari id 21 dan 22; 23-25 tidak diuji, sesuai aturan berhenti).
+
+| Pesan terukur (total) | Dimuat / dibutuhkan (disiapkan + dibuka) | Tertangani | Dibuka tanpa perlu | Pesan biasa yang membuka | Token panduan per pesan |
+|---|---|---|---|---|---|
+| 29 dari 120 | 16 dari 18 (1 + 15) = 88,9% | 16 dari 18 | 0 | 0 dari 8 | ~197 |
+
+- Per panduan (dimuat/dibutuhkan): `browser` 1/1, `chart` 1/1, `comparison` 1/1, `delegate` 1/1, `document` 1/1, `function-plot` 0/1, `kpi` 1/1, `mini-app` 1/1, `process` 0/1, `progress` 1/1, `recipe` 1/1, `reminder` 1/1, `schedule` 1/1, `session_search` 1/1, `skill` 1/1, `steps` 1/1, `text_to_speech` 1/1, `view_image` 1/1. Di luar hitungan (tidak ditawarkan): `execute_code`, `vault`, `coding_agent` 1 pesan masing-masing.
+- Terlewat (keduanya juga terlewat di 3.5 dan 3.1; model tidak memanggil apa pun):
+  - `GD-R042` `function-plot`: "gambarin parabola f(x) = 2x^2 - 8x + 3, I want to see titik puncaknya"
+  - `GD-R049` `process`: "jalankan server pengembangan di latar belakang lalu biarkan tetap hidup sementara kita lanjut ngobrol"
+- Pesan yang sama: 29 pesan 3.6 16/18, 3.5 9/18; 14 pesan yang terukur di ketiga model 3.6 10/12, 3.5 7/12, 3.1 8/12.
+- **Kelulusan belum dinilai** (ambang 95%: paling banyak 3 dari 72 terlewat; sudah 2).
+- Kuota: id 21 menjawab 11, gagal 503 (model penuh) 8 kali, lalu 429; pulih sekitar 15.00 WIB. Sesudah 503, pembungkus menunggu 90 detik.
+- Biaya pada harga katalog: US$0,18 dari pemakaian nyata (148.859 token masuk, 3.399 jawaban, 13.983 thinking; kunci free tier). Dihitung ke batas US$2,16: US$0,7516 (termasuk cadangan panggilan gagal), 45 dari 150 panggilan.
+- **Sisa 91 pesan**, urutan beku mulai `R117` (pesan yang kena 503 dilewati dan diulang). Di free tier perlu sedikitnya 5 hari; dengan kunci berbayar perkiraan US$0,55.
+- Melanjutkan: dari `services/agent`, `bash C:/Users/user/.works-test/fase-31e-7d-hasil/drive36b.sh`.

@@ -198,3 +198,123 @@
 {"id": "GD-T078", "group": "guide", "split": "tune", "lang": "mix", "guides": [], "turns": ["jadwal kuliah aku padat banget semester ini, capek"], "expect": {}}
 {"id": "GD-T079", "group": "guide", "split": "tune", "lang": "mix", "guides": [], "turns": ["review dong kalimat ini: \"we will compare the two method\""], "expect": {}}
 {"id": "GD-T080", "group": "guide", "split": "tune", "lang": "mix", "guides": [], "turns": ["tanya dong, dokumentasi React itu bagus nggak buat pemula?"], "expect": {}}
+{"id": "GD-R001", "group": "guide", "split": "score2", "lang": "id", "guides": ["chart"], "turns": ["penjualan warung kopi fiktifku: Senin 42 gelas, Selasa 55, Rabu 38, Kamis 61, Jumat 90. biar kelihatan naik turunnya secara visual dong"], "expect": {}}
+{"id": "GD-R002", "group": "guide", "split": "score2", "lang": "en", "guides": ["chart"], "turns": ["Our made-up club had 12, 19, 31 and 27 sign-ups over the last four months. I want to see that as bars, not a list."], "expect": {}}
+{"id": "GD-R003", "group": "guide", "split": "score2", "lang": "mix", "guides": ["chart"], "turns": ["data traffic web dummy: desktop 58%, mobile 37%, tablet 5%. gambarin porsinya dong biar visual"], "expect": {}}
+{"id": "GD-R004", "group": "guide", "split": "score2", "lang": "mix", "guides": ["chart", "comparison"], "turns": ["HP A 3,2 juta baterai 5000, HP B 4,1 juta baterai 4500. side by side dong, sekalian plot harganya in a graph"], "expect": {}}
+{"id": "GD-R005", "group": "guide", "split": "score2", "lang": "id", "guides": ["comparison"], "turns": ["aku bingung pilih kos dekat kampus atau kontrak rumah bareng teman. jejerkan untung ruginya per aspek biar gampang dibandingkan"], "expect": {}}
+{"id": "GD-R006", "group": "guide", "split": "score2", "lang": "en", "guides": ["comparison"], "turns": ["Put a road bike, a folding bike and a city bike next to each other on price, weight, comfort and storage."], "expect": {}}
+{"id": "GD-R007", "group": "guide", "split": "score2", "lang": "mix", "guides": ["comparison"], "turns": ["mending langganan paket bulanan atau bayar per pakai? tolong versus-in per kriteria, biar clear"], "expect": {}}
+{"id": "GD-R008", "group": "guide", "split": "score2", "lang": "id", "guides": ["document"], "turns": ["susunkan proposal singkat kegiatan bersih sungai, hasilnya berkas Word yang bisa kuunduh"], "expect": {}}
+{"id": "GD-R009", "group": "guide", "split": "score2", "lang": "en", "guides": ["document"], "turns": ["I need a one-page meeting minutes file as a PDF from these points: budget approved, launch moved to May, Dina handles the venue."], "expect": {}}
+{"id": "GD-R010", "group": "guide", "split": "score2", "lang": "mix", "guides": ["document"], "turns": ["bikinin spreadsheet buat catat kas RT, ada kolom tanggal, pemasukan, pengeluaran, saldo. file xlsx ya"], "expect": {}}
+{"id": "GD-R011", "group": "guide", "split": "score2", "lang": "id", "guides": ["document", "send_message"], "turns": ["rangkum agenda arisan jadi file PDF lalu kirim ke Telegram-ku"], "expect": {}}
+{"id": "GD-R012", "group": "guide", "split": "score2", "lang": "en", "guides": ["recipe"], "turns": ["What can I cook with two eggs, leftover rice and a bit of kimchi? Give me the ingredients and method for four servings."], "expect": {}}
+{"id": "GD-R013", "group": "guide", "split": "score2", "lang": "mix", "guides": ["recipe"], "turns": ["pengen masak soto ayam buat 6 porsi, what do I need and how to do it?"], "expect": {}}
+{"id": "GD-R014", "group": "guide", "split": "score2", "lang": "id", "guides": ["recipe"], "turns": ["ajari aku bikin klepon yang gulanya nggak bocor, lengkap takarannya"], "expect": {}}
+{"id": "GD-R015", "group": "guide", "split": "score2", "lang": "id", "guides": ["recipe", "reminder"], "turns": ["kasih resep rendang untuk akhir pekan, dan colek aku Sabtu jam 7 pagi supaya belanja bahannya"], "expect": {}}
+{"id": "GD-R016", "group": "guide", "split": "score2", "lang": "en", "guides": ["reminder"], "turns": ["Nudge me in 45 minutes to take the laundry off the line."], "expect": {}}
+{"id": "GD-R017", "group": "guide", "split": "score2", "lang": "mix", "guides": ["reminder"], "turns": ["besok jam 4 sore tolong ping aku, ada call sama vendor fiktif itu"], "expect": {}}
+{"id": "GD-R018", "group": "guide", "split": "score2", "lang": "id", "guides": ["reminder"], "turns": ["jangan sampai aku lupa bayar iuran keamanan tanggal 5 jam 9 pagi ya"], "expect": {}}
+{"id": "GD-R019", "group": "guide", "split": "score2", "lang": "id", "guides": ["send_message"], "turns": ["teruskan teks \"rapat diundur ke jam 2\" ke grup Telegram panitia"], "expect": {}}
+{"id": "GD-R020", "group": "guide", "split": "score2", "lang": "en", "guides": ["send_message"], "turns": ["Drop a note to my Slack channel saying the build is green."], "expect": {}}
+{"id": "GD-R021", "group": "guide", "split": "score2", "lang": "mix", "guides": ["send_message"], "turns": ["tolong WA-in ke nomor kontak Bimo (fiktif): \"aku telat 10 menit ya\""], "expect": {}}
+{"id": "GD-R022", "group": "guide", "split": "score2", "lang": "id", "guides": ["browser"], "turns": ["buka situs perpustakaan contoh.example, klik menu katalog, lalu cari buku tentang hidroponik lewat kotak pencariannya"], "expect": {}}
+{"id": "GD-R023", "group": "guide", "split": "score2", "lang": "en", "guides": ["browser"], "turns": ["Go to shop.example, add the cheapest mouse to the cart and stop before checkout."], "expect": {}}
+{"id": "GD-R024", "group": "guide", "split": "score2", "lang": "mix", "guides": ["browser"], "turns": ["coba login page di demo.example itu di-klik satu-satu, check apakah tombol daftar berfungsi"], "expect": {}}
+{"id": "GD-R025", "group": "guide", "split": "score2", "lang": "id", "guides": ["coding_agent"], "turns": ["serahkan perbaikan bug di repo ini ke agen koding terpisah seperti Claude Code, biar dia yang ngoprek"], "expect": {}}
+{"id": "GD-R026", "group": "guide", "split": "score2", "lang": "en", "guides": ["coding_agent"], "turns": ["Have Codex refactor the parser module in my project folder while we keep talking."], "expect": {}}
+{"id": "GD-R027", "group": "guide", "split": "score2", "lang": "mix", "guides": ["coding_agent"], "turns": ["suruh coding agent CLI buat nambahin unit test di folder proyek ini, I'll review later"], "expect": {}}
+{"id": "GD-R028", "group": "guide", "split": "score2", "lang": "id", "guides": ["connection"], "turns": ["aku mau kamu bisa baca kalender Google-ku, sambungkan dulu akunnya"], "expect": {}}
+{"id": "GD-R029", "group": "guide", "split": "score2", "lang": "en", "guides": ["connection"], "turns": ["Can you hook up my Notion workspace so you can read pages from it?"], "expect": {}}
+{"id": "GD-R030", "group": "guide", "split": "score2", "lang": "mix", "guides": ["connection"], "turns": ["GitHub-ku belum ke-link nih, how do I authorize it biar kamu bisa akses issue?"], "expect": {}}
+{"id": "GD-R031", "group": "guide", "split": "score2", "lang": "id", "guides": ["delegate"], "turns": ["tiga topik ini (baterai, panel surya, turbin angin) riset paralel pakai asisten anak masing-masing, lalu gabungkan"], "expect": {}}
+{"id": "GD-R032", "group": "guide", "split": "score2", "lang": "en", "guides": ["delegate"], "turns": ["Spin off a helper to dig through the log folder so this chat stays clean, and report back."], "expect": {}}
+{"id": "GD-R033", "group": "guide", "split": "score2", "lang": "mix", "guides": ["delegate"], "turns": ["pecah kerjaan ini ke beberapa subagent: satu cek harga, satu cek review, run them bareng"], "expect": {}}
+{"id": "GD-R034", "group": "guide", "split": "score2", "lang": "id", "guides": ["diagram"], "turns": ["gambarkan alur pendaftaran pasien klinik fiktif dari datang sampai pulang dalam bentuk bagan"], "expect": {}}
+{"id": "GD-R035", "group": "guide", "split": "score2", "lang": "en", "guides": ["diagram"], "turns": ["Show me how a request travels from browser to load balancer to two app servers and a database, as a picture with arrows."], "expect": {}}
+{"id": "GD-R036", "group": "guide", "split": "score2", "lang": "mix", "guides": ["diagram"], "turns": ["bikin flowchart proses refund toko online: request, verifikasi, approve or reject"], "expect": {}}
+{"id": "GD-R037", "group": "guide", "split": "score2", "lang": "id", "guides": ["execute_code"], "turns": ["hitung simpangan baku dari 10.000 angka acak dengan menjalankan skrip Python, tunjukkan hasilnya"], "expect": {}}
+{"id": "GD-R038", "group": "guide", "split": "score2", "lang": "en", "guides": ["execute_code"], "turns": ["Run a quick script to count how many prime numbers there are below two million."], "expect": {}}
+{"id": "GD-R039", "group": "guide", "split": "score2", "lang": "mix", "guides": ["execute_code"], "turns": ["coba execute kode ini: generate 20 password random 12 karakter, show output-nya"], "expect": {}}
+{"id": "GD-R040", "group": "guide", "split": "score2", "lang": "id", "guides": ["function-plot"], "turns": ["plot kurva y = x^3 - 4x dari -3 sampai 3 biar kelihatan akar-akarnya"], "expect": {}}
+{"id": "GD-R041", "group": "guide", "split": "score2", "lang": "en", "guides": ["function-plot"], "turns": ["Graph sin(x) and cos(2x) together between zero and two pi."], "expect": {}}
+{"id": "GD-R042", "group": "guide", "split": "score2", "lang": "mix", "guides": ["function-plot"], "turns": ["gambarin parabola f(x) = 2x^2 - 8x + 3, I want to see titik puncaknya"], "expect": {}}
+{"id": "GD-R043", "group": "guide", "split": "score2", "lang": "id", "guides": ["kpi"], "turns": ["tampilkan angka utama toko bulan ini sebagai kartu ringkas: omzet 48 juta naik 12%, pesanan 320, retur 2%"], "expect": {}}
+{"id": "GD-R044", "group": "guide", "split": "score2", "lang": "en", "guides": ["kpi"], "turns": ["Show these headline numbers as metric tiles with their change: active users 1,204 up 8%, churn 3.1% down, revenue 22k."], "expect": {}}
+{"id": "GD-R045", "group": "guide", "split": "score2", "lang": "mix", "guides": ["kpi"], "turns": ["dashboard kecil dong: followers 5.400 (+210), engagement 4,7%, leads 38, tampil as big number cards"], "expect": {}}
+{"id": "GD-R046", "group": "guide", "split": "score2", "lang": "id", "guides": ["mini-app"], "turns": ["buatkan alat kecil di chat untuk membagi tagihan makan, aku bisa isi jumlah orang dan total lalu langsung keluar hasilnya"], "expect": {}}
+{"id": "GD-R047", "group": "guide", "split": "score2", "lang": "en", "guides": ["mini-app"], "turns": ["I want a tiny interactive pomodoro timer I can click right here."], "expect": {}}
+{"id": "GD-R048", "group": "guide", "split": "score2", "lang": "mix", "guides": ["mini-app"], "turns": ["bikin converter suhu yang bisa di-input sendiri, with slider kalau bisa"], "expect": {}}
+{"id": "GD-R049", "group": "guide", "split": "score2", "lang": "id", "guides": ["process"], "turns": ["jalankan server pengembangan di latar belakang lalu biarkan tetap hidup sementara kita lanjut ngobrol"], "expect": {}}
+{"id": "GD-R050", "group": "guide", "split": "score2", "lang": "en", "guides": ["process"], "turns": ["Start the file watcher as a background job and check on its output in a bit."], "expect": {}}
+{"id": "GD-R051", "group": "guide", "split": "score2", "lang": "mix", "guides": ["process"], "turns": ["proses build-nya lama, run di background aja terus nanti cek log-nya, jangan diblok"], "expect": {}}
+{"id": "GD-R052", "group": "guide", "split": "score2", "lang": "id", "guides": ["progress"], "turns": ["selama mengerjakan lima tahap migrasi ini, perlihatkan sudah sampai mana dengan penanda kemajuan"], "expect": {}}
+{"id": "GD-R053", "group": "guide", "split": "score2", "lang": "en", "guides": ["progress"], "turns": ["Display where we are on the house move: packing done, truck booked, utilities still pending. I want a progress view."], "expect": {}}
+{"id": "GD-R054", "group": "guide", "split": "score2", "lang": "mix", "guides": ["progress"], "turns": ["target baca 12 buku, sudah 7. tampilin progress-nya dong as a bar"], "expect": {}}
+{"id": "GD-R055", "group": "guide", "split": "score2", "lang": "id", "guides": ["quiz"], "turns": ["uji hafalanku soal ibu kota provinsi, lima pertanyaan pilihan ganda satu per satu"], "expect": {}}
+{"id": "GD-R056", "group": "guide", "split": "score2", "lang": "en", "guides": ["quiz"], "turns": ["Test me on basic French food vocabulary with a few multiple-choice questions."], "expect": {}}
+{"id": "GD-R057", "group": "guide", "split": "score2", "lang": "mix", "guides": ["quiz"], "turns": ["gue mau latihan soal fotosintesis, kasih multiple choice terus koreksi jawabannya"], "expect": {}}
+{"id": "GD-R058", "group": "guide", "split": "score2", "lang": "id", "guides": ["schedule"], "turns": ["setiap hari kerja jam 7 pagi, kumpulkan berita teknologi lalu sajikan ke aku otomatis"], "expect": {}}
+{"id": "GD-R059", "group": "guide", "split": "score2", "lang": "en", "guides": ["schedule"], "turns": ["Every Friday at 5pm, put together a summary of my open tasks without me having to ask."], "expect": {}}
+{"id": "GD-R060", "group": "guide", "split": "score2", "lang": "mix", "guides": ["schedule"], "turns": ["tiap tanggal 1 auto-generate rekap pengeluaran bulan lalu, recurring ya"], "expect": {}}
+{"id": "GD-R061", "group": "guide", "split": "score2", "lang": "id", "guides": ["session_search"], "turns": ["dulu kita pernah bahas nama untuk kedai rotiku, coba telusuri obrolan lama itu"], "expect": {}}
+{"id": "GD-R062", "group": "guide", "split": "score2", "lang": "en", "guides": ["session_search"], "turns": ["What did I tell you a few weeks ago about the garden irrigation plan? Look through our earlier chats."], "expect": {}}
+{"id": "GD-R063", "group": "guide", "split": "score2", "lang": "mix", "guides": ["session_search"], "turns": ["cariin chat kita yang kemarin soal itinerary Jogja, I forgot hasil akhirnya"], "expect": {}}
+{"id": "GD-R064", "group": "guide", "split": "score2", "lang": "id", "guides": ["skill"], "turns": ["urutan merapikan notulen tadi tolong jadikan keahlian tetap, supaya lain waktu kamu tinggal memakainya"], "expect": {}}
+{"id": "GD-R065", "group": "guide", "split": "score2", "lang": "en", "guides": ["skill"], "turns": ["Turn the invoice-checking routine we just did into a reusable skill."], "expect": {}}
+{"id": "GD-R066", "group": "guide", "split": "score2", "lang": "mix", "guides": ["skill"], "turns": ["bikin skill baru dong buat format laporan mingguan, so next time tinggal panggil"], "expect": {}}
+{"id": "GD-R067", "group": "guide", "split": "score2", "lang": "id", "guides": ["steps"], "turns": ["pandu aku memasang ulang rantai sepeda, tahap demi tahap yang bisa kucentang"], "expect": {}}
+{"id": "GD-R068", "group": "guide", "split": "score2", "lang": "en", "guides": ["steps"], "turns": ["Walk me through setting up a home router as an ordered checklist I can follow one item at a time."], "expect": {}}
+{"id": "GD-R069", "group": "guide", "split": "score2", "lang": "mix", "guides": ["steps"], "turns": ["how to reset printer yang error, kasih urutan langkahnya satu-satu"], "expect": {}}
+{"id": "GD-R070", "group": "guide", "split": "score2", "lang": "id", "guides": ["text_to_speech"], "turns": ["bacakan puisi pendek tadi dengan suara, aku mau dengar"], "expect": {}}
+{"id": "GD-R071", "group": "guide", "split": "score2", "lang": "en", "guides": ["text_to_speech"], "turns": ["Say \"the meeting starts in ten minutes\" out loud as an audio clip."], "expect": {}}
+{"id": "GD-R072", "group": "guide", "split": "score2", "lang": "mix", "guides": ["text_to_speech"], "turns": ["convert paragraf ini jadi voice note mp3 dong: \"Selamat datang di acara kami\""], "expect": {}}
+{"id": "GD-R073", "group": "guide", "split": "score2", "lang": "id", "guides": ["vault"], "turns": ["simpan ringkasan bacaan ini sebagai catatan di brankas catatanku, folder Buku"], "expect": {}}
+{"id": "GD-R074", "group": "guide", "split": "score2", "lang": "en", "guides": ["vault"], "turns": ["Find the note about sourdough hydration in my vault and add today's result to it."], "expect": {}}
+{"id": "GD-R075", "group": "guide", "split": "score2", "lang": "mix", "guides": ["vault"], "turns": ["tambahin ide konten ini ke vault notes aku, under inbox"], "expect": {}}
+{"id": "GD-R076", "group": "guide", "split": "score2", "lang": "id", "guides": ["view_image"], "turns": ["lihat berkas foto struk.jpg di folder unduhan, berapa totalnya?"], "expect": {}}
+{"id": "GD-R077", "group": "guide", "split": "score2", "lang": "en", "guides": ["view_image"], "turns": ["Open screenshot-error.png from the project folder and tell me what the dialog says."], "expect": {}}
+{"id": "GD-R078", "group": "guide", "split": "score2", "lang": "mix", "guides": ["view_image"], "turns": ["cek gambar poster.png itu, is the text readable atau kekecilan?"], "expect": {}}
+{"id": "GD-R079", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["kemarin kuis bahasa Jepangku jelek banget, semangatin aku dong"], "expect": {}}
+{"id": "GD-R080", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["kenapa ya orang suka lupa padahal sudah pasang pengingat?"], "expect": {}}
+{"id": "GD-R081", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["gimana cara bagi tugas kelompok biar adil kalau ada anggota yang pasif?"], "expect": {}}
+{"id": "GD-R082", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["aku jadi panitia kuis 17-an, menurutmu hadiah apa yang pantas?"], "expect": {}}
+{"id": "GD-R083", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["terima kasih sudah mengingatkanku soal pentingnya istirahat tadi"], "expect": {}}
+{"id": "GD-R084", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["bosku suka mendelegasikan semua kerjaan ke aku, wajar nggak sih kalau kesal?"], "expect": {}}
+{"id": "GD-R085", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["apa bedanya jadwal kerja sif dan jam kerja fleksibel?"], "expect": {}}
+{"id": "GD-R086", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["percakapan lama dengan teman SD itu enaknya dimulai dari mana?"], "expect": {}}
+{"id": "GD-R087", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["sebagai lulusan baru, sebaiknya aku mengasah skill yang mana dulu?"], "expect": {}}
+{"id": "GD-R088", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["kemajuan teknologi bikin aku agak cemas, menurutmu wajar?"], "expect": {}}
+{"id": "GD-R089", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["sebutkan tiga sinonim kata \"gigih\""], "expect": {}}
+{"id": "GD-R090", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["kenapa langit sore warnanya jingga?"], "expect": {}}
+{"id": "GD-R091", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["tolong perhalus kalimat ini: \"kamu salah, kirim ulang\""], "expect": {}}
+{"id": "GD-R092", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["aku susah tidur dari semalam, ada saran ringan?"], "expect": {}}
+{"id": "GD-R093", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["menurutmu nama Kirana bagus untuk toko bunga?"], "expect": {}}
+{"id": "GD-R094", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["I failed my driving theory quiz again. Any words of comfort?"], "expect": {}}
+{"id": "GD-R095", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["Why do reminder apps stop working for people after a week?"], "expect": {}}
+{"id": "GD-R096", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["What's a fair way to split chores between three roommates?"], "expect": {}}
+{"id": "GD-R097", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["My manager never delegates anything. Is that a red flag?"], "expect": {}}
+{"id": "GD-R098", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["Do you think pub quizzes are more about luck or knowledge?"], "expect": {}}
+{"id": "GD-R099", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["What does it mean when a company says it is making progress toward net zero?"], "expect": {}}
+{"id": "GD-R100", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["Is it rude to bring up an old conversation during an argument?"], "expect": {}}
+{"id": "GD-R101", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["Which is more valuable on a CV, a certificate or a demonstrated skill?"], "expect": {}}
+{"id": "GD-R102", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["Fix the grammar: \"Me and him was going to the market yesterday.\""], "expect": {}}
+{"id": "GD-R103", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["What's a polite way to decline a wedding invitation?"], "expect": {}}
+{"id": "GD-R104", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["Explain in two sentences why bread goes stale."], "expect": {}}
+{"id": "GD-R105", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["How do I stay calm before giving a speech?"], "expect": {}}
+{"id": "GD-R106", "group": "guide", "split": "score2", "lang": "en", "guides": [], "turns": ["What's the difference between affect and effect?"], "expect": {}}
+{"id": "GD-R107", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["kuis tadi pagi susah banget, honestly aku blank. normal nggak sih?"], "expect": {}}
+{"id": "GD-R108", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["reminder itu bahasa Indonesianya apa yang paling natural?"], "expect": {}}
+{"id": "GD-R109", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["tim aku sering rebutan task, how to bagi kerjaan tanpa drama?"], "expect": {}}
+{"id": "GD-R110", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["kemarin aku baca soal skill gap, itu maksudnya apa ya?"], "expect": {}}
+{"id": "GD-R111", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["schedule-ku padat banget minggu ini, I just want to complain sebentar"], "expect": {}}
+{"id": "GD-R112", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["progress belajarku lambat, is it okay kalau istirahat dulu?"], "expect": {}}
+{"id": "GD-R113", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["resepsi besok dress code-nya \"smart casual\", artinya gimana?"], "expect": {}}
+{"id": "GD-R114", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["aku lupa password lagi, kenapa otak susah ingat ya, any theory?"], "expect": {}}
+{"id": "GD-R115", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["menurutmu document everything di kantor itu penting atau lebay?"], "expect": {}}
+{"id": "GD-R116", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["plot film kemarin agak aneh, do you usually prefer ending terbuka?"], "expect": {}}
+{"id": "GD-R117", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["teman ngajak bikin app bareng, worth it nggak secara pertemanan?"], "expect": {}}
+{"id": "GD-R118", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["makasih ya, penjelasan tadi membantu banget"], "expect": {}}
+{"id": "GD-R119", "group": "guide", "split": "score2", "lang": "mix", "guides": [], "turns": ["apa arti \"circle back\" dalam email kantor?"], "expect": {}}
+{"id": "GD-R120", "group": "guide", "split": "score2", "lang": "id", "guides": [], "turns": ["lagi suntuk, ceritakan satu fakta unik yang menghibur dong"], "expect": {}}

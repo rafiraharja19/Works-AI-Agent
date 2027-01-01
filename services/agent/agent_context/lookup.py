@@ -133,6 +133,23 @@ def unwrap(call: dict, offered: Iterable[Any]) -> dict:
     return {**call, "name": name, "args": args, "call_name": "use_tool"}
 
 
+def as_open(call: dict, offered: Iterable[Any], declared: Iterable[str]) -> dict:
+    """31e.7d: panggilan bernama FITUR yang bukan tool (``progress``, ``skill``), langsung atau lewat ``use_tool``, = ``open`` fitur itu.
+
+    Hanya bila ``open`` dideklarasikan dan fiturnya boleh dipakai giliran ini; selain itu panggilan tetap apa adanya,
+    sehingga dijawab seperti nama tak dikenal. Sesudahnya ``open`` melewati penjaga yang sama seperti biasa.
+    """
+    name = call["name"]
+    if name == "use_tool":
+        args = call.get("args")
+        name = args.get("name") if isinstance(args, dict) else None
+    if not isinstance(name, str) or "open" not in declared or name not in run_context.current().features:
+        return call
+    if name in tool_registry.TOOLS or name in declared or name in reachable(offered):  # tool sungguhan menang
+        return call
+    return {**call, "name": "open", "args": {"name": name}, "call_name": call["name"]}
+
+
 def _words(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", text.lower())
 
